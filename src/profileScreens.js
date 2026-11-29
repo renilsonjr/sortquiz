@@ -18,7 +18,7 @@ export function createProfileScreens(deps) {
     labPage, t, esc, ICONS, language, backLink, log,
     api, apiSend, apiSendOwner,
     account, forgetAccount, stopQuizClock,
-    logout, signOut, showOwnerTools,
+    logout, signOut, showOwnerTools, showChartProgress,
     badgeArt, badgeProgress, badgeTrail, balanceLine, fillLaunchCallout,
   } = deps;
 
@@ -177,12 +177,18 @@ export function createProfileScreens(deps) {
         <h2>${esc(t('Promotion unlocked'))}</h2>
         <p>${esc(t('A perfect 15 out of 15 quiz moves you up. Start promotion is on the Ranked screen; nothing starts from here.'))}</p>
       </div>` : ''}
+      <button id="pf-chart" class="lab-choice" type="button">
+        <span class="lab-choice-icon" aria-hidden="true">${ICONS.chart}</span>
+        <span><strong>${esc(t('Chart progress'))}</strong></span>
+        <span class="lab-arrow" aria-hidden="true">→</span>
+      </button>
       <button id="pf-history" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.history}</span>
         <span><strong>${esc(t('See history'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">→</span>
       </button>
     `;
+    panel.querySelector('#pf-chart').addEventListener('click', showChartProgress);
     panel.querySelector('#pf-history').addEventListener('click', () => showProfile('history'));
   }
 

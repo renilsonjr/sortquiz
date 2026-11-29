@@ -70,6 +70,7 @@ async function walk(serverAnswers) {
       logout: async () => {},
       signOut: async () => {},
       showOwnerTools() {},
+      showChartProgress() {},
       badgeArt: () => 'badge.png',
       badgeProgress: () => ({ percent: 20, next: 'Silver', left: 800 }),
       badgeTrail: () => '',

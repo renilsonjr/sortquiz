@@ -13,6 +13,7 @@ import { createLanguage } from './i18n.js?v=chart-destination-20261108-r2';
 import { logout } from './auth.js';
 import { createOwnerScreens } from './ownerScreens.js';
 import { createProfileScreens } from './profileScreens.js';
+import { createProgressScreens } from './progressScreens.js';
 import { escapeHtml as esc } from './common.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
@@ -824,6 +825,22 @@ function balanceLine(entry) {
 // The player's own screens -- profile, support, avatar, Quiz Code, deleting
 // the account, Settings -- live in src/profileScreens.js. The signed-in
 // account stays here; they read it and, on a deletion, drop it.
+// Chart progress: the bar on Home and the detailed screen
+// (src/progressScreens.js). Opening the screen ends any quiz clock, like
+// every other screen a tab can reach.
+let progressScreens = null;
+function chartProgress() {
+  if (!progressScreens) {
+    progressScreens = createProgressScreens({ labPage, t, esc, language, backLink, api });
+  }
+  return progressScreens;
+}
+function showChartProgress(back, tab) {
+  stopTick();
+  clock = null;
+  return chartProgress().showProgress(back, tab);
+}
+
 let profileScreens = null;
 function showProfile(tab) {
   if (!profileScreens) {
@@ -835,6 +852,7 @@ function showProfile(tab) {
       stopQuizClock: () => { stopTick(); clock = null; },
       logout, signOut, showOwnerTools,
       badgeArt, badgeProgress, badgeTrail, balanceLine, fillLaunchCallout,
+      showChartProgress: () => showChartProgress(() => showProfile('overview'), 'profile'),
     });
   }
   return profileScreens.showProfile(tab);
@@ -2116,6 +2134,9 @@ function showStart() {
           <button id="home-signin" class="primary" type="button">${esc(t('Sign in'))} <span aria-hidden="true">→</span></button>
           `}
         </div>
+        ${/* How much of the chart the player knows, from their Ranked answers.
+              Drawn once the read answers; a guest has no answers to count. */ ''}
+        ${signedIn() ? '<div id="home-chart" hidden></div>' : ''}
       </section>
       <!-- The standings on the first screen: the podium, and over it the
            prize the podium wins. A guest has no board to read (the standings
@@ -2177,6 +2198,7 @@ function showStart() {
     view.querySelector('#home-board-open').addEventListener('click', showLeaderboard);
     fillHomeIdentity(view);
     fillHomePodium(view.querySelector('#home-podium'));
+    chartProgress().fillHomeCard(view.querySelector('#home-chart'), () => showChartProgress(showStart, 'home'));
   } else {
     view.querySelector('#home-signin').addEventListener('click', () => {
       if (typeof window !== 'undefined' && typeof window.showSortLabEntry === 'function') {
