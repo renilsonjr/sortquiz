@@ -195,6 +195,9 @@ const ES = {
   'A chart row is rated after {n} Ranked answers. Practice does not count here.': 'Una fila de la tabla se califica después de {n} respuestas clasificatorias. La práctica no cuenta aquí.',
   'Could not load your chart progress.': 'No se pudo cargar tu progreso de la tabla.',
   'ends in {suffix}': 'termina en {suffix}',
+  'Practice my weak spots': 'Practicar mis puntos débiles',
+  'You missed {missed} of your {seen} Ranked answers on {row}.': 'Fallaste {missed} de tus {seen} respuestas clasificatorias en {row}.',
+  '{n} questions. Practice never changes Ranked points.': '{n} preguntas. La práctica nunca cambia los puntos clasificatorios.',
   'Learn': 'Aprende',
   'Standings': 'Clasificación',
   'Top 3': 'Los 3 primeros',
@@ -819,6 +822,7 @@ export function createLanguage(storage) {
         'Medium · Twilight': 'Intermedio · Twilight',
         'Hard · Twilight': 'Difícil · Twilight',
         'New York · Twilight': 'Nueva York · Twilight',
+        'Weak spots · Twilight': 'Puntos débiles · Twilight',
       };
       return names[label] ?? label;
     },
