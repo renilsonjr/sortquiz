@@ -1031,43 +1031,28 @@ function showLeaderboard() {
       <h1 class="lab-title tab-title">${esc(t('Leaderboard'))}</h1>
       <div id="board-panel"><p class="lab-intro" role="status">${esc(t('Loading the standings…'))}</p></div>
     </section>
-  `, 'ranked', showLeaderboard);
-  view.querySelector('#board-back').addEventListener('click', showRanked);
+  `, 'home', showLeaderboard);
+  view.querySelector('#board-back').addEventListener('click', showStart);
   fillLeaderboard(view.querySelector('#board-panel'));
   return view;
+}
+
+// The prize, said the same way wherever it is shown: the hat, and that it
+// goes to the podium. Home shows it over the podium itself; Ranked shows it
+// as the thing the quiz is played for.
+function prizeLine() {
+  return `<div class="home-prize">
+          <img class="home-prize-hat" src="assets/prize-hat.svg" alt="">
+          <div><strong>${esc(t('UPS hat'))}</strong><small>${esc(t('Prize for the podium: 1st, 2nd and 3rd'))}</small></div>
+        </div>`;
 }
 
 function boardNotice(title, text) {
   return `<div class="board-notice"><h2>${esc(title)}</h2><p>${esc(text)}</p></div>`;
 }
 
-async function fillLeaderboard(panel) {
-  const board = await api('/ranked/leaderboard');
-  if (!board) {
-    panel.innerHTML = boardNotice(
-      t('Could not load the standings'),
-      t('Your points are safe. Try again in a moment.'),
-    );
-    return;
-  }
-  // Pre-Season has a board of its own (#247): everyone with one completed
-  // Ranked quiz, no approval. It wins no prize and the launch resets it, and
-  // the screen says so every time, even when the board is still empty.
-  const preSeason = board.phase === 'pre_season';
-  const preSeasonLine = preSeason
-    ? `<p class="lab-intro"><strong>${esc(t('Pre-Season'))}.</strong> ${esc(t('These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.'))}</p>`
-    : '';
-  if (board.rows.length === 0) {
-    panel.innerHTML = preSeasonLine + boardNotice(
-      t('No standings yet'),
-      board.season_label
-        ? t('Nobody has completed a Ranked quiz in this season yet, so there is nothing to rank.')
-        : (preSeason
-          ? t('Nobody has completed a Ranked quiz in Pre-Season yet, so there is nothing to rank.')
-          : t('The official season has not started, so there is nothing to rank yet.')),
-    );
-    return;
-  }
+// The podium, shared by the leaderboard screen and Home's leaderboard card.
+function boardPodium(board) {
   // Top three get a 3D-style podium (mock); the rest stay in the list below.
   // Each pedestal carries the player's real place: with equal points the
   // standings share a place, and a fixed 1-2-3 would rank a tie that the
@@ -1100,6 +1085,37 @@ async function fillLeaderboard(panel) {
   const podium = hasPodium ? `<div class="podium">
     ${slot(top[1], 'p2')}${slot(top[0], 'p1')}${slot(top[2], 'p3')}
   </div>` : '';
+  return { ordered, hasPodium, podium };
+}
+
+async function fillLeaderboard(panel) {
+  const board = await api('/ranked/leaderboard');
+  if (!board) {
+    panel.innerHTML = boardNotice(
+      t('Could not load the standings'),
+      t('Your points are safe. Try again in a moment.'),
+    );
+    return;
+  }
+  // Pre-Season has a board of its own (#247): everyone with one completed
+  // Ranked quiz, no approval. It wins no prize and the launch resets it, and
+  // the screen says so every time, even when the board is still empty.
+  const preSeason = board.phase === 'pre_season';
+  const preSeasonLine = preSeason
+    ? `<p class="lab-intro"><strong>${esc(t('Pre-Season'))}.</strong> ${esc(t('These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.'))}</p>`
+    : '';
+  if (board.rows.length === 0) {
+    panel.innerHTML = preSeasonLine + boardNotice(
+      t('No standings yet'),
+      board.season_label
+        ? t('Nobody has completed a Ranked quiz in this season yet, so there is nothing to rank.')
+        : (preSeason
+          ? t('Nobody has completed a Ranked quiz in Pre-Season yet, so there is nothing to rank.')
+          : t('The official season has not started, so there is nothing to rank yet.')),
+    );
+    return;
+  }
+  const { ordered, hasPodium, podium } = boardPodium(board);
   const listRows = hasPodium ? ordered.slice(3) : ordered;
   // #444: the podium's points used to carry a U+25C6 that Nunito does not
   // have -- 7.6px of ink from whatever font the device fell back to, beside
@@ -1310,13 +1326,11 @@ async function fillRanked(panel, title) {
       <p>${esc(t('You are at the cap, so promotion is the only Ranked quiz available. It needs a perfect 15 out of 15. Practice is available as usual and never changes these points.'))}</p>
     </div>` : ''}
     <div id="tiebreak-callout" hidden></div>
+    <!-- The leaderboard lives on Home now; what Ranked shows instead is
+         what the quiz is played for. -->
     <section class="home-stripe">
-      <p class="lab-eyebrow">${esc(t('Standings'))}</p>
-      <button id="ranked-board" class="lab-choice" type="button">
-        <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
-        <span><strong>${esc(t('Leaderboard'))}</strong></span>
-        <span class="lab-arrow" aria-hidden="true">→</span>
-      </button>
+      <p class="lab-eyebrow">${esc(t('Prize'))}</p>
+      ${prizeLine()}
     </section>
     <section class="home-stripe">
       <p class="lab-eyebrow">${esc(t('Season'))}</p>
@@ -1324,7 +1338,6 @@ async function fillRanked(panel, title) {
     </section>
   `;
   fillTiebreakCallout(panel.querySelector('#tiebreak-callout'));
-  panel.querySelector('#ranked-board').addEventListener('click', showLeaderboard);
   panel.querySelector('#ranked-start')?.addEventListener('click', () => {
     if (atCap) showPromotionOffer(entry);
     else startRankedAttempt('normal');
@@ -2103,10 +2116,22 @@ function showStart() {
           <button id="home-signin" class="primary" type="button">${esc(t('Sign in'))} <span aria-hidden="true">→</span></button>
           `}
         </div>
-        <div class="home-prize">
-          <img class="home-prize-hat" src="assets/prize-hat.svg" alt="">
-          <div><strong>${esc(t('UPS hat'))}</strong><small>${esc(t('Top 3 prize'))}</small></div>
-        </div>
+      </section>
+      <!-- The standings on the first screen: the podium, and over it the
+           prize the podium wins. A guest has no board to read (the standings
+           need an account), so a guest sees the prize alone. It sits between the Ranked card
+           and the shortcuts on a phone; the desktop grid gives it a row
+           of its own under both. -->
+      <section class="home-stripe home-board home-split-board">
+        <p class="lab-eyebrow">${esc(t('Leaderboard'))}</p>
+        ${prizeLine()}
+        ${signedIn() ? `
+        <div id="home-podium" hidden></div>
+        <button id="home-board-open" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
+          <span><strong>${esc(t('Full leaderboard'))}</strong></span>
+          <span class="lab-arrow" aria-hidden="true">→</span>
+        </button>` : ''}
       </section>
       <!-- Handler leads the row and stays outside the Ranked stripe: the
            mini-game is deliberately kept out of Ranked, and sharing that
@@ -2149,7 +2174,9 @@ function showStart() {
   view.querySelector('#home-practice').addEventListener('click', showPractice);
   if (signedIn()) {
     view.querySelector('#home-ranked').addEventListener('click', showRanked);
+    view.querySelector('#home-board-open').addEventListener('click', showLeaderboard);
     fillHomeIdentity(view);
+    fillHomePodium(view.querySelector('#home-podium'));
   } else {
     view.querySelector('#home-signin').addEventListener('click', () => {
       if (typeof window !== 'undefined' && typeof window.showSortLabEntry === 'function') {
@@ -2171,6 +2198,21 @@ function badgeProgress(entry) {
   if (cap === undefined) return null;
   const floor = cap - 1000;
   return Math.max(0, Math.min(100, Math.round(((entry.points - floor) / 1000) * 100)));
+}
+
+// Home's podium: the same three pedestals the leaderboard screen draws, from
+// the same read. With fewer than three players there is no podium yet, and
+// the card stays as the prize line and the way to the full board. The
+// Pre-Season sentence stays on the leaderboard screen and is not repeated
+// here (owner decision, 2026-11-29).
+async function fillHomePodium(box) {
+  if (!box) return;
+  const board = await api('/ranked/leaderboard');
+  if (!board || !box.isConnected) return;
+  const { hasPodium, podium } = boardPodium(board);
+  if (!hasPodium) return;
+  box.innerHTML = `<div class="podium-card">${podium}</div>`;
+  box.hidden = false;
 }
 
 // The signed-in parts of Home, read from the endpoints Ranked and Profile

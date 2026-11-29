@@ -62,7 +62,7 @@ test('a refusal is reported, never passed off as a saved choice', () => {
 });
 
 test('the podium shows the icon instead of the initial', () => {
-  const board = fn('async function fillLeaderboard');
+  const board = fn('function boardPodium');
   assert.match(board, /avatarEmoji\(row\.avatar\)/);
   // the initial stays as the fallback for a player who never chose
   assert.match(board, /row\.username\.slice\(0, 1\)\.toUpperCase\(\)/);

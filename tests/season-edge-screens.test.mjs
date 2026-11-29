@@ -70,7 +70,7 @@ test('the new sentences exist in Spanish', () => {
 
 // Found walking a prize tie-break (#13, 2026-11-21).
 test('the podium shows each player\'s real place, so a tie reads as a tie', () => {
-  const board = fn('async function fillLeaderboard');
+  const board = fn('function boardPodium');
   assert.match(board, /<div class="ppillar">\$\{row\.place\}<\/div>/);
   // no pedestal number that ignores the standings
   assert.doesNotMatch(board, /slot\(top\[\d\], \d,/);
