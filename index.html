@@ -43,6 +43,7 @@
 <link rel="modulepreload" href="src/support.js">
 <link rel="modulepreload" href="src/chartProgress.js">
 <link rel="modulepreload" href="src/progressScreens.js">
+<link rel="modulepreload" href="src/weakSpots.js">
 <link rel="modulepreload" href="src/versus/client.js">
 <link rel="modulepreload" href="src/versus/logic.js">
 <link rel="modulepreload" href="src/versus/screens.js">
@@ -2298,6 +2299,11 @@
   .cp-dot.is-weak { background: var(--bad); border: 0; }
   .cp-summary { display: flex; flex-direction: column; }
   #cp-panel { display: flex; flex-direction: column; gap: 14px; }
+  .cp-round { display: flex; flex-direction: column; gap: 12px; }
+  .cp-why { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.45; }
+  .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cp-chip { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
+  .cp-round .home-climb-note { margin: 0; }
   #cp-panel > .tab-intro { margin: 0; }
   .cp-digits { padding: 14px; border-radius: var(--r-md); background: var(--glass-surface-sub); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
   /* Capped: the cells keep their shape, and on a wide screen ten of them

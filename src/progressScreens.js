@@ -7,7 +7,7 @@
 import { beltList, known, needsWork, rowKey, rowShare } from './chartProgress.js';
 
 export function createProgressScreens(deps) {
-  const { labPage, t, esc, language, backLink, api } = deps;
+  const { labPage, t, esc, language, backLink, api, weakSpots } = deps;
 
   // A row as the chart names it. "*" is the chart's own mark for every
   // state, so those rows are named by their code alone; the rules that hold
@@ -71,6 +71,27 @@ export function createProgressScreens(deps) {
       </section>` : '';
   }
 
+  // The way from "these rows need work" to working on them: a short Practice
+  // round on those rows. It says why it is recommended, in the player's own
+  // numbers, and that Practice costs nothing. Absent when no row needs work
+  // or no Practice card covers the ones that do.
+  function weakSpotsMarkup(round) {
+    if (!round) return '';
+    const worst = round.rows[0];
+    return `
+      <section class="home-stripe">
+        <p class="lab-eyebrow">${esc(t('Practice'))}</p>
+        <div class="home-spot cp-round">
+          <p class="cp-why">${esc(t('You missed {missed} of your {seen} Ranked answers on {row}.', {
+            missed: worst.seen - worst.correct, seen: worst.seen, row: rowName(worst),
+          }))}</p>
+          <div class="cp-chips">${round.rows.map((row) => `<span class="cp-chip">${esc(rowName(row))}</span>`).join('')}</div>
+          <button id="cp-practice" class="primary" type="button">${esc(t('Practice my weak spots'))} <span aria-hidden="true">→</span></button>
+          <p class="home-climb-note">${esc(t('{n} questions. Practice never changes Ranked points.', { n: round.cards.length }))}</p>
+        </div>
+      </section>`;
+  }
+
   // `back` is where the Back goes: the screen that opened this one.
   function showProgress(back, tab = 'profile') {
     const view = labPage(`
@@ -98,6 +119,7 @@ export function createProgressScreens(deps) {
     const cells = progress.digits.map((digit) => `
       <span class="cp-cell is-${esc(digit.status)}" role="img" aria-label="${esc(`${digit.digit}: ${statusWord(digit.status)}`)}">${esc(digit.digit)}</span>`).join('');
     const empty = progress.answers === 0;
+    const round = empty ? null : weakSpots?.round(progress.rows) ?? null;
     panel.innerHTML = `
       <div class="home-spot cp-summary">
         <span class="cp-head"><strong>${esc(t('Chart mastered'))}</strong><b class="cp-pct">${progress.percent}%</b></span>
@@ -117,6 +139,7 @@ export function createProgressScreens(deps) {
         </div>
       </section>
       ${listCard(t('Needs work'), needsWork(progress.rows))}
+      ${weakSpotsMarkup(round)}
       ${listCard(t('You know these'), known(progress.rows))}`}
       <section class="home-stripe">
         <p class="lab-eyebrow">${esc(t('All chart rows'))}</p>
@@ -130,6 +153,7 @@ export function createProgressScreens(deps) {
     `;
     // 132 rows are drawn only when asked for: most visits read the summary
     // and the two short lists and leave.
+    panel.querySelector('#cp-practice')?.addEventListener('click', () => weakSpots.start(round));
     const open = panel.querySelector('#cp-all-open');
     open.addEventListener('click', () => {
       const all = panel.querySelector('#cp-all');

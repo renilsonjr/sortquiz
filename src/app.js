@@ -14,6 +14,7 @@ import { logout } from './auth.js';
 import { createOwnerScreens } from './ownerScreens.js';
 import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
+import { weakSpotRound } from './weakSpots.js';
 import { escapeHtml as esc } from './common.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
@@ -831,10 +832,28 @@ function balanceLine(entry) {
 let progressScreens = null;
 function chartProgress() {
   if (!progressScreens) {
-    progressScreens = createProgressScreens({ labPage, t, esc, language, backLink, api });
+    progressScreens = createProgressScreens({
+      labPage, t, esc, language, backLink, api,
+      weakSpots: { round: weakSpotsRound, start: startWeakSpots },
+    });
   }
   return progressScreens;
 }
+// Practice my weak spots: a Practice round on the chart rows the player's
+// Ranked answers say need work. It is an ordinary Practice run -- the same
+// cards, clock, results screen and shift log -- under a name of its own, and
+// like every Practice run it never touches Ranked points.
+const WEAK_SPOTS_DECK = { id: 'weak-spots', name: 'Weak spots', sort: 'Twilight' };
+function weakSpotsRound(rows) {
+  return weakSpotRound(rows, DECKS.filter((deck) => deck.verified).flatMap((deck) => deck.cards));
+}
+function startWeakSpots(round) {
+  if (!round?.cards.length) return;
+  activeDeck = { ...WEAK_SPOTS_DECK, cards: round.cards };
+  run = createRun({ name: practiceName, cards: round.cards });
+  showCard();
+}
+
 function showChartProgress(back, tab) {
   stopTick();
   clock = null;
