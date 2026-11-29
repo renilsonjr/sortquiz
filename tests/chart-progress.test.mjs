@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLanguage } from '../src/i18n.js';
-import { beltList, known, needsWork, rowKey, rowShare } from '../src/chartProgress.js';
+import { STATUSES, beltList, groupRows, needsWork, rowKey, rowShare } from '../src/chartProgress.js';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const screens = read('src/progressScreens.js');
@@ -42,7 +42,7 @@ test('"needs work" is the rated rows that are not strong, lowest share first', (
 test('a row with too few answers is never listed as needing work', () => {
   const unlucky = [row('MA', '010–024', 2, 0, 'new')];
   assert.deepEqual(needsWork(unlucky), []);
-  assert.deepEqual(known(unlucky), []);
+  assert.deepEqual(groupRows(unlucky).new, unlucky, 'it is filed under not rated yet');
 });
 
 test('between equal shares the row with more answers leads', () => {
@@ -50,13 +50,30 @@ test('between equal shares the row with more answers leads', () => {
   assert.deepEqual(needsWork(tied).map((r) => r.state), ['B', 'A']);
 });
 
-test('"you know these" is the strong rows, the most answered first', () => {
-  assert.deepEqual(known(ROWS).map((r) => r.state), ['PA', 'FL']);
+test('every row falls into exactly one of the four groups', () => {
+  const groups = groupRows(ROWS);
+  assert.deepEqual(STATUSES, ['strong', 'learning', 'weak', 'new']);
+  assert.deepEqual(Object.keys(groups), STATUSES);
+  assert.equal(STATUSES.reduce((sum, status) => sum + groups[status].length, 0), ROWS.length);
+  assert.deepEqual(STATUSES.map((status) => groups[status].length), [2, 2, 2, 2]);
 });
 
-test('the lists leave the rows they were given in their own order', () => {
+test('inside a group the rows come in the order that is useful there', () => {
+  const groups = groupRows(ROWS);
+  assert.deepEqual(groups.weak.map((r) => r.state), ['NY', 'TX'], 'weakest first');
+  assert.deepEqual(groups.learning.map((r) => r.state), ['TN', 'OH'], 'weakest first');
+  assert.deepEqual(groups.strong.map((r) => r.state), ['PA', 'FL'], 'most answered first');
+  assert.deepEqual(groups.new.map((r) => r.state), ['MA', 'VT'], 'chart order');
+});
+
+test('a row with a status the page does not know is treated as not rated', () => {
+  assert.equal(groupRows([row('ZZ', '1', 5, 5, 'legendary')]).new.length, 1);
+  assert.deepEqual(groupRows(null), { strong: [], learning: [], weak: [], new: [] });
+});
+
+test('grouping leaves the rows it was given in their own order', () => {
   const before = ROWS.map((r) => r.state).join();
-  needsWork(ROWS); known(ROWS);
+  needsWork(ROWS); groupRows(ROWS);
   assert.equal(ROWS.map((r) => r.state).join(), before);
 });
 
@@ -127,16 +144,43 @@ test('opening the screen ends a running quiz clock, like any other screen', () =
   assert.match(open, /stopTick\(\);\s+clock = null;/);
 });
 
-test('the full list is drawn only when asked for', () => {
+test('the chart is one bar cut into the four groups, each as wide as its share of rows', () => {
   const fill = screens.slice(screens.indexOf('async function fillProgress'));
-  assert.match(fill, /<ul class="cp-rows" id="cp-all" hidden><\/ul>/);
-  assert.match(fill, /open\.addEventListener\('click'/);
+  assert.match(fill, /<i class="is-\$\{status\}" style="flex:\$\{groups\[status\]\.length\}"><\/i>/);
+  assert.match(fill, /STATUSES\.filter\(\(status\) => groups\[status\]\.length\)/, 'an empty group draws no part');
+  assert.ok(fill.includes("t('Your {n} chart rows'"));
+});
+
+test('each group is a button that shows its rows, one list at a time', () => {
+  const fill = screens.slice(screens.indexOf('async function fillProgress'));
+  assert.match(fill, /<button class="cp-group" type="button" data-group="\$\{status\}" aria-pressed="false"/);
+  assert.match(fill, /groups\[status\]\.length \? '' : ' disabled'/, 'an empty group cannot be pressed');
+  assert.match(fill, /<section class="home-stripe" id="cp-list" hidden><\/section>/);
+  assert.match(fill, /show\(button\.getAttribute\('aria-pressed'\) === 'true' \? null : button\.dataset\.group\)/, 'pressing it again puts the list away');
+});
+
+test('a long group lists its first rows and offers the rest', () => {
+  const fill = screens.slice(screens.indexOf('async function fillProgress'));
+  assert.match(screens, /const LIST_PREVIEW = 5;/);
+  assert.match(fill, /const short = !all && rows\.length > LIST_PREVIEW \+ 1;/, 'never "show all" for a single hidden row');
+  assert.match(fill, /#cp-list-all'\)\?\.addEventListener\('click', \(\) => show\(status, true\)\)/);
+});
+
+test('the screen opens on the rows that need work, when there are any', () => {
+  const fill = screens.slice(screens.indexOf('async function fillProgress'));
+  assert.match(fill, /if \(groups\.weak\.length\) show\('weak'\);/);
+});
+
+test('the ten-digit strip is gone from the screen', () => {
+  // Owner, 2026-11-29: "first digit of the ZIP" had to be explained to him.
+  assert.doesNotMatch(screens, /digits|cp-cell|cp-strip|first digit/);
+  assert.doesNotMatch(page, /\.cp-cell|\.cp-strip/);
 });
 
 test('status is never said by colour alone', () => {
-  assert.match(screens, /aria-label="\$\{esc\(`\$\{digit\.digit\}: \$\{statusWord\(digit\.status\)\}`\)\}"/);
+  assert.match(screens, /<div class="cp-split" role="img" aria-label="\$\{esc\(summary\)\}">/);
+  assert.match(screens, /<small>\$\{esc\(statusWord\(status\)\)\}<\/small>/, 'each group carries its word');
   assert.match(screens, /<span class="sr-only"> · \$\{esc\(statusWord\(row\.status\)\)\}<\/span>/);
-  assert.match(screens, /cp-legend/);
 });
 
 test('a player with no Ranked answers is told why the chart is empty', () => {

@@ -18,12 +18,21 @@ export function needsWork(rows, limit = 3) {
     .slice(0, limit);
 }
 
-// The rows the player knows best: strong rows, the most answered first.
-export function known(rows, limit = 3) {
-  return (rows ?? [])
-    .filter((row) => row.status === 'strong')
-    .sort((a, b) => b.seen - a.seen || rowShare(b) - rowShare(a))
-    .slice(0, limit);
+// The four groups every chart row falls into, in the order the screen shows
+// them: best first, and the rows not yet rated last.
+export const STATUSES = ['strong', 'learning', 'weak', 'new'];
+
+// Every row, sorted into its group. Inside a group the rows are in the order
+// that is useful there: the weakest first where there is work to do, the
+// most answered first among the strong, and chart order for the rest.
+export function groupRows(rows) {
+  const groups = { strong: [], learning: [], weak: [], new: [] };
+  for (const row of rows ?? []) (groups[row.status] ?? groups.new).push(row);
+  const weakestFirst = (a, b) => rowShare(a) - rowShare(b) || b.seen - a.seen;
+  groups.weak.sort(weakestFirst);
+  groups.learning.sort(weakestFirst);
+  groups.strong.sort((a, b) => b.seen - a.seen || rowShare(b) - rowShare(a));
+  return groups;
 }
 
 // "GOLD", "ORANGE" -> "Gold / Orange". Belt names are routing words and are
