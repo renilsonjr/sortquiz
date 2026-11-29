@@ -2202,18 +2202,16 @@ function badgeProgress(entry) {
 
 // Home's podium: the same three pedestals the leaderboard screen draws, from
 // the same read. With fewer than three players there is no podium yet, and
-// the card stays as the prize line and the way to the full board. Pre-Season
-// standings win nothing, and the card says so right under the prize.
+// the card stays as the prize line and the way to the full board. The
+// Pre-Season sentence stays on the leaderboard screen and is not repeated
+// here (owner decision, 2026-11-29).
 async function fillHomePodium(box) {
   if (!box) return;
   const board = await api('/ranked/leaderboard');
   if (!board || !box.isConnected) return;
   const { hasPodium, podium } = boardPodium(board);
   if (!hasPodium) return;
-  const preSeason = board.phase === 'pre_season'
-    ? `<p class="lab-intro"><strong>${esc(t('Pre-Season'))}.</strong> ${esc(t('These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.'))}</p>`
-    : '';
-  box.innerHTML = `${preSeason}<div class="podium-card">${podium}</div>`;
+  box.innerHTML = `<div class="podium-card">${podium}</div>`;
   box.hidden = false;
 }
 

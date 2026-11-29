@@ -103,13 +103,14 @@ test('a guest sees the prize on Home but no podium, because the standings need a
   assert.ok(stripe.indexOf('${signedIn() ?') < stripe.indexOf('id="home-podium"'), 'the podium is inside it');
 });
 
-test("Home's podium is the leaderboard's podium, and says when it wins nothing", () => {
+test("Home's podium is the leaderboard's podium, without the Pre-Season sentence", () => {
   const fill = app.slice(app.indexOf('async function fillHomePodium'), app.indexOf('async function fillHomeIdentity'));
   assert.match(fill, /api\('\/ranked\/leaderboard'\)/);
   assert.match(fill, /boardPodium\(board\)/);
   assert.match(fill, /if \(!hasPodium\) return;/, 'fewer than three players: no podium yet');
-  assert.match(fill, /board\.phase === 'pre_season'/);
-  assert.ok(fill.includes("t('These standings win no prize."), 'Pre-Season standings are not shown as hat winners');
+  // Owner decision 2026-11-29: the sentence is on the leaderboard screen and
+  // Home does not repeat it.
+  assert.doesNotMatch(fill, /pre_season|These standings win no prize/);
   const board = app.slice(app.indexOf('async function fillLeaderboard'));
   assert.match(board.slice(0, board.indexOf('\n}\n')), /boardPodium\(board\)/);
 });
