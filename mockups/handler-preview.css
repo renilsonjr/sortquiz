@@ -2237,17 +2237,24 @@
   .cp-chip { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
   .cp-round .home-climb-note { margin: 0; }
   #cp-panel > .tab-intro { margin: 0; }
-  .cp-digits { padding: 14px; border-radius: var(--r-md); background: var(--glass-surface-sub); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
-  /* Capped: the cells keep their shape, and on a wide screen ten of them
-     across the whole panel would each be the size of a button. */
-  .cp-strip { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; max-width: 420px; }
-  .cp-cell { display: grid; place-items: center; aspect-ratio: 1 / 1.25; border-radius: 9px; font-size: 14px; font-weight: 900; color: #1b120b; font-variant-numeric: tabular-nums; }
-  .cp-cell.is-strong { background: var(--good); }
-  .cp-cell.is-learning { background: var(--gold); }
-  .cp-cell.is-weak { background: var(--bad); }
-  .cp-cell.is-new { background: transparent; border: 1px dashed var(--glass-border); color: var(--muted); }
-  .cp-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 12px; font-weight: 800; color: var(--muted); }
-  .cp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cp-chart { padding: 14px; border-radius: var(--r-md); background: var(--glass-surface-sub); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+  /* One bar, cut where the groups meet. Each part's width is its share of
+     the chart's rows. Pressing a group dims the other parts. */
+  .cp-split { display: flex; gap: 2px; height: 14px; border-radius: 99px; overflow: hidden; }
+  .cp-split i { display: block; min-width: 4px; height: 100%; transition: opacity 160ms ease; }
+  .cp-split .is-strong { background: var(--good); }
+  .cp-split .is-learning { background: var(--gold); }
+  .cp-split .is-weak { background: var(--bad); }
+  .cp-split .is-new { background: transparent; border: 1px dashed var(--glass-border); border-radius: 0 99px 99px 0; }
+  .cp-split[data-focus="strong"] i:not(.is-strong), .cp-split[data-focus="learning"] i:not(.is-learning),
+  .cp-split[data-focus="weak"] i:not(.is-weak), .cp-split[data-focus="new"] i:not(.is-new) { opacity: 0.3; }
+  .cp-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .cp-group { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: var(--r-sm); text-align: left; font: inherit; color: var(--ink); cursor: pointer; background: transparent; border: 1px solid var(--glass-border); }
+  .cp-group b { display: block; font-size: 20px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cp-group small { display: block; font-size: 12px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .cp-group[aria-pressed="true"] { border-color: var(--gold-ring); background: var(--glass-surface-sub); box-shadow: inset 0 0 0 1px var(--gold-ring); }
+  .cp-group:disabled { opacity: 0.5; cursor: default; }
+  #cp-list[hidden] { display: none; }
   .cp-rows { list-style: none; margin: 0; padding: 4px 14px; border-radius: var(--r-md); background: var(--glass-surface-sub); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
   .cp-rows[hidden] { display: none; }
   .cp-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 44px; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }

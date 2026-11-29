@@ -4,7 +4,7 @@
 //
 // Everything the app already owns arrives through `deps`, the same
 // arrangement src/profileScreens.js and src/versus/ have.
-import { beltList, known, needsWork, rowKey, rowShare } from './chartProgress.js';
+import { STATUSES, beltList, groupRows, needsWork, rowKey, rowShare } from './chartProgress.js';
 
 export function createProgressScreens(deps) {
   const { labPage, t, esc, language, backLink, api, weakSpots } = deps;
@@ -20,6 +20,9 @@ export function createProgressScreens(deps) {
     if (row.state === 'Any state') return `${language.state('Any state')} · ${code}`;
     return `${row.state} ${code}`;
   }
+
+  // How many rows of a group are listed before "Show all" is offered.
+  const LIST_PREVIEW = 5;
 
   const STATUS_WORD = {
     strong: 'Strong', learning: 'Getting there', weak: 'Needs work', new: 'Not rated yet',
@@ -61,14 +64,6 @@ export function createProgressScreens(deps) {
         <span class="cp-bar" aria-hidden="true"><i style="width:${rated ? rowShare(row) : 0}%"></i></span>
         <span class="cp-row-n">${row.seen ? `${row.correct}/${row.seen}` : '—'}<span class="sr-only"> · ${esc(statusWord(row.status))}</span></span>
       </li>`;
-  }
-
-  function listCard(title, rows) {
-    return rows.length ? `
-      <section class="home-stripe">
-        <p class="lab-eyebrow">${esc(title)}</p>
-        <ul class="cp-rows">${rows.map(rowMarkup).join('')}</ul>
-      </section>` : '';
   }
 
   // The way from "these rows need work" to working on them: a short Practice
@@ -114,12 +109,20 @@ export function createProgressScreens(deps) {
       panel.innerHTML = `<p class="notice">${esc(t('Could not load your chart progress.'))}</p>`;
       return;
     }
-    const legend = ['strong', 'learning', 'weak', 'new'].map((status) => `
-      <span><i class="cp-dot is-${status}" aria-hidden="true"></i>${esc(statusWord(status))}</span>`).join('');
-    const cells = progress.digits.map((digit) => `
-      <span class="cp-cell is-${esc(digit.status)}" role="img" aria-label="${esc(`${digit.digit}: ${statusWord(digit.status)}`)}">${esc(digit.digit)}</span>`).join('');
     const empty = progress.answers === 0;
     const round = empty ? null : weakSpots?.round(progress.rows) ?? null;
+    const groups = groupRows(progress.rows);
+    // One bar for the whole chart, cut where the four groups meet. Each part
+    // is as wide as its share of the rows, so the bar and the counts under it
+    // say the same thing twice: once to the eye, once in numbers.
+    const parts = STATUSES.filter((status) => groups[status].length).map((status) => `
+      <i class="is-${status}" style="flex:${groups[status].length}"></i>`).join('');
+    const summary = STATUSES.map((status) => `${groups[status].length} ${statusWord(status)}`).join(', ');
+    const buttons = STATUSES.map((status) => `
+      <button class="cp-group" type="button" data-group="${status}" aria-pressed="false"${groups[status].length ? '' : ' disabled'}>
+        <i class="cp-dot is-${status}" aria-hidden="true"></i>
+        <span><b>${groups[status].length}</b><small>${esc(statusWord(status))}</small></span>
+      </button>`).join('');
     panel.innerHTML = `
       <div class="home-spot cp-summary">
         <span class="cp-head"><strong>${esc(t('Chart mastered'))}</strong><b class="cp-pct">${progress.percent}%</b></span>
@@ -130,37 +133,56 @@ export function createProgressScreens(deps) {
       <div class="board-notice">
         <h2>${esc(t('No Ranked answers yet'))}</h2>
         <p>${esc(t('A chart row is rated after {n} Ranked answers. Practice does not count here.', { n: progress.min_answers }))}</p>
-      </div>` : `
+      </div>` : ''}
       <section class="home-stripe">
-        <p class="lab-eyebrow">${esc(t('ZIP codes by first digit'))}</p>
-        <div class="cp-digits">
-          <div class="cp-strip">${cells}</div>
-          <div class="cp-legend">${legend}</div>
+        <p class="lab-eyebrow">${esc(t('Your {n} chart rows', { n: progress.total }))}</p>
+        <div class="cp-chart">
+          <div class="cp-split" role="img" aria-label="${esc(summary)}">${parts}</div>
+          <div class="cp-groups">${buttons}</div>
         </div>
       </section>
-      ${listCard(t('Needs work'), needsWork(progress.rows))}
+      <section class="home-stripe" id="cp-list" hidden></section>
       ${weakSpotsMarkup(round)}
-      ${listCard(t('You know these'), known(progress.rows))}`}
-      <section class="home-stripe">
-        <p class="lab-eyebrow">${esc(t('All chart rows'))}</p>
-        <button id="cp-all-open" class="lab-choice" type="button" aria-expanded="false">
-          <span><strong>${esc(t('Show all {n} rows', { n: progress.total }))}</strong></span>
-          <span class="lab-arrow" aria-hidden="true">→</span>
-        </button>
-        <ul class="cp-rows" id="cp-all" hidden></ul>
-      </section>
       ${empty ? '' : `<p class="lab-intro tab-intro">${esc(t('A chart row is rated after {n} Ranked answers. Practice does not count here.', { n: progress.min_answers }))}</p>`}
     `;
-    // 132 rows are drawn only when asked for: most visits read the summary
-    // and the two short lists and leave.
     panel.querySelector('#cp-practice')?.addEventListener('click', () => weakSpots.start(round));
-    const open = panel.querySelector('#cp-all-open');
-    open.addEventListener('click', () => {
-      const all = panel.querySelector('#cp-all');
-      all.innerHTML = progress.rows.map(rowMarkup).join('');
-      all.hidden = false;
-      open.remove();
-    });
+    // A group's rows are drawn when its button is pressed, and pressing it
+    // again puts them away. One list at a time: the four groups together are
+    // the whole chart, and nobody reads 132 rows at once.
+    const list = panel.querySelector('#cp-list');
+    const split = panel.querySelector('.cp-split');
+    function show(status, all = false) {
+      for (const button of panel.querySelectorAll('.cp-group')) {
+        button.setAttribute('aria-pressed', String(button.dataset.group === status));
+      }
+      split.dataset.focus = status ?? '';
+      if (!status) {
+        list.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      // A long group shows its first rows and offers the rest, so what
+      // follows the list (the practice card) stays within reach.
+      const rows = groups[status];
+      const short = !all && rows.length > LIST_PREVIEW + 1;
+      list.innerHTML = `
+        <p class="lab-eyebrow">${esc(statusWord(status))} · ${esc(t('{n} rows', { n: rows.length }))}</p>
+        <ul class="cp-rows">${(short ? rows.slice(0, LIST_PREVIEW) : rows).map(rowMarkup).join('')}</ul>
+        ${short ? `<button id="cp-list-all" class="lab-choice" type="button">
+          <span><strong>${esc(t('Show all {n} rows', { n: rows.length }))}</strong></span>
+          <span class="lab-arrow" aria-hidden="true">→</span>
+        </button>` : ''}`;
+      list.hidden = false;
+      list.querySelector('#cp-list-all')?.addEventListener('click', () => show(status, true));
+    }
+    for (const button of panel.querySelectorAll('.cp-group')) {
+      button.addEventListener('click', () => {
+        show(button.getAttribute('aria-pressed') === 'true' ? null : button.dataset.group);
+      });
+    }
+    // The screen opens on what to work on, when there is something: it is
+    // the list the practice card under it is about.
+    if (groups.weak.length) show('weak');
   }
 
   return { fillHomeCard, showProgress };
