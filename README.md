@@ -10,7 +10,7 @@ This is an independent training aid. Verify routes against the current approved 
 
 The app is a single FastAPI service that serves both the browser app and its `/api`, backed by PostgreSQL, running on Azure Container Apps at https://sortquiz.app. Accounts, Ranked Mode and the Pre-Season leaderboard are live, and the database holds real employee accounts. Practice and the study chart still work for guests.
 
-`main` is the source of truth. Day-to-day work happens on `codex/ranked-mode` and reaches `main` through a pull request. The old static site on GitHub Pages is switched off.
+`main` is the source of truth. Work reaches `main` through a pull request. The old static site on GitHub Pages is switched off.
 
 ## Run locally
 

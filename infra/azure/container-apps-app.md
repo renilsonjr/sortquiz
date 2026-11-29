@@ -272,8 +272,7 @@ az postgres flexible-server firewall-rule delete -g rg-sort-tester-staging \
    deploy.
 2. Run **App image publish** manually on `main`
    (`gh workflow run "App image publish" --ref main -f confirm_publish=publish`),
-   after the work on `codex/ranked-mode` has reached `main` through a pull
-   request. The workflow refuses any other branch. Type `publish` to confirm
+   after the work has reached `main` through a pull request. The workflow refuses any other branch. Type `publish` to confirm
    and choose the visibility the package must have. It refuses if App image
    did not succeed for that commit, and it checks the package visibility
    **before** pushing, so a mismatch stops the run with nothing published.

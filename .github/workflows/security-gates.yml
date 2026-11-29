@@ -18,7 +18,7 @@ name: Security gates
 # access to the repository.
 on:
   push:
-    branches: [main, codex/ranked-mode]
+    branches: [main]
   pull_request:
   schedule:
     # Mondays, 06:00 UTC. The hour is arbitrary; the point is that it runs

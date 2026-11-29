@@ -139,6 +139,13 @@ class DependabotTests(unittest.TestCase):
     def setUpClass(cls):
         cls.source = DEPENDABOT.read_text(encoding="utf-8")
 
+    def test_updates_go_to_the_default_branch(self):
+        # A `target-branch` naming a branch that is later deleted stops every
+        # update without a word. Leaving it out sends them to main.
+        settings = [line for line in self.source.splitlines()
+                    if not line.lstrip().startswith("#")]
+        self.assertFalse([line for line in settings if "target-branch" in line])
+
     def test_it_watches_both_the_app_and_the_actions(self):
         self.assertIn("package-ecosystem: pip", self.source)
         self.assertIn("package-ecosystem: github-actions", self.source)

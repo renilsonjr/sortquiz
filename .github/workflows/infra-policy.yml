@@ -18,7 +18,7 @@ name: Infra policy
 # different code by whoever owns the action, and these run against the repo.
 on:
   push:
-    branches: [main, codex/ranked-mode]
+    branches: [main]
     paths:
       - 'infra/**'
       - '.github/workflows/infra-policy.yml'

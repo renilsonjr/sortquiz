@@ -57,7 +57,7 @@ Expect one *Create* for the new lock and no change to the other three.
 
 ## 1. Read-only preflight
 
-Use the merged, reviewed commit of `codex/ranked-mode` in Cloud Shell.
+Use the merged, reviewed commit of `main` in Cloud Shell.
 Check the selected Azure for Students subscription against the private
 inventory, its credit/expiry and spending protection in the portal, and
 the existing resource group. Creating/deleting locks needs

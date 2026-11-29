@@ -27,8 +27,10 @@ WORKFLOW = (
 )
 
 ALLOWED_REFS = ("refs/heads/main",)
-# The work branch must not publish: players see what is on main.
-REFUSED_REFS = ("refs/heads/codex/ranked-mode",)
+# No other branch may publish: players see what is on main. The first was
+# the integration branch until it was retired (2026-11-29); it stays here so
+# the gate can never name it again.
+REFUSED_REFS = ("refs/heads/codex/ranked-mode", "refs/heads/feat/")
 
 
 class PublishGateTests(unittest.TestCase):
