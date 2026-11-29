@@ -21,6 +21,7 @@ from backend.routers.deps import current_account, get_db, get_plain_db, reviewed
 from backend.ranked import capability, engine, settlement
 from backend.ranked import tiebreaks as ranked_tiebreaks
 from backend.ranked import profile_stats as ranked_profile_stats
+from backend.ranked import chart_progress as ranked_chart_progress
 
 router = APIRouter(prefix="/api/ranked", tags=["ranked"])
 
@@ -135,6 +136,15 @@ def profile_stats(account: dict = Depends(current_account), conn=Depends(get_pla
         else {"correct": correct, "total": ranked_profile_stats.RANKED_QUIZ_LENGTH},
         "place": place,
     }
+
+
+@router.get("/progress")
+def chart_progress(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
+    """The signed-in account's chart progress: how many chart rows they have
+    mastered and how they do on each one, counted from their own settled
+    Ranked answers. Read-only and private to the account; it starts no
+    attempt, changes no points and reveals nothing about anyone else."""
+    return ranked_chart_progress.progress(conn, account["id"], reviewed_bank())
 
 
 @router.post("/attempts", status_code=status.HTTP_201_CREATED)
