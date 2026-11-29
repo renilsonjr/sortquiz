@@ -2635,12 +2635,13 @@
     .home-split {
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      grid-template-areas: "hero actions";
+      grid-template-areas: "hero actions" "board board";
       gap: 18px;
       align-items: start;
     }
     .home-split-hero { grid-area: hero; }
     .home-split-actions { grid-area: actions; }
+    .home-split-board { grid-area: board; }
     .home-shortcuts { grid-template-columns: 1fr; }
 
     /* Leaderboard: the podium and the standings together, so a player sees
