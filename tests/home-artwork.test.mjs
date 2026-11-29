@@ -11,6 +11,7 @@ after(cleanup);
 // entry is caught here.
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const home = app.slice(app.indexOf('function showStart()'), app.indexOf('async function fillLaunchCallout'));
+const prize = app.slice(app.indexOf('function prizeLine()'), app.indexOf('function boardNotice('));
 
 test('Home no longer carries the poster', () => {
   assert.doesNotMatch(home, /home-podium\.jpg/);
@@ -21,24 +22,26 @@ test('Home states the prize in English and Spanish', () => {
   // questions, ten seconds each. The top 3 win a UPS hat." -- which the
   // owner had removed as repetition. What it was guarding is that Home
   // says what the prize IS, in both languages, and Home still does: the
-  // prize tile two stripes down carries the cap picture with "UPS hat"
-  // over "Top 3 prize". The evidence moved; the guarantee did not.
+  // prize line carries the cap picture with "UPS hat" over who wins it.
+  // The evidence moved again when the leaderboard came to Home: the line
+  // is prizeLine() now, shared with Ranked, and it names the podium.
   // The "Play for the podium" title went with the label cuts: the gold
   // eyebrow one line above already says Ranked, so the title repeated the
   // place and said no fact. The eyebrow is now the guard.
   assert.ok(home.includes("t('Ranked')"), 'Home should name the Ranked block');
-  for (const label of ['UPS hat', 'Top 3 prize']) {
-    assert.ok(home.includes(`t('${label}')`), `the prize tile should show: ${label}`);
+  assert.ok(home.includes('${prizeLine()}'), 'Home should show the prize line');
+  for (const label of ['UPS hat', 'Prize for the podium: 1st, 2nd and 3rd']) {
+    assert.ok(prize.includes(`t('${label}')`), `the prize line should show: ${label}`);
   }
   const language = createLanguage();
   assert.equal(language.text('UPS hat'), 'UPS hat');
   language.set('es');
   assert.match(language.text('UPS hat'), /Gorra de UPS/);
-  assert.match(language.text('Top 3 prize'), /top 3/);
+  assert.match(language.text('Prize for the podium: 1st, 2nd and 3rd'), /podio/);
 });
 
 test('the prize tile shows the cut-out cap, inside a phone download budget', () => {
-  assert.match(home, /src="assets\/prize-hat\.svg"/);
+  assert.match(prize, /src="assets\/prize-hat\.svg"/);
   const svg = readFileSync(new URL('../assets/prize-hat.svg', import.meta.url), 'utf8');
   assert.match(svg, /<clipPath id="cap">/, 'the cap is clipped out of the photo');
   // The page's policy allows images from itself and data: only, so the photo
@@ -61,12 +64,12 @@ test('the meter fills through the current badge, and Challenger has none', () =>
 test('the Ranked card carries the balance, the badge, the meter and the button', () => {
   // "Your climb" used to be a block of its own two stripes down. The card
   // now says all of it, so a regression that splits them again shows here.
-  const hero = home.slice(home.indexOf('home-split-hero'), home.indexOf('home-split-actions'));
-  for (const hook of ['id="home-ident"', 'id="home-badge"', 'id="home-progress"', 'id="home-ranked"', 'class="home-prize"']) {
+  const hero = home.slice(home.indexOf('home-split-hero'), home.indexOf('home-split-board'));
+  for (const hook of ['id="home-ident"', 'id="home-badge"', 'id="home-progress"', 'id="home-ranked"']) {
     assert.ok(hero.includes(hook), `the Ranked stripe should hold ${hook}`);
   }
   assert.ok(hero.indexOf('id="home-progress"') < hero.indexOf('id="home-ranked"'), 'the meter sits above the button');
-  assert.ok(hero.indexOf('id="home-ranked"') < hero.indexOf('class="home-prize"'), 'the prize line sits under the card');
+  assert.doesNotMatch(hero, /prizeLine|home-prize/, 'the prize moved to the leaderboard stripe');
   assert.doesNotMatch(home, /home-split-climb|Your climb/);
   const fill = app.slice(app.indexOf('async function fillHomeIdentity'), app.indexOf('// The season bubble (#452;'));
   for (const hook of ['#home-ident', '#home-badge', '#home-progress']) assert.ok(fill.includes(hook));
@@ -82,4 +85,44 @@ test('Home offers the three ways to practise in one row, in both languages', () 
   const language = createLanguage();
   language.set('es');
   assert.equal(language.text('Chart'), 'Tabla');
+});
+
+// ------------------------------------------------ the leaderboard on Home
+
+test('Home shows the leaderboard: the prize, the podium and the way to the full board', () => {
+  const stripe = home.slice(home.indexOf('home-stripe home-board'), home.indexOf('home-split-actions'));
+  assert.ok(stripe.includes("t('Leaderboard')"));
+  const order = ['${prizeLine()}', 'id="home-podium"', 'id="home-board-open"'].map((hook) => stripe.indexOf(hook));
+  assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2], 'prize, then podium, then the button');
+  assert.match(home, /#home-board-open'\)\.addEventListener\('click', showLeaderboard\)/);
+});
+
+test('a guest sees the prize on Home but no podium, because the standings need an account', () => {
+  const stripe = home.slice(home.indexOf('home-stripe home-board'), home.indexOf('home-split-actions'));
+  assert.ok(stripe.indexOf('${prizeLine()}') < stripe.indexOf('${signedIn() ?'), 'the prize line is outside the signed-in branch');
+  assert.ok(stripe.indexOf('${signedIn() ?') < stripe.indexOf('id="home-podium"'), 'the podium is inside it');
+});
+
+test("Home's podium is the leaderboard's podium, and says when it wins nothing", () => {
+  const fill = app.slice(app.indexOf('async function fillHomePodium'), app.indexOf('async function fillHomeIdentity'));
+  assert.match(fill, /api\('\/ranked\/leaderboard'\)/);
+  assert.match(fill, /boardPodium\(board\)/);
+  assert.match(fill, /if \(!hasPodium\) return;/, 'fewer than three players: no podium yet');
+  assert.match(fill, /board\.phase === 'pre_season'/);
+  assert.ok(fill.includes("t('These standings win no prize."), 'Pre-Season standings are not shown as hat winners');
+  const board = app.slice(app.indexOf('async function fillLeaderboard'));
+  assert.match(board.slice(0, board.indexOf('\n}\n')), /boardPodium\(board\)/);
+});
+
+test('the leaderboard opens from Home and goes back to Home', () => {
+  const screen = app.slice(app.indexOf('function showLeaderboard()'), app.indexOf('function prizeLine()'));
+  assert.match(screen, /`, 'home', showLeaderboard\);/);
+  assert.match(screen, /#board-back'\)\.addEventListener\('click', showStart\)/);
+});
+
+test('Ranked shows the prize where the leaderboard link was', () => {
+  const fill = app.slice(app.indexOf('async function fillRanked'));
+  const loaded = fill.slice(fill.indexOf('const seasonName ='), fill.indexOf('\n}\n'));
+  assert.ok(loaded.includes("t('Prize')") && loaded.includes('${prizeLine()}'));
+  assert.doesNotMatch(loaded, /ranked-board/, 'the leaderboard link left the loaded Ranked screen');
 });

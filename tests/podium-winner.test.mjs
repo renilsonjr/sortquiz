@@ -42,8 +42,9 @@ test('the stylesheet has no unbalanced comment', () => {
 
 test('#443 every podium disc shows the same kind of thing', () => {
   // The branch on row.hat is gone from the disc entirely: avatar, else
-  // initial, for the winner exactly as for everyone else.
-  const board = body('fillLeaderboard');
+  // initial, for the winner exactly as for everyone else. The podium is
+  // boardPodium now: Home draws the same three pedestals.
+  const board = body('boardPodium');
   assert.match(board, /<div class="pdisc\$\{avatarEmoji\(row\.avatar\) \? ' has-avatar' : ''\}">\$\{avatarEmoji\(row\.avatar\) \|\| esc\(row\.username\.slice\(0, 1\)\.toUpperCase\(\)\)\}<\/div>/);
   assert.doesNotMatch(board, /pdisc[^>]*\$\{!?row\.hat/);
 });

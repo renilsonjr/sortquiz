@@ -16,9 +16,11 @@ function screen() {
   return body.slice(0, body.indexOf('\n}\n'));
 }
 
-test('Ranked offers the leaderboard', () => {
-  assert.match(app, /id="ranked-board"/);
-  assert.match(app, /#ranked-board'\)\.addEventListener\('click', showLeaderboard\)/);
+test('Home offers the leaderboard', () => {
+  // It was a row on the Ranked tab until the leaderboard moved to Home. The
+  // Ranked tab keeps the link only in its could-not-load state, below.
+  assert.match(app, /id="home-board-open"/);
+  assert.match(app, /#home-board-open'\)\.addEventListener\('click', showLeaderboard\)/);
 });
 
 test('a Ranked screen that failed to load still offers the leaderboard', () => {
