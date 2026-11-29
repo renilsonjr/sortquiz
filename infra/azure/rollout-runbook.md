@@ -30,25 +30,23 @@ starting, with the live commit from the last deploy:
 
 ```bash
 git fetch origin
-git diff --name-only <live-commit> origin/codex/ranked-mode -- backend/migrations/versions/
+git diff --name-only <live-commit> origin/main -- backend/migrations/versions/
 ```
 
 An empty answer means no migration. A change with a migration follows
 `container-apps-app.md` §1d and §1d-i instead (open the database, migrate,
 grant new tables to the app role, close it), before the image is swapped.
 
-1. **Work pull request → `codex/ranked-mode`, merged with Squash.**
-2. **Pull request `codex/ranked-mode` → `main`, merged with "Create a
-   merge commit".** It carries everything `main` does not have yet; its
-   Commits tab is the list of what will ship. Squash here makes the two
-   branches diverge. Merging deploys nothing.
-3. **Confirm `main` has everything.** This must print nothing:
+1. **Work pull request → `main`, merged with Squash.** Merging deploys
+   nothing. (Until 2026-11-24 work went through an integration branch,
+   `codex/ranked-mode`, first; that branch is retired.)
+2. **Confirm what will ship.** The commits on `main` since the live one:
 
    ```bash
-   git fetch origin && git log --oneline origin/main..origin/codex/ranked-mode
+   git fetch origin && git log --oneline <live-commit>..origin/main
    ```
 
-4. **Publish the image from `main`.** The workflow refuses any other
+3. **Publish the image from `main`.** The workflow refuses any other
    branch.
 
    ```bash
@@ -59,7 +57,7 @@ grant new tables to the app role, close it), before the image is swapped.
    and deploy. When it succeeds, the image digest is in its log as
    `imageSha256=<64 hex characters>`.
 
-5. **Read what is live. This is the rollback; write it down, and add it to
+4. **Read what is live. This is the rollback; write it down, and add it to
    [[releases]] — Azure deletes the revision, so this table is the only
    place the digest survives.**
 
@@ -67,18 +65,18 @@ grant new tables to the app role, close it), before the image is swapped.
    az containerapp show -g rg-sort-tester-staging -n ca-sort-app-stg --query "{revision:properties.latestRevisionName, ready:properties.latestReadyRevisionName, image:properties.template.containers[0].image}" -o jsonc
    ```
 
-6. **Swap the image.** This changes the live app.
+5. **Swap the image.** This changes the live app.
 
    ```bash
    az containerapp update -g rg-sort-tester-staging -n ca-sort-app-stg --image <acr-name>.azurecr.io/sort-tester-live-app@sha256:<digest> --revision-suffix <short-word> --query "{revision:properties.latestRevisionName, image:properties.template.containers[0].image, state:properties.provisioningState}" -o jsonc
    ```
 
-   `<acr-name>` is the registry in the image line that step 5 printed;
+   `<acr-name>` is the registry in the image line that step 4 printed;
    real resource names are kept out of this repository on purpose. The
    swap keeps every setting, secret reference, identity, the custom
    domain and its certificate. Expect `Succeeded`.
 
-7. **Check from the served files, without signing in.** For each file the
+6. **Check from the served files, without signing in.** For each file the
    change touched under `src/`:
 
    ```bash
@@ -110,13 +108,13 @@ PR #300 through a real swap has not been observed yet.
 
 ## 2. Roll back
 
-Rolling back is the same swap, with the image written down in step 5:
+Rolling back is the same swap, with the image written down in step 4:
 
 ```bash
 az containerapp update -g rg-sort-tester-staging -n ca-sort-app-stg --image <acr-name>.azurecr.io/sort-tester-live-app@sha256:<previous-digest> --revision-suffix <short-word>
 ```
 
-Then check as in step 7, against the commit that image was built from.
+Then check as in step 6, against the commit that image was built from.
 
 **Read what is live first. Do not trust a digest you wrote down earlier:**
 
