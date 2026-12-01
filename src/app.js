@@ -15,6 +15,7 @@ import { createOwnerScreens } from './ownerScreens.js';
 import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
 import { weakSpotRound } from './weakSpots.js';
+import { labelFor, labelMarkup } from './label.js';
 import { escapeHtml as esc } from './common.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
@@ -2636,6 +2637,10 @@ function showDeckPicker(name) {
       if (!deck) return;
       activeDeck = deck;
       run = createRun({ name: practiceName, cards: selectLevelCards(deck) });
+      // The label quiz draws each question's label once, when the run
+      // starts, so a redraw (a language switch, a resume) shows the same
+      // label and not a new one for the same question.
+      if (deck.label) for (const entry of run.cards) entry.label = labelFor(entry.card);
       showCard();
     });
   });
@@ -2735,7 +2740,7 @@ function showCard() {
     return;
   }
 
-  const { card, options } = entry;
+  const { card, options, label } = entry;
   // Which card this render belongs to. Every handler below checks it before
   // acting, so a tap that was already queued when the card resolved cannot
   // land on the NEXT card — that silently ate a card and scored it against
@@ -2745,10 +2750,11 @@ function showCard() {
   const view = el(`
     <section class="screen quiz-card">
       ${quizHeader(cardIndex + 1, run.cards.length, true)}
+      ${label ? labelMarkup(label, esc) : `
       <div class="quiz-route">
         <div class="p-line">${esc(serviceName(card.svc, card.destinationModifier))} &middot; ${esc(card.state)}</div>
         <div class="p-code">${renderRoutingCode(card.code)}</div>
-      </div>
+      </div>`}
       <p class="quiz-cue">${esc(t('Where does this go?'))}</p>
       <div class="options">
         ${options.map((belt) => {
@@ -2768,7 +2774,9 @@ function showCard() {
     view.querySelectorAll('[data-language]').forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.language === language.code)));
     view.querySelector('#quiz-count').textContent = t('Question {current} of {total}', { current: cardIndex + 1, total: run.cards.length });
     view.querySelector('#cancel').textContent = t('Cancel');
-    view.querySelector('.p-line').textContent = `${serviceName(card.svc, card.destinationModifier)} · ${card.state}`;
+    // The label quiz has no service line of its own: the label carries it.
+    const line = view.querySelector('.p-line');
+    if (line) line.textContent = `${serviceName(card.svc, card.destinationModifier)} · ${card.state}`;
     view.querySelector('.quiz-cue').textContent = t('Where does this go?');
     view.querySelector('#ring').setAttribute('aria-label', `${t('Time to choose')}: ${Math.ceil(clock.remaining() / 1000)}`);
     view.querySelector('#bail h1').textContent = t('Test stopped');
