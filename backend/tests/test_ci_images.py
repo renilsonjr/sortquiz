@@ -78,5 +78,27 @@ class AppImageContentsTests(unittest.TestCase):
         self.assertIn("/app/backend/requirements.txt", self.workflow)
 
 
+class BaseImagePatchTests(unittest.TestCase):
+    """The base image is pinned by digest, so a fix Alpine ships after that
+    digest was built reaches the app only if the Dockerfile asks for it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.code = _code(APP_DOCKERFILE)
+
+    def test_openssl_is_raised_above_the_base_images_copy(self):
+        self.assertIn("RUN apk upgrade --no-cache libcrypto3 libssl3", self.code)
+
+    def test_only_named_packages_are_upgraded(self):
+        # A bare `apk upgrade` would move every package on every build, with
+        # no commit to explain a change in the image.
+        for line in self.code.splitlines():
+            if "apk upgrade" in line:
+                self.assertRegex(line, r"apk upgrade --no-cache [a-z0-9]")
+
+    def test_the_upgrade_runs_as_root_before_the_app_user_is_selected(self):
+        self.assertLess(self.code.index("apk upgrade"), self.code.index("USER 10001"))
+
+
 if __name__ == "__main__":
     unittest.main()

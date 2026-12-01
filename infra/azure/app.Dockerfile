@@ -5,6 +5,14 @@
 # The allowlist of copied files is infra/azure/app.Dockerfile.dockerignore.
 FROM python:3.14.10-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b310f83ba88c461cf894
 
+# OpenSSL in the base image (3.5.9-r0) has a HIGH finding fixed in
+# Alpine's 3.5.9-r2 (CVE-2026-124709, a denial of service). The base tag
+# has not been rebuilt with it, and the image scan blocks on HIGH, so the
+# two packages are raised here. Only these two: a blanket `apk upgrade`
+# would change the image on every build with no commit to explain it.
+# Remove this once the pinned base image carries the fixed OpenSSL.
+RUN apk upgrade --no-cache libcrypto3 libssl3
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
