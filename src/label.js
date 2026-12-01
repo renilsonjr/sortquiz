@@ -13,13 +13,17 @@
 import { SERVICE_NAMES, parseRange, shadowedPrefixes } from './conveyor/routes.js';
 import { CHART } from './chart.js?v=chart-destination-20261108-r2';
 
-// The shapes a chart code takes that a label can show. Anything else --
-// MEXICO, CANADA, WORLD, "ends 2S", "ALL 1DA EAM" -- is not one package's
-// routing code, so those questions stay out of the label quiz.
+// The shapes a chart code takes when it is about a ZIP. Anything else --
+// MEXICO, CANADA, PR, WORLD, "ends 2S", "ALL 1DA EAM" -- is printed on the
+// label exactly as the chart writes it (owner, 2026-11-30: keep them, as
+// they are in the bank; they need not follow the ZIP pattern).
 const BARE = /^(\d{3})$/;
 const QUALIFIED = /^(\d{3}) (\d)$/;
 const QUALIFIED_RANGE = /^(\d{3}) (\d)-(\d)$/;
 const SUFFIXED = /^(\d{3}) ([12]S)$/;
+
+// Codes that name a place rather than a ZIP.
+const PLACES = new Set(['MEXICO', 'CANADA', 'PR']);
 
 const NAMES = ['ALEX SAMPLE', 'JORDAN EXAMPLE', 'TAYLOR SAMPLE', 'CASEY EXAMPLE', 'MORGAN SAMPLE', 'RILEY EXAMPLE'];
 const STREETS = ['EXAMPLE DR', 'SAMPLE ST', 'PRACTICE AVE', 'EXAMPLE RD', 'SAMPLE LN'];
@@ -85,12 +89,14 @@ function freeDigit(service, prefix, rand) {
 }
 
 // What the routing line says for this card: the prefix, the fourth digit
-// when the label shows one, and a suffix (1S, 2S) when the card has one.
-// null when the card cannot be a label.
+// when the label shows one, and a suffix (1S, 2S) when the card has one; or
+// the chart's own words when the code is not about a ZIP. null when the
+// card cannot be a label: a range whose every prefix belongs to exceptions.
 function routingParts(card, rand) {
   const code = chartCode(card);
   let match;
   if ((match = SUFFIXED.exec(code))) return { prefix: match[1], digit: null, suffix: match[2] };
+  if (!/^\d{3}/.test(code)) return { verbatim: code.toUpperCase() };
   const service = SERVICE_NAMES[card.svc];
   if (!service) return null;
   if ((match = QUALIFIED.exec(code))) return { prefix: match[1], digit: Number(match[2]), suffix: null };
@@ -121,6 +127,9 @@ export function canLabel(card) {
 function labelState(card, rand) {
   const state = String(card.state).trim();
   if (state === 'All states' || state === '*' || state === 'Any state') return '';
+  // MEX, CAN and PRI are the chart's column labels for MEXICO, CANADA and
+  // PR, not states: the code already names the place.
+  if (PLACES.has(chartCode(card).toUpperCase())) return '';
   return pick(state.split(',').map((part) => part.trim()).filter(Boolean), rand);
 }
 
@@ -133,16 +142,20 @@ export function labelFor(card, rand = Math.random) {
   const state = labelState(card, rand);
   const svc = labelSvc(card, rand);
   const service = SERVICE_NAMES[svc].toUpperCase();
-  const extension = digits(2, rand);
+  const worded = parts.verbatim !== undefined;
+  const extension = worded || parts.suffix ? null : digits(2, rand);
   const tail = parts.suffix ?? `${parts.digit}-${extension}`;
-  const zip = parts.suffix ? `${parts.prefix}${digits(2, rand)}` : `${parts.prefix}${parts.digit}${digits(1, rand)}`;
+  // The address ends in a ZIP only when the code is about one; a place
+  // (MEXICO) is named instead, and a rule (ENDS 2S, WORLD) leaves it bare.
+  const zip = worded ? (PLACES.has(parts.verbatim) ? parts.verbatim : '')
+    : parts.suffix ? `${parts.prefix}${digits(2, rand)}` : `${parts.prefix}${parts.digit}${digits(1, rand)}`;
   return {
     state,
-    prefix: parts.prefix,
-    digit: parts.digit,
-    suffix: parts.suffix,
-    extension: parts.suffix ? null : extension,
-    routing: [state, parts.prefix, tail].filter(Boolean).join(' '),
+    prefix: worded ? null : parts.prefix,
+    digit: worded ? null : parts.digit,
+    suffix: worded ? null : parts.suffix,
+    extension,
+    routing: worded ? parts.verbatim : [state, parts.prefix, tail].filter(Boolean).join(' '),
     service: card.destinationModifier ? `${service} ${card.destinationModifier}` : service,
     mark: svc === 'GRD' ? 'GND' : svc,
     name: pick(NAMES, rand),

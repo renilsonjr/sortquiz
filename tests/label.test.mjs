@@ -61,7 +61,7 @@ test('a plain prefix never shows a fourth digit that an exception row claims', (
     }
     for (let i = 0; i < 6; i++) {
       const label = labelFor(deckCard, seeded(i / 7));
-      if (label.suffix) continue;
+      if (label.suffix || label.prefix === null) continue;
       const own = claimed.get(`${label.prefix} ${label.digit}`);
       if (own) assert.equal(own, plain(deckCard.code), `${deckCard.id} printed ${label.routing}`);
     }
@@ -112,12 +112,16 @@ test('a row for several states prints one of them, and a row for every state pri
 });
 
 test('the address ZIP starts with the code on the label', () => {
-  for (const deckCard of DECK.cards.slice(0, 80)) {
+  let checked = 0;
+  for (const deckCard of DECK.cards) {
     const label = labelFor(deckCard, seeded(0.3));
+    if (label.prefix === null) continue;
+    checked += 1;
     const zip = label.city.split(' ').pop();
     assert.match(zip, /^\d{5}$/);
     assert.ok(zip.startsWith(label.prefix + (label.digit ?? '')), `${label.routing} vs ${label.city}`);
   }
+  assert.ok(checked > 250);
 });
 
 test('the same question and the same draw give the same label', () => {
@@ -125,25 +129,45 @@ test('the same question and the same draw give the same label', () => {
   assert.deepEqual(labelFor(ma, seeded(0.4)), labelFor(ma, seeded(0.4)));
 });
 
-// ------------------------------------------------------- what cannot be
+// ------------------------------------------- codes that are not a ZIP
 
-test('a question that is not one package\'s code is not a label', () => {
-  for (const code of ['MEXICO', 'CANADA', 'WORLD', 'PR', 'ends 2S', 'ends 1S', 'ALL 1DA EAM']) {
+test('a code that is not a ZIP is printed as the chart writes it', () => {
+  // Owner, 2026-11-30: keep these on the label quiz, as they are in the
+  // bank; they need not follow the ZIP pattern.
+  const expected = {
+    MEXICO: ['MEXICO', 'ANYTOWN MEXICO'],
+    CANADA: ['CANADA', 'ANYTOWN CANADA'],
+    PR: ['PR', 'ANYTOWN PR'],
+    WORLD: ['WORLD', 'ANYTOWN'],
+    'ends 2S': ['ENDS 2S', 'ANYTOWN'],
+    'ends 1S': ['ENDS 1S', 'ANYTOWN'],
+    'ALL 1DA EAM': ['ALL 1DA EAM', 'ANYTOWN'],
+  };
+  for (const [code, [routing, city]] of Object.entries(expected)) {
     const c = card(code);
     assert.ok(c, code);
-    assert.equal(canLabel(c), false, code);
-    assert.equal(labelFor(c, seeded()), null, code);
+    assert.equal(canLabel(c), true, code);
+    const label = labelFor(c, seeded());
+    assert.equal(label.routing, routing);
+    assert.equal(label.city, city);
+    assert.deepEqual([label.prefix, label.digit, label.suffix, label.extension], [null, null, null, null], code);
   }
 });
 
-test('the deck holds only questions that can be a label, with every marking a label can carry', () => {
+test('the chart\'s column labels for a place are not printed as a state', () => {
+  for (const code of ['MEXICO', 'CANADA', 'PR']) assert.equal(labelFor(card(code), seeded()).state, '');
+});
+
+test('the deck is the whole Hard level plus every marking a label can carry', () => {
+  const hard = DECKS.find((deck) => deck.id === 'level-hard').cards;
   assert.ok(DECK.label && DECK.verified);
-  assert.ok(DECK.cards.length > 200);
   assert.ok(DECK.cards.every(canLabel));
+  for (const c of hard) assert.ok(DECK.cards.some((mine) => mine.id === c.id), `${c.id} is missing`);
   for (let i = 0; i < 5; i++) for (const c of DECK.cards) assert.ok(labelFor(c, seeded(i / 6)), c.id);
   assert.ok(DECK.cards.some((c) => c.destinationModifier === '+1'));
-  assert.ok(DECK.cards.some((c) => /[12]S$/.test(c.code)));
+  assert.ok(DECK.cards.some((c) => /\d{3} [12]S$/.test(c.code)));
   assert.ok(DECK.cards.some((c) => /^\d{3} \d$/.test(c.code)));
+  assert.ok(DECK.cards.some((c) => c.code === 'MEXICO'));
 });
 
 // ------------------------------------------------- what it must not be

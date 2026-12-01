@@ -387,8 +387,8 @@ export const DECKS = [
   {
     // The label quiz (#533): the whole chart, plus the markings a label can
     // carry (+1, a 1S or 2S ending), shown as a shipping label instead of a
-    // bare code. Only cards that are one package's routing code: MEXICO,
-    // WORLD and the like are not.
+    // bare code. MEXICO, WORLD and the like are printed as the chart writes
+    // them.
     id: 'read-the-label',
     name: 'Read the label',
     sort: 'Twilight',
