@@ -1,6 +1,7 @@
 import { ROUTE_REFERENCE_VERSION } from './chart.js?v=chart-destination-20261108-r2';
 import { COMMON_CORE, NJ_TWILIGHT } from './questions.js?v=chart-destination-20261108-r2';
 import { LEVEL_DECKS } from './levels.js?v=sort-change-20261116-r1';
+import { canLabel } from './label.js';
 
 // Manual Practice cards checked against the current Twilight reference.
 // A verified Practice deck does not establish Ranked difficulty approval.
@@ -383,6 +384,23 @@ const MIXED_MISSORTS = [
 
 export const DECKS = [
   ...LEVEL_DECKS,
+  {
+    // The label quiz (#533): the whole chart, plus the markings a label can
+    // carry (+1, a 1S or 2S ending), shown as a shipping label instead of a
+    // bare code. MEXICO, WORLD and the like are printed as the chart writes
+    // them.
+    id: 'read-the-label',
+    name: 'Read the label',
+    sort: 'Twilight',
+    blurb: 'Find the code on a shipping label, then pick the belt',
+    verified: true,
+    label: true,
+    questionCount: 15,
+    cards: [
+      ...LEVEL_DECKS.find((deck) => deck.id === 'level-hard').cards,
+      ...COMMON_CORE.filter((card) => card.destinationModifier || /\d{3} [12]S$/.test(card.code)),
+    ].filter(canLabel),
+  },
   {
     id: 'common-twilight-1',
     practiceRunSize: 14,

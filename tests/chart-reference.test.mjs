@@ -109,7 +109,8 @@ test('Mixed replaces the ambiguous Illinois span and keeps 16-question runs', ()
 });
 
 test('existing deck run lengths are retained', () => {
-  const counts = [15, 20, 30, 14, 14, 16, 10, 10, 10, 10];
+  // The fourth is the label quiz (#533), added after the three levels.
+  const counts = [15, 20, 30, 15, 14, 14, 16, 10, 10, 10, 10];
   assert.deepEqual(DECKS.map(deck => selectLevelCards(deck, () => 0.5).length), counts);
 });
 
