@@ -83,10 +83,14 @@ test('the tip follows the round: waiting, not reading, or nothing', () => {
 });
 
 test('everything new is in the Handler skin, dark in both themes', () => {
+  // Plain string matching on purpose: no pattern is built from the names.
+  const selectors = html.split('\n')
+    .filter((line) => line.startsWith('  ') && line.includes(' {'))
+    .map((line) => line.slice(0, line.indexOf(' {')).trim());
   for (const name of ['.hd-how', '.hd-count-tip', '.hd-tip', '.hd-hint.is-teach']) {
-    const rules = [...html.matchAll(new RegExp(`\\n  ([^\\n{]*${name.replace(/\./g, '\\.')}[^\\n{]*) \\{`, 'g'))].map((m) => m[1]);
+    const rules = selectors.filter((selector) => selector.includes(name));
     assert.ok(rules.length > 0, `no rule for ${name}`);
-    for (const selector of rules) assert.doesNotMatch(selector, /data-theme/, `${name} has a theme variant`);
+    for (const selector of rules) assert.ok(!selector.includes('data-theme'), `${name} has a theme variant`);
   }
 });
 
