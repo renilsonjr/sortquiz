@@ -2263,6 +2263,34 @@
   .rq-cue:not(.over), .quiz-cue { color: var(--ink); font-size: 17px; font-weight: 900; letter-spacing: -.01em; text-transform: none; }
   .rq-cue.over { font-size: 17px; font-weight: 900; letter-spacing: -.01em; text-transform: none; }
   html[data-theme="day"] .rq-cue:not(.over), html[data-theme="day"] .quiz-cue { color: var(--ink); }
+  /* Profile, friendlier (owner pick, 2026-12-02).
+     The way to the icon picker, under the tag, until an icon is chosen. */
+  .pf-pick { margin-top: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gold-ring); background: var(--soft); color: var(--ink); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
+  .pf-pick[hidden] { display: none; }
+  .pf-pick:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  /* Last 7 days: three figures over seven dots, today last. */
+  .pf-week, .pf-miles { padding: 16px; border-radius: var(--r-md); border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
+  .pf-week-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .pf-week-nums b { display: block; font-size: 24px; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .pf-week-nums small { display: block; color: var(--muted); font-size: 12px; font-weight: 800; line-height: 1.25; }
+  .pf-days { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; }
+  .pf-days li { display: grid; justify-items: center; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 900; }
+  .pf-days i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--glass-border); }
+  .pf-days li.on i { border-color: var(--gold); background: var(--gold); }
+  .pf-days li[data-today] { color: var(--ink); }
+  .pf-days li[data-today]:not(.on) i { border-color: var(--gold-ring); }
+  html[data-theme="day"] .pf-days i { border-color: rgba(120, 90, 50, 0.3); }
+  html[data-theme="day"] .pf-days li.on i { border-color: var(--gold); background: var(--gold); }
+  /* Milestones: reached ones are gold with a tick, the rest dashed. */
+  .pf-miles ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .pf-miles li { display: grid; justify-items: center; align-content: start; gap: 6px; font-size: 11.5px; font-weight: 800; line-height: 1.25; text-align: center; text-wrap: balance; }
+  .pf-miles li.off { color: var(--muted); }
+  .pf-miles i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px dashed var(--glass-border); }
+  .pf-miles li.on i { border: 0; background: linear-gradient(135deg, var(--gold) 0%, #d89115 100%); color: #2a1c10; }
+  .pf-miles i svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  html[data-theme="day"] .pf-miles i { border-color: rgba(120, 90, 50, 0.4); }
+  .pf-miles-next { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--glass-border); color: var(--muted); font-size: 13.5px; font-weight: 800; }
+  .pf-miles-next b { color: var(--ink); }
   .cp-round { display: flex; flex-direction: column; gap: 12px; }
   .cp-why { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.45; }
   .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
