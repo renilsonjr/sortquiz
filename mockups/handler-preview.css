@@ -2600,6 +2600,20 @@
   }
   .hd-icon-btn[aria-pressed="false"] { opacity: .72; }
   .hd-hint { margin: 0; color: var(--hd-ink-faint); font-size: 11px; }
+  /* Handler, friendlier (owner pick, 2026-12-02). In the Handler's own skin:
+     its inks and its gold, dark in both app themes (rule 23).
+     The hint line, while it says where a missed package belonged. Larger
+     and centred so it can be read at a glance, on a line box pinned to the
+     hint's own 15px, so nothing on the stage moves. */
+  .hd-hint.is-teach { color: var(--hd-gold); font-size: 13px; font-weight: 900; line-height: 15px; text-align: center; }
+  /* How to play: three steps across, over the mode list. */
+  .hd-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .hd-how li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 1px solid var(--hd-line, rgba(255, 255, 255, 0.1)); background: rgba(255, 255, 255, 0.04); text-align: center; }
+  .hd-how b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hd-gold); color: #2a1c10; font-size: 13px; font-weight: 900; }
+  .hd-how span { color: var(--hd-ink, #f1e6d6); font-size: 12.5px; font-weight: 800; line-height: 1.3; text-wrap: balance; }
+  .hd-count-tip { margin: 18px 0 0; color: var(--hd-ink-soft); font-size: 15px; font-weight: 700; text-align: center; text-wrap: balance; }
+  .hd-tip { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--hd-gold); color: var(--hd-ink, #f1e6d6); font-size: 14px; font-weight: 700; line-height: 1.45; }
+  .hd-tip b { color: var(--hd-gold); font-weight: 900; }
   .hd-board-open:focus-visible, .hd-board-tab:focus-visible, .hd-leave:focus-visible,
   .hd-icon-btn:focus-visible, .hd-mode:focus-visible, .hd-dest:focus-visible,
   .hd-again:focus-visible, .hd-back:focus-visible { outline: 3px solid var(--hd-gold); outline-offset: 3px; }
