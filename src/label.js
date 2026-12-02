@@ -19,7 +19,11 @@ import { CHART } from './chart.js?v=chart-destination-20261108-r2';
 // they are in the bank; they need not follow the ZIP pattern).
 const BARE = /^(\d{3})$/;
 const QUALIFIED = /^(\d{3}) (\d)$/;
-const QUALIFIED_RANGE = /^(\d{3}) (\d)-(\d)$/;
+// "575 3-6", "833 9-7", "890 0-0": the chart's own writing, already in the
+// shape of a label's routing line. The app does not know it as a span of
+// fourth digits (833 9-7 and 922 2-0 are not one), and the Ranked bank holds
+// these as exact literals, so the label prints them exactly as written.
+const LITERAL = /^(\d{3}) (\d)-(\d)$/;
 const SUFFIXED = /^(\d{3}) ([12]S)$/;
 
 // Codes that name a place rather than a ZIP.
@@ -55,9 +59,12 @@ function claimedDigits(service, prefix) {
     const code = plain(row[1]);
     const one = QUALIFIED.exec(code);
     if (one && one[1] === prefix) claimed.add(Number(one[2]));
-    const span = QUALIFIED_RANGE.exec(code);
-    if (span && span[1] === prefix) {
-      for (let digit = Number(span[2]); digit <= Number(span[3]); digit += 1) claimed.add(digit);
+    // A literal row claims its own fourth digit and, read as a span, every
+    // digit up to its last: a plain prefix stays clear of both readings.
+    const literal = LITERAL.exec(code);
+    if (literal && literal[1] === prefix) {
+      claimed.add(Number(literal[2]));
+      for (let digit = Number(literal[2]); digit <= Number(literal[3]); digit += 1) claimed.add(digit);
     }
   }
   return claimed;
@@ -102,11 +109,7 @@ function routingParts(card, rand, svc = labelSvc(card, rand)) {
   const service = SERVICE_NAMES[svc];
   if (!service) return null;
   if ((match = QUALIFIED.exec(code))) return { prefix: match[1], digit: Number(match[2]), suffix: null };
-  if ((match = QUALIFIED_RANGE.exec(code))) {
-    const from = Number(match[2]);
-    const to = Number(match[3]);
-    return { prefix: match[1], digit: from + Math.floor(rand() * (to - from + 1)), suffix: null };
-  }
+  if ((match = LITERAL.exec(code))) return { prefix: match[1], digit: Number(match[2]), suffix: null, extension: match[3] };
   let prefix = null;
   if ((match = BARE.exec(code))) prefix = match[1];
   else {
@@ -145,12 +148,13 @@ export function labelFor(card, rand = Math.random) {
   const state = labelState(card, rand);
   const service = SERVICE_NAMES[svc].toUpperCase();
   const worded = parts.verbatim !== undefined;
-  const extension = worded || parts.suffix ? null : digits(2, rand);
+  const extension = worded || parts.suffix ? null : parts.extension ?? digits(2, rand);
   const tail = parts.suffix ?? `${parts.digit}-${extension}`;
   // The address ends in a ZIP only when the code is about one; a place
   // (MEXICO) is named instead, and a rule (ENDS 2S, WORLD) leaves it bare.
   const zip = worded ? (PLACES.has(parts.verbatim) ? parts.verbatim : '')
-    : parts.suffix ? `${parts.prefix}${digits(2, rand)}` : `${parts.prefix}${parts.digit}${digits(1, rand)}`;
+    : parts.suffix ? `${parts.prefix}${digits(2, rand)}`
+      : `${parts.prefix}${parts.digit}${parts.extension ?? digits(1, rand)}`;
   return {
     state,
     prefix: worded ? null : parts.prefix,
@@ -166,6 +170,25 @@ export function labelFor(card, rand = Math.random) {
     weight: `${1 + Math.floor(rand() * 40)} LBS`,
     tracking: `PRACTICE ${digits(4, rand)} ${digits(4, rand)}`,
   };
+}
+
+// A Ranked or Versus question, as the server sends it, read as a card. The
+// server sends the service, the state, the mode and one code (it has already
+// drawn a single prefix from a range), and none of that reveals the belt.
+export function questionCard(q) {
+  const marked = q.mode === '+1' || q.mode === 'EAM';
+  return {
+    svc: q.service,
+    state: q.region_label || '*',
+    code: q.named_destination || q.routing_code || '',
+    ...(marked ? { destinationModifier: q.mode } : {}),
+  };
+}
+
+// The label for one served question. `seed` names the attempt (or the match)
+// and the question, so the same question draws the same label every time.
+export function labelForQuestion(q, seed) {
+  return labelFor(questionCard(q), seededRand(seed));
 }
 
 // A repeatable draw for one question. Ranked and Versus build the label on

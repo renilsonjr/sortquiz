@@ -15,7 +15,7 @@ import { createOwnerScreens } from './ownerScreens.js';
 import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
 import { weakSpotRound } from './weakSpots.js';
-import { labelFor, labelMarkup } from './label.js';
+import { labelFor, labelForQuestion, labelMarkup } from './label.js';
 import { escapeHtml as esc } from './common.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
@@ -967,18 +967,10 @@ async function playTiebreak(round) {
     const q = current.data;
     view.querySelector('#tb-count').textContent =
       `${t('Question')} ${q.seq} ${t('of')} 5 · ${t('round')} ${round.number}`;
-    const where = destinationLine(q, t('Hard'));
     view.querySelector('#tb-question').innerHTML = `
-      ${/* #435: the same card the Ranked question has. These two prompts were
-            built from one shape and only the Ranked one kept the surface, so
-            the screen with five seconds a question, played once, with a hat
-            on it, was the one where the route had nothing to sit on. No
-            stake pill here: the Ranked card's pill says what the attempt is
-            worth, and this screen says that in its eyebrow instead. */ ''}
-      <div class="rq-prompt rq-route home-spot">
-        <p class="rq-service">${esc(where.service)}</p>
-        <p class="rq-code">${esc(where.code)}</p>
-      </div>
+      ${/* No stake pill here: this screen says what the round is worth in
+            its eyebrow instead (#435). */ ''}
+      ${questionLabel(q, `tiebreak:${attempt.attemptId}:${q.seq}`)}
       <p class="lab-eyebrow rq-cue">${esc(t('Where does this go?'))}</p>
       <div class="belts" role="group" aria-label="${esc(t('Choose a belt'))}">
         ${(q.options || []).map((belt) => beltButton(belt)).join('')}
@@ -1046,6 +1038,25 @@ function destinationLine(q, tag) {
     .filter(Boolean).join(' · ');
   const code = q.named_destination || q.routing_code || '';
   return { service: tag ? `${service} · ${tag}` : service, code };
+}
+
+// A served question drawn as a shipping label (#533, owner 2026-12-02):
+// Ranked, its tie-breaks and Versus show the label where they showed the
+// bare code. `seed` names the attempt and the question, so a reconnect or a
+// redraw shows the same label. `pill` is the stake line the Ranked card
+// carried. Should a question ever fail to draw, the bare route is shown
+// rather than nothing: a player must never face an empty question.
+function questionLabel(q, seed, pill = '') {
+  const label = labelForQuestion(q, seed);
+  const head = pill ? `<span class="home-pill">${esc(pill)}</span>` : '';
+  if (!label) {
+    const where = destinationLine(q);
+    return `<div class="rq-prompt rq-route home-spot">${head}
+      <p class="rq-service">${esc(where.service)}</p>
+      <p class="rq-code">${esc(where.code)}</p>
+    </div>`;
+  }
+  return `<div class="rq-prompt rq-label">${head}${labelMarkup(label, esc)}</div>`;
 }
 
 function beltButton(belt) {
@@ -1507,17 +1518,12 @@ async function playRankedAttempt(attempt, mode, tally) {
       <div id="rq-question"></div>
     </section>
   `, 'ranked', () => playRankedAttempt(attempt, mode, tally));
-  const where = destinationLine(q);
-  // What this attempt is playing for rides on the route card as its label.
+  // What this attempt is playing for rides above the label.
   const stake = mode === 'promotion'
     ? `${t('Promotion')} · ${tally.correctCount} ${t('of')} ${q.seq - 1} ${t('right so far')}`
     : `${t('Ranked')} · ${t('counts for points')}`;
   view.querySelector('#rq-question').innerHTML = `
-    <div class="rq-prompt rq-route home-spot">
-      <span class="home-pill">${esc(stake)}</span>
-      <p class="rq-service">${esc(where.service)}</p>
-      <p class="rq-code">${esc(where.code)}</p>
-    </div>
+    ${questionLabel(q, `ranked:${attempt.attemptId}:${q.seq}`, stake)}
     <p class="lab-eyebrow rq-cue">${esc(t('Where does this go?'))}</p>
     <div class="belts" role="group" aria-label="${esc(t('Choose a belt'))}">
       ${(q.options || []).map((belt) => beltButton(belt)).join('')}

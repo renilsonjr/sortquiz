@@ -8,7 +8,7 @@ import { createLanguage } from '../src/i18n.js';
 import { DECKS } from '../src/decks.js?v=chart-destination-20261108-r2';
 import { CHART } from '../src/chart.js?v=chart-destination-20261108-r2';
 import { SERVICE_NAMES, shadowedPrefixes } from '../src/conveyor/routes.js';
-import { canLabel, labelFor, labelMarkup, seededRand } from '../src/label.js';
+import { canLabel, labelFor, labelForQuestion, labelMarkup, questionCard, seededRand } from '../src/label.js';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const app = read('src/app.js');
@@ -38,12 +38,20 @@ test('a single-code exception keeps its own fourth digit', () => {
   assert.match(label.routing, /^NY 148 1-\d{2}$/);
 });
 
-test('a fourth-digit range draws only inside that range', () => {
-  const ne = card('575 3-6');
-  const seen = new Set();
-  for (let i = 0; i < 60; i++) seen.add(labelFor(ne, seeded(i / 61)).digit);
-  assert.ok([...seen].every((digit) => digit >= 3 && digit <= 6), [...seen].join());
-  assert.ok(seen.size > 1);
+test('a code the chart writes as a routing line is printed exactly as written', () => {
+  // 833 9-7 and 922 2-0 are not a span of fourth digits, and reading them
+  // as one printed NV 833 8, which is a different belt.
+  for (const [code, state, zip] of [
+    ['575 3-6', 'NE', '57536'], ['833 9-7', 'NV', '83397'], ['847 2-7', 'AZ', '84727'],
+    ['864 4-7', 'NV', '86447'], ['890 0-0', 'NV', '89000'], ['922 2-0', 'AZ', '92220'],
+  ]) {
+    const c = { svc: 'GND', state, code };
+    for (let i = 0; i < 20; i++) {
+      const label = labelFor(c, seededRand(`${code}:${i}`));
+      assert.equal(label.routing, `${state} ${code}`);
+      assert.equal(label.city, `ANYTOWN ${state} ${zip}`);
+    }
+  }
 });
 
 test('a plain prefix never shows a fourth digit that an exception row claims', () => {
@@ -58,7 +66,7 @@ test('a plain prefix never shows a fourth digit that an exception row claims', (
       const span = /^(\d{3}) (\d)-(\d)$/.exec(plain(row[1]));
       const add = (prefix, digit) => claimed.set(`${prefix} ${digit}`, plain(row[1]));
       if (one) add(one[1], Number(one[2]));
-      if (span) for (let d = Number(span[2]); d <= Number(span[3]); d++) add(span[1], d);
+      if (span) { add(span[1], Number(span[2])); for (let d = Number(span[2]); d <= Number(span[3]); d++) add(span[1], d); }
     }
     for (let i = 0; i < 6; i++) {
       const label = labelFor(deckCard, seeded(i / 7));
@@ -249,4 +257,80 @@ test('a seeded draw repeats: the same seed gives the same label, another seed an
   assert.ok(seen.size > 15);
   const first = seededRand('x');
   for (let i = 0; i < 1000; i += 1) { const n = first(); assert.ok(n >= 0 && n < 1); }
+});
+
+// ------------------------------------------------ Ranked (#533, slice 6)
+
+const BANK = JSON.parse(read('backend/data/ranked/routes-v1.json')).questions;
+// What the server may send for one bank question: for a range, any prefix
+// of it (the server draws one); otherwise the reviewed code.
+function served(question) {
+  const base = {
+    service: question.context.service,
+    mode: question.context.mode,
+    region_label: question.presentation.region_label,
+    named_destination: question.presentation.named_destination,
+  };
+  if (question.rule.kind !== 'prefix_range') return [{ ...base, routing_code: question.presentation.routing_code }];
+  const [from, to] = question.rule.parts.map(Number);
+  const out = [];
+  for (let prefix = from; prefix <= to; prefix += 1) out.push({ ...base, routing_code: String(prefix).padStart(3, '0') });
+  return out;
+}
+
+test('every question of the Ranked bank draws a label, whatever the server sends for it', () => {
+  assert.equal(BANK.length, 284);
+  let drawn = 0;
+  for (const question of BANK) {
+    for (const q of served(question)) {
+      const label = labelForQuestion(q, `ranked:7:${drawn % 15}`);
+      assert.ok(label, question.source.row_id);
+      drawn += 1;
+      const kind = question.rule.kind;
+      if (kind === 'named_destination') assert.equal(label.routing, q.named_destination);
+      if (kind === 'qualified_code' || kind === 'exact_literal' || kind === 'suffix') {
+        assert.ok(label.routing.endsWith(q.routing_code) || label.routing.includes(`${q.routing_code}-`), `${q.routing_code} -> ${label.routing}`);
+      }
+      if (kind === 'prefix_range' || kind === 'any_route') assert.equal(label.prefix, q.routing_code);
+    }
+  }
+  assert.ok(drawn > 900);
+});
+
+test('a label for a Ranked range never reads as another question of the bank', () => {
+  // The fourth digit is drawn on the phone. It must not land on a code the
+  // bank asks about on its own, for the same service.
+  const taken = new Set();
+  for (const question of BANK) {
+    const code = question.presentation.routing_code ?? '';
+    const match = /^(\d{3}) (\d)/.exec(code);
+    if (match && question.context.mode === 'ordinary') taken.add(`${question.context.service} ${match[1]} ${match[2]}`);
+  }
+  assert.ok(taken.size > 50);
+  for (const question of BANK.filter((one) => one.rule.kind === 'prefix_range')) {
+    for (const q of served(question)) {
+      for (let i = 0; i < 8; i += 1) {
+        const label = labelForQuestion(q, `ranked:${i}:3`);
+        assert.equal(taken.has(`${q.service} ${label.prefix} ${label.digit}`), false, `${question.source.row_id} printed ${label.routing}`);
+      }
+    }
+  }
+});
+
+test('a served question becomes a card with its marking, and the same seed gives the same label', () => {
+  assert.deepEqual(questionCard({ service: 'NDA', mode: 'EAM', region_label: 'NY', routing_code: '109', named_destination: null }),
+    { svc: 'NDA', state: 'NY', code: '109', destinationModifier: 'EAM' });
+  assert.deepEqual(questionCard({ service: 'GND', mode: 'ordinary', region_label: 'MEX', routing_code: null, named_destination: 'MEXICO' }),
+    { svc: 'GND', state: 'MEX', code: 'MEXICO' });
+  const q = { service: '2DA', mode: '+1', region_label: 'NY', routing_code: '109', named_destination: null };
+  assert.deepEqual(labelForQuestion(q, 'ranked:41:7'), labelForQuestion(q, 'ranked:41:7'));
+  assert.equal(labelForQuestion(q, 'ranked:41:7').service, '2 DAY AIR +1');
+  assert.equal(labelForQuestion({ ...q, mode: 'ordinary', region_label: '*', routing_code: null, named_destination: 'WORLD' }, 'x').routing, 'WORLD');
+});
+
+test('Ranked and its tie-break draw the label, seeded by the attempt and the question', () => {
+  assert.match(app, /questionLabel\(q, `ranked:\$\{attempt\.attemptId\}:\$\{q\.seq\}`, stake\)/);
+  assert.match(app, /questionLabel\(q, `tiebreak:\$\{attempt\.attemptId\}:\$\{q\.seq\}`\)/);
+  assert.match(page, /\.rq-label \{/);
+  assert.ok(page.indexOf('.rq-label {') < page.indexOf('Handler, the conveyor mini-game'));
 });

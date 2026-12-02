@@ -2292,6 +2292,17 @@
   .sl-big { padding: 7px 10px; border-bottom: 6px solid #000; }
   .sl-big .sl-bars { height: 40px; margin: 0; }
   .sl-foot { display: flex; justify-content: space-between; padding: 5px 10px 7px; font-size: 9.5px; font-weight: 700; }
+  /* The label on a served question (Ranked, tie-break, Versus). The stake
+     pill that rode on the old route card sits above it. */
+  .rq-label { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0; }
+  .rq-label .home-pill { margin-bottom: 0; }
+  /* The belts give the label room: two rows must stay on one screen with a
+     ten-second clock running. A sibling rule, not :has, for older phones. */
+  #rq-question .rq-label ~ .belts .belt, #tb-question .rq-label ~ .belts .belt { min-height: clamp(60px, 11dvh, 104px); }
+  /* A short phone drops the label's decoration first -- the big barcode,
+     then the sender block -- and never the routing line or the service. */
+  @media (max-height: 760px) { .sl-big { display: none; } }
+  @media (max-height: 700px) { .sl-top { display: none; } .sl-ship { padding-top: 6px; } }
 
   /* ---------------------------------------------------------------------
      Handler, the conveyor mini-game (#395).
