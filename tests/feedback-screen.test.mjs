@@ -62,8 +62,10 @@ test('#384 the explanation gets a surface and a name', () => {
 });
 
 test('#384 the eyebrow sits over the explanation, and has Spanish', () => {
-  assert.match(app, /<p class="lab-eyebrow">\$\{esc\(t\('Why'\)\)\}<\/p>\s*\n\s*<p class="why">/);
-  assert.match(i18n, /'Why': 'Por qué'/);
-  // It pairs with the one over the comparison.
-  assert.match(app, /<p class="lab-eyebrow">\$\{esc\(t\('Answer'\)\)\}<\/p>/);
+  // 2026-12-02: the two eyebrows ("Answer", "Why") are gone with the table
+  // they labelled. The belt block says the answer and the explanation
+  // follows it directly, so there is nothing left for a label to tell apart.
+  const feedback = app.slice(app.indexOf('function showFeedback('), app.indexOf('function showResults('));
+  assert.doesNotMatch(feedback, /t\('Why'\)|t\('Answer'\)/);
+  assert.match(feedback, /beltHero\(response\.correctBelt,[\s\S]*<p class="why">\$\{esc\(language\.explanation\(response\)\)\}<\/p>/);
 });

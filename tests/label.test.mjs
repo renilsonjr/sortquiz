@@ -341,7 +341,7 @@ test('the quiz duel draws the label, seeded by the match so both players see the
   const versus = read('src/versus/screens.js');
   assert.match(versus, /questionLabel\(q, `versus:\$\{state\.id\}:\$\{q\.seq\}`, t\('Quiz duel'\)\)/);
   assert.doesNotMatch(versus, /destinationLine|rq-code/);
-  assert.match(app, /beltButton, questionLabel, rqChip, backLink,/);
+  assert.match(app, /beltButton, questionLabel, rqChip, beltHero, backLink,/);
   // The server draws the code from the match and the question, not from the
   // player, so the two phones are sent the same one.
   assert.match(read('backend/versus/match.py'), /routing_code_for\(question, attempt_id=match_id, seq=stored\["seq"\]\)/);

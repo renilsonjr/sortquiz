@@ -14,7 +14,7 @@ const QUESTION_MS = 5000;
 export function createVersusScreens(deps) {
   const {
     labPage, t, esc, ICONS, client, language, avatarEmoji,
-    beltButton, questionLabel, rqChip, backLink,
+    beltButton, questionLabel, rqChip, beltHero, backLink,
     playCorrectSfx, playIncorrectSfx, mountHandlerDuel,
   } = deps;
 
@@ -332,7 +332,7 @@ export function createVersusScreens(deps) {
       // The review replaces the belts in place: the bar above keeps moving,
       // and the right belt is named whether the answer was right or not.
       const review = view.querySelector('#vs-review');
-      const verdict = right ? t('Correct') : (choice === null ? t('Time ran out') : t('Review this route'));
+      const verdict = right ? t('Nice one!') : (choice === null ? t('Time ran out') : t('Almost. Now you know.'));
       review.innerHTML = `
         <div class="rq-head">
           <div class="rq-mark ${right ? 'good' : 'bad'}" aria-hidden="true">${right ? ICONS.verdictGood : ICONS.verdictBad}</div>
@@ -341,10 +341,8 @@ export function createVersusScreens(deps) {
             <p class="rq-worth ${right ? 'good' : 'bad'}">+${language.number(result.data.gained)} ${esc(t('points'))}</p>
           </div>
         </div>
-        <div class="rq-cmp">
-          ${!right && choice !== null ? `<div><span>${esc(t('Your choice'))}</span>${rqChip(choice)}</div>` : ''}
-          <div><span>${esc(t('Correct belt'))}</span>${rqChip(result.data.correct_belt)}</div>
-        </div>`;
+        ${beltHero(result.data.correct_belt, '')}
+        ${!right && choice !== null ? `<div class="rq-cmp"><div><span>${esc(t('Your choice'))}</span>${rqChip(choice)}</div></div>` : ''}`;
       view.querySelector('.rq-cue').hidden = true;
       view.querySelector('.belts').hidden = true;
       review.hidden = false;
