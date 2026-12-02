@@ -2299,6 +2299,18 @@
   /* The belts give the label room: two rows must stay on one screen with a
      ten-second clock running. A sibling rule, not :has, for older phones. */
   #rq-question .rq-label ~ .belts .belt, #tb-question .rq-label ~ .belts .belt { min-height: clamp(60px, 11dvh, 104px); }
+  /* The duel also carries the tug bar above the question, so its belts
+     give up a little more. */
+  #vs-question .rq-label { margin: 0; }
+  #vs-question .rq-label ~ .belts .belt { min-height: clamp(56px, 9dvh, 104px); }
+  /* ...and its label is always the compact one. On a short phone it keeps
+     only what decides the belt: the city line, the code and the service. */
+  #vs-question .sl-big, #vs-question .sl-top { display: none; }
+  #vs-question .sl-ship { padding-top: 6px; }
+  @media (max-height: 700px) {
+    #vs-question { gap: 8px; }
+    #vs-question .rq-label .home-pill, #vs-question .sl-ship p:not(.sl-city) { display: none; }
+  }
   /* A short phone drops the label's decoration first -- the big barcode,
      then the sender block -- and never the routing line or the service. */
   @media (max-height: 760px) { .sl-big { display: none; } }

@@ -14,7 +14,7 @@ const QUESTION_MS = 5000;
 export function createVersusScreens(deps) {
   const {
     labPage, t, esc, ICONS, client, language, avatarEmoji,
-    beltButton, destinationLine, rqChip, backLink,
+    beltButton, questionLabel, rqChip, backLink,
     playCorrectSfx, playIncorrectSfx, mountHandlerDuel,
   } = deps;
 
@@ -275,7 +275,6 @@ export function createVersusScreens(deps) {
       return;
     }
     const q = current.data;
-    const where = destinationLine(q);
     const view = labPage(`
       <section class="lab-screen screen-versus" data-attempt-live>
         ${tugMarkup(state)}
@@ -288,11 +287,10 @@ export function createVersusScreens(deps) {
         </div>
         <p class="notice vs-leave-warn" data-vs-warn role="alert" hidden></p>
         <div id="vs-question">
-          <div class="rq-prompt rq-route home-spot">
-            <span class="home-pill">${esc(t('Quiz duel'))}</span>
-            <p class="rq-service">${esc(where.service)}</p>
-            <p class="rq-code">${esc(where.code)}</p>
-          </div>
+          ${/* The same shipping label on both phones (#533): the server
+                draws one code per match and question, and the label is
+                seeded by the same two. */ ''}
+          ${questionLabel(q, `versus:${state.id}:${q.seq}`, t('Quiz duel'))}
           <p class="lab-eyebrow rq-cue">${esc(t('Where does this go?'))}</p>
           <div class="belts" role="group" aria-label="${esc(t('Choose a belt'))}">
             ${(q.options || []).map(belt => beltButton(belt)).join('')}
