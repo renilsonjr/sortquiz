@@ -544,7 +544,7 @@ function versus() {
     versusScreens = createVersusScreens({
       labPage, t, esc, ICONS, language, avatarEmoji,
       client: createVersusClient(),
-      beltButton, destinationLine, rqChip, backLink,
+      beltButton, questionLabel, rqChip, backLink,
       playCorrectSfx, playIncorrectSfx,
       mountHandlerDuel,
     });

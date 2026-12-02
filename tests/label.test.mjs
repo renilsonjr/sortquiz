@@ -334,3 +334,18 @@ test('Ranked and its tie-break draw the label, seeded by the attempt and the que
   assert.match(page, /\.rq-label \{/);
   assert.ok(page.indexOf('.rq-label {') < page.indexOf('Handler, the conveyor mini-game'));
 });
+
+// ------------------------------------------------ Versus (#533, slice 7)
+
+test('the quiz duel draws the label, seeded by the match so both players see the same one', () => {
+  const versus = read('src/versus/screens.js');
+  assert.match(versus, /questionLabel\(q, `versus:\$\{state\.id\}:\$\{q\.seq\}`, t\('Quiz duel'\)\)/);
+  assert.doesNotMatch(versus, /destinationLine|rq-code/);
+  assert.match(app, /beltButton, questionLabel, rqChip, backLink,/);
+  // The server draws the code from the match and the question, not from the
+  // player, so the two phones are sent the same one.
+  assert.match(read('backend/versus/match.py'), /routing_code_for\(question, attempt_id=match_id, seq=stored\["seq"\]\)/);
+  const q = { service: 'GND', mode: 'ordinary', region_label: 'DC, MD', routing_code: '201', named_destination: null };
+  assert.deepEqual(labelForQuestion(q, 'versus:m1:3'), labelForQuestion(q, 'versus:m1:3'));
+  assert.match(page, /#vs-question \.rq-label ~ \.belts \.belt \{/);
+});
