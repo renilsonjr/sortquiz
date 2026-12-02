@@ -16,6 +16,7 @@ import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
 import { weakSpotRound } from './weakSpots.js';
 import { labelFor, labelForQuestion, labelMarkup } from './label.js';
+import { currentColorVision, setColorVision } from './colorVision.js';
 import { escapeHtml as esc } from './common.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
@@ -280,6 +281,9 @@ function wireThemeButton(view) {
   });
 }
 if (typeof document !== 'undefined') applyTheme(currentTheme());
+// The color vision setting (#532) is marked on <html> from the first paint,
+// like the theme, so the stylesheet can follow it.
+if (typeof document !== 'undefined') setColorVision(currentColorVision());
 
 // The three countdown bars (tie-break, Ranked, Practice). The fill is always
 // the full width of its track and slides out to the left, so the browser
@@ -361,6 +365,7 @@ const ICONS = {
   support: '<svg viewBox="0 0 24 24"><path d="M20.5 15.5a2 2 0 0 1-2 2H9l-4.5 3.5v-3.5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.6 8.6a2.6 2.6 0 1 1 3.3 3.1c-.6.2-1 .8-1 1.5"/><path d="M11.9 16.1h.01"/></svg>',
   logOut: '<svg viewBox="0 0 24 24"><path d="M14.5 3.5H18A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3.5"/><path d="M9 16.5 3.5 12 9 7.5M3.5 12H15"/></svg>',
   avatar: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>',
+  colorVision: '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
   devices: '<svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="13" height="10" rx="2"/><path d="M6 18.5h6"/><rect x="16.5" y="9.5" width="5" height="10" rx="1.6"/></svg>',
   deleteAccount: '<svg viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M6.5 6.5 7.6 20a1.5 1.5 0 0 0 1.5 1.4h5.8a1.5 1.5 0 0 0 1.5-1.4l1.1-13.5"/><path d="M10.5 10.5v7M13.5 10.5v7"/></svg>',
   // The last eight tiles still drawn from a text character (#404): six on

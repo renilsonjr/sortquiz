@@ -49,6 +49,8 @@ function renderSavedLog(overrides = {}) {
     // #382 put the log inside the app shell, so the header's sound button is
     // drawn on this screen now and its module needs a stub like the music.
     setMusicWanted() {}, isSoundEnabled: () => false, toggleSound: () => false,
+    // #532: the color vision setting is marked on the page at start.
+    currentColorVision: () => 'standard', setColorVision: () => 'standard',
   });
   return markup;
 }
