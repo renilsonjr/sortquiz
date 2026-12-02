@@ -19,6 +19,8 @@ function settings() {
 const WANTED = [
   'profile-owner',
   'profile-avatar',
+  // #532: with the things you change about yourself.
+  'profile-color-vision',
   'profile-change-code',
   'profile-signout-others',
   'profile-support',

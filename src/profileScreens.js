@@ -12,6 +12,8 @@ import { SECURITY_REPORT_URL } from './common.js';
 import { seasonBubbleMarkup } from './seasonNotice.js';
 import { practiceCountLabel } from './shiftLog.js';
 import * as support from './support.js';
+import { BELTS } from './belts.js';
+import { COLOR_VISION_MODES, beltCss, beltLook, currentColorVision, setColorVision } from './colorVision.js';
 
 export function createProfileScreens(deps) {
   const {
@@ -419,6 +421,58 @@ export function createProfileScreens(deps) {
     return view;
   }
 
+  // Color vision (#532): how the player sees color. Kept on the device,
+  // like the theme and the language. The eleven belts under the choices are
+  // drawn in the setting that is chosen, so the player sees what they pick.
+  const COLOR_VISION_TEXT = {
+    standard: ['Standard', 'The colors as they have always been'],
+    redgreen: ['Red-green', 'Protanopia and deuteranopia'],
+    blueyellow: ['Blue-yellow', 'Tritanopia'],
+    nocolor: ['No color', 'Shades and patterns only'],
+  };
+  function showColorVision() {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('cv-back')}
+        <p class="lab-eyebrow">${esc(t('Settings'))}</p>
+        <h1 class="lab-title">${esc(t('Color vision'))}</h1>
+        <p class="lab-intro">${esc(t('Choose how you see color. Belt names never change: only the shade and a pattern are added.'))}</p>
+        <div class="cv-modes" role="group" aria-label="${esc(t('Color vision'))}">
+          ${COLOR_VISION_MODES.map((mode) => `
+            <button type="button" class="cv-mode" data-mode="${mode}" aria-pressed="false">
+              <span class="cv-radio" aria-hidden="true"></span>
+              <span><strong>${esc(t(COLOR_VISION_TEXT[mode][0]))}</strong><small>${esc(t(COLOR_VISION_TEXT[mode][1]))}</small></span>
+            </button>`).join('')}
+        </div>
+        <p class="lab-eyebrow">${esc(t('The belts in this setting'))}</p>
+        <div class="cv-belts" id="cv-belts" aria-hidden="true"></div>
+        <p class="notice done" id="cv-said" role="status" hidden></p>
+      </section>
+    `, 'profile', showColorVision);
+
+    const paint = (mode) => {
+      view.querySelectorAll('.cv-mode').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+      });
+      view.querySelector('#cv-belts').innerHTML = BELTS
+        // The name sits on a plate of the belt's own shade, so the pattern
+        // never runs through the letters.
+        .map((belt) => `<span class="cv-belt" style="${esc(beltCss(belt, mode))}"><b style="background-color:${esc(beltLook(belt, mode).bg)}">${esc(belt)}</b></span>`).join('');
+    };
+    paint(currentColorVision());
+    view.querySelectorAll('.cv-mode').forEach((button) => {
+      button.addEventListener('click', () => {
+        paint(setColorVision(button.dataset.mode));
+        const said = view.querySelector('#cv-said');
+        said.hidden = false;
+        said.textContent = t('Saved on this device.');
+      });
+    });
+    view.querySelector('#cv-back').addEventListener('click', () => showProfile('settings'));
+    return view;
+  }
+
   function showSignOutOthers() {
     stopQuizClock();
     const view = labPage(`
@@ -644,6 +698,11 @@ export function createProfileScreens(deps) {
         <span><strong>${esc(t('Profile icon'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
       </button>
+      <button id="profile-color-vision" class="lab-choice" type="button">
+        <span class="lab-choice-icon" aria-hidden="true">${ICONS.colorVision}</span>
+        <span><strong>${esc(t('Color vision'))}</strong></span>
+        <span class="lab-arrow" aria-hidden="true">\u2192</span>
+      </button>
       <button id="profile-change-code" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.accessRecovery}</span>
         <span><strong>${esc(t('Change Quiz Code'))}</strong></span>
@@ -678,6 +737,7 @@ export function createProfileScreens(deps) {
     panel.querySelector('#profile-avatar').addEventListener('click', () => showAvatarPicker());
     panel.querySelector('#profile-signout-others').addEventListener('click', showSignOutOthers);
     panel.querySelector('#profile-change-code').addEventListener('click', showChangeCode);
+    panel.querySelector('#profile-color-vision').addEventListener('click', showColorVision);
     panel.querySelector('#profile-delete').addEventListener('click', showDeleteAccount);
     // One account in the whole app is the owner's. For everybody else the
     // row stays absent rather than disabled: a locked door still says there

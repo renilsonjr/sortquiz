@@ -1,0 +1,137 @@
+// #532: the color vision setting. The palettes are checked here the way
+// they were chosen: in a simulation of each kind of color vision.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { BELTS, BELT_STYLE } from '../src/belts.js';
+import {
+  BELT_PALETTES, BELT_PATTERN, COLOR_VISION_MODES, beltCss, beltLook,
+  currentColorVision, normalizeColorVision, setColorVision,
+} from '../src/colorVision.js';
+import { createLanguage } from '../src/i18n.js?v=chart-destination-20261108-r2';
+
+const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+
+// Machado, Oliveira and Fernandes (2009), severity 1.0, on linear RGB.
+const MATRIX = {
+  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+  tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]],
+};
+const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const clamp = (c) => Math.min(1, Math.max(0, c));
+function seen(hex, view) {
+  const rgb = channels(hex).map(linear);
+  if (view === 'mono') { const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]; return [y, y, y]; }
+  return MATRIX[view].map((row) => clamp(row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2]));
+}
+function oklab([r, g, b]) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+const apart = (a, b) => { const x = oklab(a); const y = oklab(b); return 100 * Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+const luminance = (hex) => { const [r, g, b] = channels(hex).map(linear); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (hi + 0.05) / (lo + 0.05); };
+const VIEWS = { redgreen: ['protan', 'deutan'], blueyellow: ['tritan'], nocolor: ['mono'] };
+
+test('there are four settings, and Standard is the app as it has always been', () => {
+  assert.deepEqual(COLOR_VISION_MODES, ['standard', 'redgreen', 'blueyellow', 'nocolor']);
+  for (const belt of BELTS) {
+    assert.deepEqual(beltLook(belt, 'standard'), { ...BELT_STYLE[belt], pattern: 'solid' });
+    assert.equal(beltCss(belt, 'standard'), `background-color:${BELT_STYLE[belt].bg};color:${BELT_STYLE[belt].fg}`);
+  }
+});
+
+test('every belt has a shade in every setting, and one pattern in all of them', () => {
+  assert.deepEqual(Object.keys(BELT_PATTERN).sort(), [...BELTS].sort());
+  for (const mode of Object.keys(VIEWS)) {
+    assert.deepEqual(Object.keys(BELT_PALETTES[mode]).sort(), [...BELTS].sort(), mode);
+    for (const belt of BELTS) assert.equal(beltLook(belt, mode).pattern, BELT_PATTERN[belt]);
+  }
+  // CHECK is the checkerboard, and nothing else is.
+  assert.equal(BELT_PATTERN.CHECK, 'check');
+  assert.equal(Object.values(BELT_PATTERN).filter((pattern) => pattern === 'check').length, 1);
+});
+
+test('two belts with the same pattern stay far apart in shade, as each player sees them', () => {
+  // Color alone cannot separate 11 belts for a colorblind player, so two
+  // belts either differ in pattern or are plainly lighter and darker.
+  for (const [mode, views] of Object.entries(VIEWS)) {
+    for (const view of views) {
+      for (let i = 0; i < BELTS.length; i += 1) {
+        for (let j = i + 1; j < BELTS.length; j += 1) {
+          const [a, b] = [BELTS[i], BELTS[j]];
+          if (BELT_PATTERN[a] !== BELT_PATTERN[b]) continue;
+          const gap = apart(seen(BELT_PALETTES[mode][a].bg, view), seen(BELT_PALETTES[mode][b].bg, view));
+          assert.ok(gap >= 20, `${mode}/${view}: ${a} and ${b} are ${gap.toFixed(1)} apart`);
+        }
+      }
+    }
+  }
+});
+
+test('the No color setting has no color in it', () => {
+  for (const belt of BELTS) {
+    const [r, g, b] = channels(BELT_PALETTES.nocolor[belt].bg);
+    assert.ok(r === g && g === b, belt);
+  }
+});
+
+test('the belt name reads on its belt in every setting', () => {
+  for (const mode of Object.keys(VIEWS)) {
+    for (const belt of BELTS) {
+      const { bg, fg } = BELT_PALETTES[mode][belt];
+      assert.ok(contrast(bg, fg) >= 4.5, `${mode} ${belt}: ${contrast(bg, fg).toFixed(2)}`);
+    }
+  }
+});
+
+test('a patterned belt is drawn with its pattern, in the ink of its own name', () => {
+  assert.match(beltCss('ORANGE', 'redgreen'), /^background-color:#eda23c;color:#14100a;background-image:repeating-linear-gradient\(45deg, rgba\(0,0,0,0\.34\)/);
+  assert.match(beltCss('PURPLE', 'redgreen'), /rgba\(255,255,255,0\.34\)/);
+  assert.match(beltCss('GOLD', 'nocolor'), /radial-gradient.*background-size:12px 12px$/);
+  assert.match(beltCss('CHECK', 'blueyellow'), /conic-gradient.*background-size:18px 18px$/);
+  assert.doesNotMatch(beltCss('BLUE', 'redgreen'), /background-image/);
+  // an unknown belt still draws something
+  assert.equal(beltLook('NOPE', 'redgreen').bg, '#333333');
+});
+
+test('the choice is kept on the device and marked on the page', () => {
+  const values = new Map();
+  const storage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const marks = {};
+  const root = { setAttribute: (name, value) => { marks[name] = value; } };
+  assert.equal(currentColorVision(storage), 'standard');
+  assert.equal(setColorVision('redgreen', { storage, root }), 'redgreen');
+  assert.equal(values.get('sortTest.colorVision.v1'), 'redgreen');
+  assert.equal(marks['data-color-vision'], 'redgreen');
+  assert.equal(currentColorVision(storage), 'redgreen');
+  // anything unknown is Standard, and a storage that throws is survived
+  assert.equal(normalizeColorVision('rainbow'), 'standard');
+  assert.equal(setColorVision('rainbow', { storage, root }), 'standard');
+  const broken = { getItem() { throw new Error('private'); }, setItem() { throw new Error('private'); } };
+  assert.equal(currentColorVision(broken), 'standard');
+  assert.equal(setColorVision('nocolor', { storage: broken, root }), 'nocolor');
+});
+
+test('Settings has the Color vision screen, in English and Spanish', () => {
+  const screens = read('src/profileScreens.js');
+  assert.match(screens, /<button id="profile-color-vision" class="lab-choice" type="button">/);
+  assert.match(screens, /#profile-color-vision'\)\.addEventListener\('click', showColorVision\)/);
+  assert.match(screens, /paint\(setColorVision\(button\.dataset\.mode\)\)/);
+  assert.match(read('src/app.js'), /setColorVision\(currentColorVision\(\)\);/);
+  const language = createLanguage(null);
+  language.set('es');
+  for (const text of ['Color vision', 'Standard', 'Red-green', 'Blue-yellow', 'No color', 'Shades and patterns only',
+    'Protanopia and deuteranopia', 'Tritanopia', 'The colors as they have always been', 'The belts in this setting',
+    'Saved on this device.',
+    'Choose how you see color. Belt names never change: only the shade and a pattern are added.']) {
+    assert.ok(screens.includes(`'${text}'`), `the screen should say: ${text}`);
+    assert.notEqual(language.text(text), text, `no Spanish for: ${text}`);
+  }
+});
