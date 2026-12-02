@@ -87,6 +87,32 @@ export function createProgressScreens(deps) {
       </section>`;
   }
 
+  // The Practice tab: the same round, offered where a player goes to
+  // practise. It used to be reachable only from the bottom of Chart
+  // progress, two taps from the tab whose whole job it is. The card names
+  // the rows, so the player sees what the round is before starting it, and
+  // stays out of the way (hidden, no gap) for a guest or when nothing
+  // needs work.
+  async function fillPracticeCard(box) {
+    if (!box) return;
+    const progress = await api('/ranked/progress');
+    if (!progress || !box.isConnected || progress.answers === 0) return;
+    const round = weakSpots?.round(progress.rows) ?? null;
+    if (!round) return;
+    box.innerHTML = `
+      <div class="home-spot pw-card">
+        <p class="pw-kicker">${esc(t('Made for you'))}</p>
+        <h2 class="pw-title">${esc(t('The routes you miss most'))}</h2>
+        <ul class="pw-rows">${round.rows.map((row) => `
+          <li><b>${esc(rowName(row))}</b><small>${esc(beltList(row))}</small></li>`).join('')}
+        </ul>
+        <button id="pw-start" class="primary" type="button">${esc(t('Practice my weak spots'))} <span aria-hidden="true">→</span></button>
+        <p class="home-climb-note">${esc(t('{n} questions. Practice never changes Ranked points.', { n: round.cards.length }))}</p>
+      </div>`;
+    box.hidden = false;
+    box.querySelector('#pw-start').addEventListener('click', () => weakSpots.start(round));
+  }
+
   // `back` is where the Back goes: the screen that opened this one.
   function showProgress(back, tab = 'profile') {
     const view = labPage(`
@@ -185,5 +211,5 @@ export function createProgressScreens(deps) {
     if (groups.weak.length) show('weak');
   }
 
-  return { fillHomeCard, showProgress };
+  return { fillHomeCard, fillPracticeCard, showProgress };
 }
