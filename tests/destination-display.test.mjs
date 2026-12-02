@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { loadAppModules } from './helpers/load-app-modules.mjs';
 
-const paths = ['src/quiz.js', 'src/i18n.js', 'src/shiftLog.js', 'src/questions.js', 'src/decks.js', 'src/belts.js', 'src/clock.js', 'src/destination.js', 'src/seasonNotice.js', 'src/common.js'];
+const paths = ['src/quiz.js', 'src/i18n.js', 'src/shiftLog.js', 'src/questions.js', 'src/decks.js', 'src/belts.js', 'src/clock.js', 'src/destination.js', 'src/seasonNotice.js', 'src/common.js', 'src/label.js'];
 const { modules, cleanup } = await loadAppModules(paths);
 after(cleanup);
-const [quiz, i18n, shiftLog, questions, decks, belts, clocks, destination, seasonNotice, common] = modules;
+const [quiz, i18n, shiftLog, questions, decks, belts, clocks, destination, seasonNotice, common, label] = modules;
 const { formatDestinationLabel } = destination;
 const plusOne = questions.COMMON_CORE.find(card => card.id === 'destination-plus-one-gnd');
 const ordinary = { ...plusOne, id: 'ordinary-control', destinationModifier: undefined, belt: 'ORANGE', why: 'Historical ordinary explanation.' };
@@ -59,7 +59,7 @@ function appHarness(values = new Map()) {
     write: book => book,
   };
   const context = {
-    ...quiz, ...i18n, ...shiftLog, ...questions, ...decks, ...belts, ...clocks, ...destination, ...seasonNotice,
+    ...quiz, ...i18n, ...shiftLog, ...questions, ...decks, ...belts, ...clocks, ...destination, ...seasonNotice, ...label,
     esc: common.escapeHtml, SECURITY_REPORT_URL: common.SECURITY_REPORT_URL,
     document, localStorage: storage, window: { scrollTo() {}, XLSX },
     requestAnimationFrame: callback => { frame = callback; return 1; }, cancelAnimationFrame() {},
@@ -99,10 +99,15 @@ for (const outcome of ['correct', 'wrong', 'timeout']) test(`${outcome} records 
 
 test('real quiz render and language toggle retain the destination marker', () => {
   const app = appHarness(); app.setRun(plusOne); app.evaluate('showCard();');
-  assert.match(app.markup, /Ground \+1 &middot; NY/);
-  assert.match(app.markup, /<div class="p-code">109<\/div>/);
+  // Practice shows the question as a label (#533). The marker rides on its
+  // service line, and the code stays 109 with a fourth digit and an extension.
+  assert.match(app.markup, /<strong>GROUND \+1<\/strong>/);
+  assert.match(app.markup, /<strong>NY 109 \d-\d{2}<\/strong>/);
+  assert.doesNotMatch(app.markup, /class="p-code"/);
+  // The label is printed in English in both languages; a switch leaves it be.
+  const drawn = app.evaluate('currentCard(run).label.routing');
   app.view.languages[1].click();
-  assert.equal(app.view.querySelector('.p-line').textContent, 'Terrestre +1 · NY');
+  assert.equal(app.evaluate('currentCard(run).label.routing'), drawn);
   assert.equal(app.evaluate('run.seconds'), 15);
 });
 
@@ -187,7 +192,7 @@ test('all four base services keep translated destination labels separate from wo
   ]) {
     const app = appHarness(); app.setRun({ ...plusOne, svc });
     app.evaluate('showCard();');
-    assert.ok(app.markup.includes(`${english} &middot; NY`));
+    assert.ok(app.markup.includes(`<strong>${english.toUpperCase()}</strong>`));
     app.evaluate("showFeedback(answerCard(run, 'ORANGE', 800)); showResults();");
     assert.equal(app.evaluate('buildWorkbook(log.all())').Missorts.rows[0].Service, english);
     app.view.languages[1].click();
