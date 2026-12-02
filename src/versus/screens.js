@@ -118,9 +118,17 @@ export function createVersusScreens(deps) {
 
   // -------------------------------------------------------------- the room
 
+  // The share sheet exists on phones and on few desktops; the button is
+  // only drawn where pressing it does something.
+  function canShare() {
+    return typeof globalThis.navigator?.share === 'function';
+  }
+
   function seatRow(player, label) {
     if (!player) {
-      return `<li class="vs-seat vs-seat-empty"><span class="vs-face" aria-hidden="true">?</span><span class="vs-seat-name">${esc(t('Waiting for a player'))}</span></li>`;
+      // The three dots say the row is waiting for someone; without them
+      // the dashed row read as a blank form field.
+      return `<li class="vs-seat vs-seat-empty"><span class="vs-face" aria-hidden="true">?</span><span class="vs-seat-name">${esc(t('Waiting for a player'))}<span class="vs-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></li>`;
     }
     return `<li class="vs-seat">${face(player)}<span class="vs-seat-name">${esc(player.username)}<small>#${esc(player.tag)}</small></span>${label ? `<em>${esc(label)}</em>` : ''}</li>`;
   }
@@ -136,6 +144,15 @@ export function createVersusScreens(deps) {
         <div class="vs-room home-spot">
           <span class="home-short-ic is-solid" aria-hidden="true">${gameIcon(room.game)}</span>
           <p class="vs-code" aria-label="${esc(t('Room code'))}">${esc(room.code)}</p>
+          ${/* Getting the code to the other phone was the player's problem:
+                read it out, or type it into a chat by hand. While the seat
+                is empty the code can be copied, and shared where the phone
+                has a share sheet. */ ''}
+          ${full ? '' : `<div class="vs-share">
+            <button id="vs-copy" class="vs-share-btn" type="button">${esc(t('Copy code'))}</button>
+            ${canShare() ? `<button id="vs-send" class="vs-share-btn" type="button">${esc(t('Share'))}</button>` : ''}
+          </div>
+          <p class="vs-share-note" id="vs-share-note" role="status"></p>`}
         </div>
         <ul class="vs-seats">
           ${seatRow(room.host, room.you_are_host ? t('You') : null)}
@@ -143,6 +160,14 @@ export function createVersusScreens(deps) {
         </ul>
         ${full && room.you_are_host ? `<button id="vs-start" class="primary" type="button">${esc(t('Start the duel'))}</button>` : ''}
         ${full && !room.you_are_host ? `<p class="lab-intro" role="status">${esc(t('Waiting for {name} to start.', { name: room.host.username }))}</p>` : ''}
+        ${full ? '' : `<div class="vs-join-how">
+          <p>${esc(t('How they join'))}</p>
+          <ol>
+            <li><b aria-hidden="true">1</b><span>${esc(t('Open Sort Quiz and tap Versus'))}</span></li>
+            <li><b aria-hidden="true">2</b><span>${esc(t('Type this code under Join a room'))}</span></li>
+            <li><b aria-hidden="true">3</b><span>${esc(t('You start the duel when both are in'))}</span></li>
+          </ol>
+        </div>`}
         <p class="notice" id="vs-error" role="alert" hidden></p>
         <button id="vs-leave" class="ghost" type="button">${esc(t('Leave room'))}</button>
       </section>
@@ -173,6 +198,22 @@ export function createVersusScreens(deps) {
       await client.leaveRoom(room.id);
       showVersus();
     });
+    const note = view.querySelector('#vs-share-note');
+    view.querySelector('#vs-copy')?.addEventListener('click', async () => {
+      // A phone may refuse the clipboard (an old browser, a private tab).
+      // The code is on screen either way, so a refusal says to type it.
+      try {
+        await globalThis.navigator.clipboard.writeText(room.code);
+        note.textContent = t('Copied. Paste it to your opponent.');
+      } catch {
+        note.textContent = t('Could not copy. Read the code out instead.');
+      }
+    });
+    view.querySelector('#vs-send')?.addEventListener('click', async () => {
+      try {
+        await globalThis.navigator.share({ text: t('Join my Sort Quiz duel. Room code: {code}', { code: room.code }) });
+      } catch { /* the player closed the share sheet: nothing to say */ }
+    });
     return view;
   }
 
@@ -182,8 +223,8 @@ export function createVersusScreens(deps) {
     return `
       <div class="vs-tug-wrap">
         <div class="vs-tug-names" aria-hidden="true">
-          <span class="vs-tug-you"><b>${esc(state.you.username)}</b> <span data-vs-you>0</span></span>
-          <span class="vs-tug-opp"><span data-vs-opp>0</span> <b>${esc(state.opponent.username)}</b></span>
+          <span class="vs-tug-you">${face(state.you)}<b>${esc(t('You'))}</b> <span data-vs-you>0</span></span>
+          <span class="vs-tug-opp"><span data-vs-opp>0</span> <b>${esc(state.opponent.username)}</b>${face(state.opponent)}</span>
         </div>
         <div class="vs-tug" data-vs-tug role="img"><i class="vs-tug-fill" data-vs-fill></i></div>
         <p class="vs-tug-note" data-vs-note role="status"></p>
@@ -199,7 +240,7 @@ export function createVersusScreens(deps) {
     view.querySelector('[data-vs-opp]').textContent = language.number(state.opponent.score);
     const where = standing(state.you.score, state.opponent.score);
     const note = where.key === 'level'
-      ? t('Level')
+      ? t('Tied so far')
       : where.key === 'ahead'
         ? t('You are ahead by {n}', { n: language.number(where.margin) })
         : t('You are behind by {n}', { n: language.number(where.margin) });
