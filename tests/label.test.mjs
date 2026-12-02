@@ -14,9 +14,10 @@ const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf
 const app = read('src/app.js');
 const page = read('index.html');
 const source = read('src/label.js');
-const DECK = DECKS.find((deck) => deck.id === 'read-the-label');
 const ALL = DECKS.flatMap((deck) => deck.cards);
 const esc = (text) => String(text);
+// Every card the app has, once: any Practice test may draw any of them.
+const DECK = { cards: [...new Map(ALL.map((c) => [c.id, c])).values()] };
 const seeded = (start = 0.11) => { let n = start; return () => ((n += 0.618034) % 1); };
 const card = (code, extra = {}) => ALL.find((c) => String(c.code) === code && Object.entries(extra).every(([k, v]) => c[k] === v));
 const plain = (code) => String(code).trim().replace(/–/g, '-');
@@ -158,16 +159,9 @@ test('the chart\'s column labels for a place are not printed as a state', () => 
   for (const code of ['MEXICO', 'CANADA', 'PR']) assert.equal(labelFor(card(code), seeded()).state, '');
 });
 
-test('the deck is the whole Hard level plus every marking a label can carry', () => {
-  const hard = DECKS.find((deck) => deck.id === 'level-hard').cards;
-  assert.ok(DECK.label && DECK.verified);
-  assert.ok(DECK.cards.every(canLabel));
-  for (const c of hard) assert.ok(DECK.cards.some((mine) => mine.id === c.id), `${c.id} is missing`);
-  for (let i = 0; i < 5; i++) for (const c of DECK.cards) assert.ok(labelFor(c, seeded(i / 6)), c.id);
-  assert.ok(DECK.cards.some((c) => c.destinationModifier === '+1'));
-  assert.ok(DECK.cards.some((c) => /\d{3} [12]S$/.test(c.code)));
-  assert.ok(DECK.cards.some((c) => /^\d{3} \d$/.test(c.code)));
-  assert.ok(DECK.cards.some((c) => c.code === 'MEXICO'));
+test('"Read the label" is no longer a test of its own: every Practice test is one', () => {
+  assert.equal(DECKS.some((deck) => deck.id === 'read-the-label' || deck.label), false);
+  assert.doesNotMatch(read('src/decks.js'), /label\.js/);
 });
 
 // ------------------------------------------------- what it must not be
@@ -198,8 +192,9 @@ test('the markup escapes what it prints and names the label for a screen reader'
 
 // ------------------------------------------------------------ in the app
 
-test('Practice draws the label in place of the bare code, once per question', () => {
-  assert.match(app, /if \(deck\.label\) for \(const entry of run\.cards\) entry\.label = labelFor\(entry\.card\);/);
+test('Practice draws a label for every question of every test, once per question', () => {
+  assert.match(app, /entry\.label \?\?= labelFor\(entry\.card\);/);
+  assert.doesNotMatch(app, /deck\.label/);
   assert.match(app, /\$\{label \? labelMarkup\(label, esc\) : `/);
 });
 
@@ -207,11 +202,9 @@ test('a language switch on a label question does not look for the service line',
   assert.match(app, /const line = view\.querySelector\('\.p-line'\);\s+if \(line\) line\.textContent/);
 });
 
-test('the test has a name and a blurb in Spanish, and a name in the shift log', () => {
+test('a shift log written while the test existed still reads in Spanish', () => {
   const es = createLanguage(null);
   es.set('es');
-  assert.equal(es.deckName(DECK), 'Lee la etiqueta');
-  assert.notEqual(es.deckBlurb(DECK), DECK.blurb);
   assert.equal(es.deckLabel('Read the label · Twilight'), 'Lee la etiqueta · Twilight');
 });
 

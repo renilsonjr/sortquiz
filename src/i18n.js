@@ -718,7 +718,6 @@ const SERVICE_ES = {
 
 const DECK_ES = {
   'level-basic': ['Básico', 'Rutas terrestres y la excepción de Nueva Jersey'],
-  'read-the-label': ['Lee la etiqueta', 'Encuentra el código en una etiqueta de envío y elige la banda'],
   'level-medium': ['Intermedio', 'Rutas terrestres, aéreas de 2 días y de 3 días, más algunas aéreas de 1 día'],
   'level-hard': ['Difícil', 'Toda la tabla, diferencias entre servicios y excepciones'],
   'common-twilight-1': ['Errores comunes · Serie 1', 'Rutas que suelen confundirse, con la regla actual de Nueva Jersey'],

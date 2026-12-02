@@ -2637,10 +2637,6 @@ function showDeckPicker(name) {
       if (!deck) return;
       activeDeck = deck;
       run = createRun({ name: practiceName, cards: selectLevelCards(deck) });
-      // The label quiz draws each question's label once, when the run
-      // starts, so a redraw (a language switch, a resume) shows the same
-      // label and not a new one for the same question.
-      if (deck.label) for (const entry of run.cards) entry.label = labelFor(entry.card);
       showCard();
     });
   });
@@ -2740,6 +2736,11 @@ function showCard() {
     return;
   }
 
+  // Every Practice question is shown as a shipping label (#533, owner
+  // 2026-12-02). It is drawn once per question and kept on the entry, so a
+  // redraw (a language switch, a resume) shows the same label and not a new
+  // one for the same question.
+  entry.label ??= labelFor(entry.card);
   const { card, options, label } = entry;
   // Which card this render belongs to. Every handler below checks it before
   // acting, so a tap that was already queued when the card resolved cannot
