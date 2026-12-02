@@ -2154,6 +2154,15 @@ function showStart() {
   const view = labPage(`
     <section class="lab-screen home-screen">
       <h1 class="sr-only">${esc(t('Home'))}</h1>
+      ${/* A greeting by name, and one line under it that says what to do
+            next. The screen used to open on a notice and a balance, with
+            nothing addressed to the person holding the phone. A guest has
+            no name to greet. */ ''}
+      ${signedIn() ? `
+      <div class="home-hello">
+        <p class="home-hello-name">${esc(t('Hi, {name}', { name: session.username }))}</p>
+        <p class="home-hello-line" id="home-hello-line" hidden></p>
+      </div>` : ''}
       ${seasonBubbleMarkup('launch-callout')}
       ${seasonBubbleMarkup('home-hat-notice')}
       <div id="home-tiebreak" hidden></div>
@@ -2188,7 +2197,7 @@ function showStart() {
            and the shortcuts on a phone; the desktop grid gives it a row
            of its own under both. -->
       <section class="home-stripe home-board home-split-board">
-        <p class="lab-eyebrow">${esc(t('Leaderboard'))}</p>
+        <p class="lab-eyebrow">${esc(t('Prize and standings'))}</p>
         ${prizeLine({ howTo: true })}
         ${signedIn() ? `
         <div id="home-podium" hidden></div>
@@ -2203,7 +2212,7 @@ function showStart() {
            stripe would say the opposite. It is practice, so it sits with the
            other two ways to practise instead of alone beside an empty half. -->
       <section class="home-stripe home-split-actions">
-        <p class="lab-eyebrow">${esc(t('Practice'))}</p>
+        <p class="lab-eyebrow">${esc(t('Train'))}</p>
         <div class="home-shortcuts home-trio">
           <button id="home-handler" class="home-short" type="button">
             <span class="home-short-ic is-solid" aria-hidden="true">${ICONS.handlerSolid}</span>
@@ -2296,6 +2305,27 @@ async function fillHomeIdentity(view) {
   }
   const box = view.querySelector('#home-ident');
   if (!box || !entry) return;
+  // A player who has never finished a Ranked quiz. Their card would read
+  // "0 points" over an empty bar and "0 / 1,000", three zeros that look like
+  // a bad report card on a first visit. It says what to do instead. Only
+  // when the stats read answered: a failed read is not "never played".
+  const firstTime = Boolean(stats) && !stats.best_ranked && entry.points === 0;
+  const hello = view.querySelector('#home-hello-line');
+  if (hello && stats) {
+    hello.textContent = t(firstTime ? 'New here? Start with one quick quiz.' : 'Ready for another round?');
+    hello.hidden = false;
+  }
+  if (firstTime) {
+    box.innerHTML = `<small>${esc(t('Ranked'))}</small><b class="home-hero-num home-hero-first">${esc(t('Play your first quiz'))}</b>`;
+    const firstBadge = view.querySelector('#home-badge');
+    if (firstBadge) firstBadge.innerHTML = `<span class="home-shine" aria-hidden="true"></span><img class="home-obj-badge" src="${badgeArt(entry.badge)}" alt="">`;
+    const start = view.querySelector('#home-progress');
+    if (start) {
+      start.innerHTML = `<p class="home-climb-note">${esc(t('Everyone starts in Iron. 1,000 points takes you to Bronze.'))}</p>`;
+      start.hidden = false;
+    }
+    return;
+  }
   const placed = stats && stats.place != null;
   const label = placed ? `${t('Your standing')} · #${stats.place}` : t('Your balance');
   box.innerHTML = `<small>${esc(label)}</small><b class="home-hero-num">${esc(language.number(entry.points))} <i>${esc(t('points'))}</i></b>`;

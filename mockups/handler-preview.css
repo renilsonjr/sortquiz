@@ -2242,6 +2242,19 @@
   .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .cp-chip { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
   .cp-round .home-climb-note { margin: 0; }
+  /* Home, friendlier (owner pick, 2026-12-02).
+     A greeting over everything, at the size of a screen title, and one line
+     under it. */
+  .home-hello { margin: 0 0 2px; }
+  .home-hello-name { margin: 0; color: var(--ink); font-size: 26px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
+  .home-hello-line { margin: 2px 0 0; color: var(--muted); font-size: 15px; font-weight: 700; }
+  .home-hello-line[hidden] { display: none; }
+  /* The first-visit invitation stands where the balance does. It is words,
+     not a figure, so it is set a step smaller and may wrap. */
+  .home-standing b.home-hero-first { font-size: 26px; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
+  /* The legal line on Home is a footnote, not a card: same words, no box.
+     Other screens keep the boxed one. */
+  .home-screen > .lab-disclaimer { padding: 4px 6px 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 12px; text-align: center; }
   #cp-panel > .tab-intro { margin: 0; }
   .cp-chart { padding: 14px; border-radius: var(--r-md); background: var(--glass-surface-sub); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
   /* One bar, cut where the groups meet. Each part's width is its share of
