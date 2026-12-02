@@ -43,8 +43,10 @@ test('#436 the tie-break row sits in a named stripe', () => {
   assert.match(block, /<p class="lab-eyebrow">\$\{esc\(t\('Prize tie-break'\)\)\}<\/p>/);
 });
 
-test('#435 the tie-break route wears the same card as the Ranked one', () => {
-  assert.match(app, /<div class="rq-prompt rq-route home-spot">\s*\n\s*<p class="rq-service">\$\{esc\(where\.service\)\}<\/p>\s*\n\s*<p class="rq-code">\$\{esc\(where\.code\)\}<\/p>\s*\n\s*<\/div>\s*\n\s*<p class="lab-eyebrow rq-cue">/);
+test('#435 the tie-break question is drawn by the same code as the Ranked one', () => {
+  // It was a card of its own that drifted from the Ranked one. Since the
+  // label (#533) both go through questionLabel, so they cannot drift.
+  assert.equal((app.match(/\$\{questionLabel\(q, `/g) || []).length, 2);
   // and the bare one is gone
   assert.doesNotMatch(app, /<div class="rq-prompt">/);
 });
