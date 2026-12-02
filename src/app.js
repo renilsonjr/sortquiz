@@ -290,6 +290,35 @@ if (typeof document !== 'undefined') setColorVision(currentColorVision());
 // composites it instead of laying the page out again on every tick; the
 // track's `overflow: hidden` pill clips what leaves. `pct` is 0 to 100 and is
 // clamped here rather than at each call site.
+// How far through a quiz the player is, drawn as one tick per question:
+// green for a right answer, amber for a miss, gold for the one in play. The
+// thin bar that sat here drained with the clock, which the ring beside it
+// already shows, and nothing on the screen said how the run was going.
+// `marks` holds 'ok' or 'miss' by question; a question answered before this
+// page loaded (an attempt resumed after a refresh) has no mark and is drawn
+// as plainly done. `at` is the question in play, or -1 on a feedback screen.
+function progressRow(total, marks, at, { streak = true } = {}) {
+  const ticks = Array.from({ length: total }, (_, index) => {
+    const mark = marks[index];
+    const state = mark === 'ok' || mark === 'miss' ? mark
+      : index === at ? 'now'
+        : index < (at === -1 ? marks.length : at) ? 'done' : '';
+    return `<i${state ? ` class="${state}"` : ''}></i>`;
+  }).join('');
+  const run = streak ? rightInARow(marks) : 0;
+  return `<div class="q-progress">
+      <div class="q-ticks" aria-hidden="true">${ticks}</div>
+      ${run >= 2 ? `<span class="q-streak">${esc(t('{n} in a row', { n: run }))}</span>` : ''}
+    </div>`;
+}
+
+// The right answers at the end of the run so far, unbroken.
+function rightInARow(marks) {
+  let run = 0;
+  for (let index = marks.length - 1; index >= 0 && marks[index] === 'ok'; index--) run += 1;
+  return run;
+}
+
 function setBarFill(fill, pct) {
   if (!fill?.style) return;
   const shown = Math.max(0, Math.min(100, Number(pct) || 0));
@@ -552,6 +581,7 @@ function versus() {
       beltButton, questionLabel, rqChip, beltHero, backLink,
       playCorrectSfx, playIncorrectSfx,
       mountHandlerDuel,
+      progressRow,
     });
   }
   return versusScreens;
@@ -1532,7 +1562,9 @@ async function playRankedAttempt(attempt, mode, tally) {
           <div class="rq-ring" id="rq-clock" role="timer" aria-label="${esc(t('seconds'))}"><span id="rq-ring-num"></span></div>
         </div>
       </div>
-      <div class="tb-bar"><i id="rq-bar-fill"></i></div>
+      ${/* Promotion ends at the first miss, so its run is all right answers
+            by definition and the line above the label already counts them. */ ''}
+      ${progressRow(15, tally.marks ?? [], q.seq - 1, { streak: mode !== 'promotion' })}
       <div id="rq-question"></div>
     </section>
   `, 'ranked', () => playRankedAttempt(attempt, mode, tally));
@@ -1587,8 +1619,6 @@ async function playRankedAttempt(attempt, mode, tally) {
       const num = view.querySelector('#rq-ring-num');
       if (num) num.textContent = Math.max(0, Math.ceil(left / 1000));
       if (ring) { ring.style.setProperty('--pct', pct); ring.classList.toggle('low', left <= 3000); }
-      const fill = view.querySelector('#rq-bar-fill');
-      setBarFill(fill, pct);
       if (left <= 0) { stopTimer(); runOut(); }
     };
     paint();
@@ -1640,7 +1670,9 @@ async function playRankedAttempt(attempt, mode, tally) {
       button.classList.add(isRight ? 'belt-correct' : 'belt-incorrect');
     }
     if (isRight) playCorrectSfx(); else playIncorrectSfx();
-    const nextTally = { correctCount: tally.correctCount + (isRight ? 1 : 0) };
+    const marks = [...(tally.marks ?? [])];
+    marks[q.seq - 1] = isRight ? 'ok' : 'miss';
+    const nextTally = { correctCount: tally.correctCount + (isRight ? 1 : 0), marks };
     setTimeout(() => {
       showRankedFeedback(attempt, mode, q, choice, result.data, nextTally);
     }, FEEDBACK_PAUSE_MS);
@@ -2745,7 +2777,7 @@ function quizHeader(cardNumber, total, withTimer = false) {
       ${withTimer ? `<div id="ring" class="quiz-timer" role="timer" aria-label="${esc(t('Time to choose'))}: ${run.seconds}" aria-live="off"><span id="ringNum">${run.seconds}</span></div>` : '<span aria-hidden="true"></span>'}
       <button id="cancel" type="button" class="stopbtn">${esc(t('Cancel'))}</button>
     </div>
-    ${withTimer ? '<div class="tb-bar quiz-bar"><i id="quiz-bar-fill"></i></div>' : ''}
+    ${progressRow(total, run.responses.map((response) => (response.outcome === 'correct' ? 'ok' : 'miss')), withTimer ? run.index : -1)}
   </div>`;
 }
 
@@ -2873,7 +2905,6 @@ function showCard() {
 
   const ring = view.querySelector('#ring');
   const ringNum = view.querySelector('#ringNum');
-  const barFill = view.querySelector('#quiz-bar-fill');
   wireStopPanel(view, {
     canStop: () => !run.finished && run.index === cardIndex,
     pause: () => { clock.pause(); stopTick(); },
@@ -2911,7 +2942,6 @@ function showCard() {
     ring.classList.toggle('urgent', remaining <= 5000);
     ringNum.textContent = Math.ceil(remaining / 1000);
     ring.setAttribute('aria-label', `${t('Time to choose')}: ${ringNum.textContent}`);
-    setBarFill(barFill, (remaining / (run.seconds * 1000)) * 100);
 
     if (clock.expired()) {
       stopTick();

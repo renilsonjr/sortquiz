@@ -16,7 +16,13 @@ export function createVersusScreens(deps) {
     labPage, t, esc, ICONS, client, language, avatarEmoji,
     beltButton, questionLabel, rqChip, beltHero, backLink,
     playCorrectSfx, playIncorrectSfx, mountHandlerDuel,
+    progressRow,
   } = deps;
+
+  // This player's answers in each duel, by question, for the progress
+  // ticks. Kept here and not asked of the server: it is only what this
+  // phone has seen, and a refresh mid-duel starts it empty.
+  const duelMarks = new Map();
 
   const GAME_NAME = { quiz: 'Quiz duel', handler: 'Handler duel' };
   const gameIcon = game => (game === 'handler' ? ICONS.handlerSolid : ICONS.quizSolid);
@@ -286,6 +292,7 @@ export function createVersusScreens(deps) {
           </div>
         </div>
         <p class="notice vs-leave-warn" data-vs-warn role="alert" hidden></p>
+        ${progressRow(q.of, duelMarks.get(state.id) ?? [], q.seq - 1)}
         <div id="vs-question">
           ${/* The same shipping label on both phones (#533): the server
                 draws one code per match and question, and the label is
@@ -327,6 +334,9 @@ export function createVersusScreens(deps) {
       if (!view.isConnected) return;
       if (!result.ok) { openMatch(state.id); return; }
       const right = Boolean(result.data.correct);
+      const marks = duelMarks.get(state.id) ?? [];
+      marks[q.seq - 1] = right ? 'ok' : 'miss';
+      duelMarks.set(state.id, marks);
       if (button) button.classList.add(right ? 'belt-correct' : 'belt-incorrect');
       if (right) playCorrectSfx(); else playIncorrectSfx();
       // The review replaces the belts in place: the bar above keeps moving,

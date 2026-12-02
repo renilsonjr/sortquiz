@@ -272,6 +272,7 @@ const ES = {
   'Main page': 'Página principal',
   'Card {current} of {total}': 'Tarjeta {current} de {total}',
   'Question {current} of {total}': 'Pregunta {current} de {total}',
+  '{n} in a row': '{n} seguidas',
   'Time to choose': 'Tiempo para elegir',
   'Where does this go?': '¿A qué color va?',
   'Cancel': 'Cancelar',
