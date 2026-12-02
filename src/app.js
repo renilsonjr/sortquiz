@@ -549,7 +549,7 @@ function versus() {
     versusScreens = createVersusScreens({
       labPage, t, esc, ICONS, language, avatarEmoji,
       client: createVersusClient(),
-      beltButton, questionLabel, rqChip, backLink,
+      beltButton, questionLabel, rqChip, beltHero, backLink,
       playCorrectSfx, playIncorrectSfx,
       mountHandlerDuel,
     });
@@ -1668,8 +1668,8 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
   // the one miss deducts its ordinary points. `response.finished` is true.
   const promoLost = mode === 'promotion' && !right;
   const verdict = right
-    ? (mode === 'promotion' ? t('Correct · still perfect') : t('Correct'))
-    : (response.outcome === 'timeout' ? t('Time ran out') : t('Review this route'));
+    ? (mode === 'promotion' ? t('Correct · still perfect') : t('Nice one!'))
+    : (response.outcome === 'timeout' ? t('Time ran out') : t('Almost. Now you know.'));
   const view = labPage(`
     <section class="lab-screen" data-ranked-music data-attempt-live>
       <div class="rq-head">
@@ -1683,14 +1683,12 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
         : `<p class="rq-worth ${right ? 'good' : 'bad'}">${response.worth > 0 ? '+' : ''}${response.worth} ${esc(t('points'))} · ${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`}
       </div>
       </div>
-      <div class="rq-prompt rq-route rq-route-sm"><p class="rq-service">${esc(where.service)}</p><p class="rq-code">${esc(where.code)}</p></div>
-      <p class="lab-eyebrow">${esc(t('Answer'))}</p>
-      <div class="rq-cmp">
+      ${beltHero(response.correct_belt, `${esc(where.service)} · ${esc(where.code)}`)}
+      ${right ? '' : `<div class="rq-cmp">
         ${response.outcome === 'timeout'
           ? `<div><span>${esc(t('Your choice'))}</span><small>${esc(t('none sent in time'))}</small></div>`
-          : (!right ? `<div><span>${esc(t('Your choice'))}</span>${rqChip(chosen)}</div>` : '')}
-        <div><span>${esc(t('Correct belt'))}</span>${rqChip(response.correct_belt)}</div>
-      </div>
+          : `<div><span>${esc(t('Your choice'))}</span>${rqChip(chosen)}</div>`}
+      </div>`}
       ${promoCorrect ? boardNotice(
           t('A right answer in promotion adds no points'),
           t('It keeps the attempt alive. Only passing all fifteen changes your balance, and it sets you to the next cap.'),
@@ -1732,6 +1730,19 @@ function rankedSum(result, quit) {
       ${overflow < 0 ? `<div class="lost"><span>${esc(t('Did not fit in'))} ${esc(result.badge_before)}</span><b>${language.number(overflow)}</b></div>` : ''}
       <div class="total"><span>${esc(t('Your balance now'))}</span><b>${language.number(result.points_after)}</b></div>
     </div>`;
+}
+
+// The right belt as the thing the screen is about: a block in the belt's
+// own colour, the route in small above its name. The answer screens used to
+// lead with a verdict and tuck the belt into a table row under "Correct
+// belt"; a sorter learns the belt, so the belt is what is large. `routeHtml`
+// is markup the caller has already escaped.
+function beltHero(belt, routeHtml) {
+  const style = BELT_STYLE[belt] || { bg: '#333', fg: '#fff' };
+  return `<div class="belt-hero" data-belt="${esc(belt)}" style="background:${style.bg};color:${style.fg}">
+        <small>${routeHtml ? `${routeHtml} ` : ''}${esc(t(routeHtml ? 'goes to' : 'This one goes to'))}</small>
+        <strong>${esc(belt)}</strong>
+      </div>`;
 }
 
 function rqChip(belt) {
@@ -2926,7 +2937,7 @@ function showFeedback(response) {
   feedbackTimer = null;
   bailOpen = false;
   const right = response.outcome === 'correct';
-  const verdict = right ? 'Correct!' : response.outcome === 'timeout' ? 'Out of time' : 'Review this route';
+  const verdict = right ? 'Nice one!' : response.outcome === 'timeout' ? 'Out of time' : 'Almost. Now you know.';
   const view = el(`
     <section class="screen quiz-feedback ${right ? 'good' : 'bad'}">
       ${quizHeader(run.index, run.cards.length)}
@@ -2934,21 +2945,21 @@ function showFeedback(response) {
         <span class="rq-mark ${right ? 'good' : 'bad'}" aria-hidden="true">${right ? ICONS.verdictGood : ICONS.verdictBad}</span>
         <div>
           <h1 class="verdict" id="verdict" tabindex="-1">${esc(t(verdict))}</h1>
-          ${right ? `<p class="quiz-auto">${esc(t('Next question starts automatically'))}…</p>` : ''}
+          ${right
+            ? `<p class="quiz-auto">${esc(t('Next question starts automatically'))}…</p>`
+            : `<p class="quiz-auto">${esc(t('Nothing lost. This is practice.'))}</p>`}
         </div>
       </div>
-      <div class="quiz-route">
-        <div class="p-line">${esc(serviceName(response.svc, response.destinationModifier))} &middot; ${esc(response.state)}</div>
-        <div class="p-code">${renderRoutingCode(response.code)}</div>
-      </div>
-      <p class="lab-eyebrow">${esc(t('Answer'))}</p>
+      ${beltHero(response.correctBelt, `<span class="p-line">${esc(serviceName(response.svc, response.destinationModifier))} &middot; ${esc(response.state)}</span> &middot; <span class="p-code">${renderRoutingCode(response.code)}</span>`)}
+      ${/* The wait for the next card, as something to watch instead of a
+            sentence to read. It runs for the same 2.1 seconds the timer
+            below does; with reduced motion the sentence stays instead. */ ''}
+      ${right ? '<div class="quiz-auto-bar" aria-hidden="true"><i></i></div>' : `
       <div class="answer-compare">
         <div class="answer-row"><span>${esc(t('Your choice'))}</span>${response.answered ? beltChip(response.answered, 'answer') : `<strong>${esc(t('No choice'))}</strong>`}</div>
-        <div class="answer-row"><span>${esc(t('Correct belt'))}</span>${beltChip(response.correctBelt, 'answer')}</div>
-      </div>
-      <p class="lab-eyebrow">${esc(t('Why'))}</p>
+      </div>`}
       <p class="why">${esc(language.explanation(response))}</p>
-      ${right ? '' : `<button id="continue" class="primary" type="button">${esc(t('Continue'))}</button>`}
+      ${right ? '' : `<button id="continue" class="primary" type="button">${esc(t('Got it, next'))}</button>`}
       ${stopPanelHtml()}
     </section>
   `);
