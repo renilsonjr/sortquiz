@@ -26,10 +26,11 @@ test('the last answer says so on the button', () => {
 test('the feedback still carries the route, the verdict, the points and the right belt', () => {
   const feedback = fn('function showRankedFeedback');
   // the same screen the other fourteen questions get, on the last one too
-  assert.match(feedback, /rq-route/);
+  // The route and the right belt are one block now (beltHero), not a route
+  // card over a "Correct belt" row.
+  assert.match(feedback, /beltHero\(response\.correct_belt, `\$\{esc\(where\.service\)\} · \$\{esc\(where\.code\)\}`\)/);
   assert.match(feedback, /rq-verdict/);
   assert.match(feedback, /rq-worth/);
-  assert.ok(feedback.includes("t('Correct belt')"));
   assert.match(feedback, /response\.correct_belt/);
 });
 

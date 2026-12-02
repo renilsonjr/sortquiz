@@ -2338,6 +2338,34 @@
   .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .cp-chip { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
   .cp-round .home-climb-note { margin: 0; }
+  /* Answer screens, friendlier (owner pick, 2026-12-02).
+     The right belt is the screen: a block in the belt's colour, the route
+     small above its name. One block serves Practice, Ranked and Versus. */
+  .belt-hero { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border-radius: var(--r-md); box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.45); }
+  .belt-hero small { font-size: 13px; font-weight: 800; line-height: 1.35; opacity: .88; overflow-wrap: anywhere; }
+  .belt-hero strong { font-size: clamp(34px, 9vw, 42px); font-weight: 900; letter-spacing: .02em; line-height: 1.05; }
+  /* Inside the block the route is one small line in the belt's ink, not
+     the muted eyebrow and 50px figure it was as a card of its own. */
+  .belt-hero .p-line, .belt-hero .p-code { display: inline; color: inherit; font: inherit; letter-spacing: 0; text-transform: none; }
+  .belt-hero .range-display, .belt-hero .range-number { font: inherit; color: inherit; }
+  html[data-theme="day"] .belt-hero { box-shadow: 0 8px 18px -8px rgba(60, 40, 10, 0.35); }
+  /* A miss is something to learn, not an alarm: amber where it was red.
+     Only on the answer screens; a lost total elsewhere keeps its red. */
+  .rq-head .rq-mark.bad, .quiz-feedback.bad .rq-mark.bad { color: #e9b877; background: rgba(217, 162, 90, 0.16); border-color: rgba(217, 162, 90, 0.5); }
+  .rq-head .rq-verdict.bad, .quiz-feedback.bad .verdict { color: var(--ink); }
+  .rq-head .rq-worth.bad { color: #e9b877; }
+  .quiz-feedback.good .verdict, .rq-head .rq-verdict.good { color: var(--ink); }
+  html[data-theme="day"] .rq-head .rq-mark.bad, html[data-theme="day"] .quiz-feedback.bad .rq-mark.bad { color: #8a5a12; background: rgba(201, 138, 16, 0.14); border-color: rgba(138, 90, 18, 0.45); }
+  html[data-theme="day"] .rq-head .rq-worth.bad { color: #8a5a12; }
+  /* The pause before the next Practice card, drawn. */
+  .quiz-auto-bar { height: 6px; border-radius: 999px; background: var(--glass-border); overflow: hidden; }
+  .quiz-auto-bar i { display: block; height: 100%; border-radius: inherit; background: var(--good); transform-origin: left center; animation: quiz-auto-fill 2.1s linear both; }
+  @keyframes quiz-auto-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .quiz-feedback.good .quiz-auto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    .quiz-auto-bar { display: none; }
+    .quiz-feedback.good .quiz-auto { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+  }
   /* Practice, friendlier (owner pick, 2026-12-02).
      The weak-spots round on the Practice tab: it names the rows, so the card
      is a short list over one button. The kicker is gold at night only; day
