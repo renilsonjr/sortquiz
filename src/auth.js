@@ -147,7 +147,7 @@ const FORGOT_ES = {
 // docs/player-manual/build_pdf.py into assets/manual/.
 // Bump MANUAL_VERSION whenever the PDFs are rebuilt, so a phone that opened
 // an older manual doesn't keep showing it from its cache.
-const MANUAL_VERSION = '2026-11-25c';
+const MANUAL_VERSION = '2026-12-02a';
 
 // What the app keeps about a player, and for how long: a plain page in each
 // language, opened in a new tab like the manual.
@@ -155,7 +155,7 @@ function privacyHref() {
   return `assets/privacy/privacy-${forgotText('Privacy') === 'Privacy' ? 'en' : 'es'}.html`;
 }
 
-function manualHref() {
+export function manualHref() {
   return `assets/manual/sortquiz-manual-${forgotText('How to play') === 'How to play' ? 'en' : 'es'}.pdf?v=${MANUAL_VERSION}`;
 }
 

@@ -65,6 +65,7 @@ function appHarness(values = new Map()) {
     requestAnimationFrame: callback => { frame = callback; return 1; }, cancelAnimationFrame() {},
     clearTimeout() {}, setTimeout: () => 1,
     setMusicWanted() {}, isSoundEnabled: () => true, toggleSound: () => true,
+    manualHref: () => 'assets/manual/sortquiz-manual-en.pdf',
   };
   const evaluate = expression => runInNewContext(expression, context);
   evaluate(source);

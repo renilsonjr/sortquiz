@@ -11,7 +11,7 @@ after(cleanup);
 // entry is caught here.
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const home = app.slice(app.indexOf('function showStart()'), app.indexOf('async function fillLaunchCallout'));
-const prize = app.slice(app.indexOf('function prizeLine()'), app.indexOf('function boardNotice('));
+const prize = app.slice(app.indexOf('function prizeLine('), app.indexOf('function boardNotice('));
 
 test('Home no longer carries the poster', () => {
   assert.doesNotMatch(home, /home-podium\.jpg/);
@@ -29,7 +29,10 @@ test('Home states the prize in English and Spanish', () => {
   // eyebrow one line above already says Ranked, so the title repeated the
   // place and said no fact. The eyebrow is now the guard.
   assert.ok(home.includes("t('Ranked')"), 'Home should name the Ranked block');
-  assert.ok(home.includes('${prizeLine()}'), 'Home should show the prize line');
+  assert.ok(home.includes('${prizeLine({ howTo: true })}'), 'Home should show the prize line');
+  // On Home it is the way to the rules: it opens the player manual.
+  assert.match(prize, /<a id="home-hat-howto" class="home-prize home-prize-link" href="\$\{esc\(manualHref\(\)\)\}" target="_blank" rel="noopener">/);
+  assert.ok(prize.includes("t('How to win a free hat')"));
   for (const label of ['UPS hat', 'Prize for the podium: 1st, 2nd and 3rd']) {
     assert.ok(prize.includes(`t('${label}')`), `the prize line should show: ${label}`);
   }
@@ -37,6 +40,7 @@ test('Home states the prize in English and Spanish', () => {
   assert.equal(language.text('UPS hat'), 'UPS hat');
   language.set('es');
   assert.match(language.text('UPS hat'), /Gorra de UPS/);
+  assert.equal(language.text('How to win a free hat'), 'Cómo ganar una gorra gratis');
   assert.match(language.text('Prize for the podium: 1st, 2nd and 3rd'), /podio/);
 });
 
@@ -92,7 +96,7 @@ test('Home offers the three ways to practise in one row, in both languages', () 
 test('Home shows the leaderboard: the prize, the podium and the way to the full board', () => {
   const stripe = home.slice(home.indexOf('home-stripe home-board'), home.indexOf('home-split-actions'));
   assert.ok(stripe.includes("t('Leaderboard')"));
-  const order = ['${prizeLine()}', 'id="home-podium"', 'id="home-board-open"'].map((hook) => stripe.indexOf(hook));
+  const order = ['${prizeLine({ howTo: true })}', 'id="home-podium"', 'id="home-board-open"'].map((hook) => stripe.indexOf(hook));
   assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2], 'prize, then podium, then the button');
   assert.match(home, /#home-board-open'\)\.addEventListener\('click', showLeaderboard\)/);
 });
@@ -116,7 +120,7 @@ test("Home's podium is the leaderboard's podium, without the Pre-Season sentence
 });
 
 test('the leaderboard opens from Home and goes back to Home', () => {
-  const screen = app.slice(app.indexOf('function showLeaderboard()'), app.indexOf('function prizeLine()'));
+  const screen = app.slice(app.indexOf('function showLeaderboard()'), app.indexOf('function prizeLine('));
   assert.match(screen, /`, 'home', showLeaderboard\);/);
   assert.match(screen, /#board-back'\)\.addEventListener\('click', showStart\)/);
 });

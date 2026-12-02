@@ -1653,6 +1653,12 @@
   html[data-theme="day"] .home-prize-hat { filter: drop-shadow(0 6px 8px rgba(90, 60, 25, 0.32)); }
   .home-prize strong { display: block; font-size: 15px; font-weight: 900; letter-spacing: -.02em; }
   .home-prize small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
+  /* On Home the prize line is a link to the manual: a full-row target that
+     still reads as the card it was. */
+  .home-prize-link { color: inherit; text-decoration: none; min-height: 56px; transition: transform .12s ease-out, border-color .12s ease-out; }
+  .home-prize-link:active { transform: scale(.96); }
+  .home-prize-link:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  @media (hover: hover) { .home-prize-link:hover { border-color: var(--gold-ring); } }
   /* Handler, Practice and Chart in one row of three. minmax(0, 1fr) so a
      long Spanish label wraps inside its tile instead of widening the row. */
   .home-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }

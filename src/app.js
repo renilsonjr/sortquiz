@@ -10,7 +10,7 @@ import { saveWorkbook } from './exportFile.js';
 import { CHART, searchChart } from './study.js?v=chart-destination-20261108-r2';
 import { selectLevelCards } from './levels.js?v=sort-change-20261116-r1';
 import { createLanguage } from './i18n.js?v=chart-destination-20261108-r2';
-import { logout } from './auth.js';
+import { logout, manualHref } from './auth.js';
 import { createOwnerScreens } from './ownerScreens.js';
 import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
@@ -1089,10 +1089,23 @@ function showLeaderboard() {
 // The prize, said the same way wherever it is shown: the hat, and that it
 // goes to the podium. Home shows it over the podium itself; Ranked shows it
 // as the thing the quiz is played for.
-function prizeLine() {
+//
+// On Home the line is also the way to the rules (owner, 2026-12-02): it
+// reads "How to win a free hat" and opens the player manual, the same PDF
+// the login screen's "How to play" opens, in the language the app is in.
+function prizeLine({ howTo = false } = {}) {
+  const hat = '<img class="home-prize-hat" src="assets/prize-hat.svg" alt="">';
+  const podium = `<small>${esc(t('Prize for the podium: 1st, 2nd and 3rd'))}</small>`;
+  if (howTo) {
+    return `<a id="home-hat-howto" class="home-prize home-prize-link" href="${esc(manualHref())}" target="_blank" rel="noopener">
+          ${hat}
+          <div><strong>${esc(t('How to win a free hat'))}</strong>${podium}</div>
+          <span class="lab-arrow" aria-hidden="true">→</span>
+        </a>`;
+  }
   return `<div class="home-prize">
-          <img class="home-prize-hat" src="assets/prize-hat.svg" alt="">
-          <div><strong>${esc(t('UPS hat'))}</strong><small>${esc(t('Prize for the podium: 1st, 2nd and 3rd'))}</small></div>
+          ${hat}
+          <div><strong>${esc(t('UPS hat'))}</strong>${podium}</div>
         </div>`;
 }
 
@@ -2171,7 +2184,7 @@ function showStart() {
            of its own under both. -->
       <section class="home-stripe home-board home-split-board">
         <p class="lab-eyebrow">${esc(t('Leaderboard'))}</p>
-        ${prizeLine()}
+        ${prizeLine({ howTo: true })}
         ${signedIn() ? `
         <div id="home-podium" hidden></div>
         <button id="home-board-open" class="lab-choice" type="button">
