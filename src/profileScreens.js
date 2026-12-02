@@ -8,6 +8,7 @@
 // signed-in account stays in app.js: these screens read it with account()
 // and, when an account is deleted, drop it with forgetAccount().
 import { AVATARS, avatarEmoji } from './avatars.js';
+import { milestones, weekSummary } from './profileWeek.js';
 import { SECURITY_REPORT_URL } from './common.js';
 import { seasonBubbleMarkup } from './seasonNotice.js';
 import { practiceCountLabel } from './shiftLog.js';
@@ -55,6 +56,10 @@ export function createProfileScreens(deps) {
             <span id="profile-avatar-mark" class="pf-avatar" aria-hidden="true"></span>
             <h1 class="lab-title" id="profile-name">${esc(account()?.username ?? '\u2026')}</h1>
             <p class="lab-intro" id="profile-tag">${account()?.tag ? esc(`${t('Tag')} #${account().tag}`) : ''}</p>
+            ${/* The icon picker lived three taps away, in Settings, and a
+                  player without an icon had nothing here to say one exists.
+                  Shown only until they have chosen. */ ''}
+            <button id="pf-pick-avatar" class="pf-pick" type="button" hidden>${esc(t('Choose a profile icon'))}</button>
           </div>
         </div>
         <div class="pf-standing" id="profile-standing"></div>
@@ -174,6 +179,8 @@ export function createProfileScreens(deps) {
         ${statCell(log.available ? practiceCountLabel(log.all()) : DASH, t('Practices'))}
       </div>
       </section>
+      <div id="pf-week"></div>
+      <div id="pf-milestones"></div>
       ${entry.mode === 'promotion' ? `
       <div class="profile-promo">
         <h2>${esc(t('Promotion unlocked'))}</h2>
@@ -192,6 +199,49 @@ export function createProfileScreens(deps) {
     `;
     panel.querySelector('#pf-chart').addEventListener('click', showChartProgress);
     panel.querySelector('#pf-history').addEventListener('click', () => showProfile('history'));
+    fillWeekAndMilestones(panel, entry, stats);
+  }
+
+  // The two cards under the numbers. They wait on two more reads (the
+  // history and the chart progress), so they are filled after the rest of
+  // the profile is on screen instead of holding it back. A read that fails
+  // leaves its card out: a week drawn from half the data would be wrong.
+  async function fillWeekAndMilestones(panel, entry, stats) {
+    const [history, progress] = await Promise.all([api('/ranked/history'), api('/ranked/progress')]);
+    if (!panel.isConnected) return;
+    const weekBox = panel.querySelector('#pf-week');
+    if (weekBox && history !== null) {
+      const week = weekSummary(history, log.available ? log.all() : []);
+      const letter = (start) => new Date(start).toLocaleDateString(language.locale, { weekday: 'narrow' });
+      weekBox.innerHTML = `
+        <section class="home-stripe">
+          <p class="lab-eyebrow">${esc(t('Last 7 days'))}</p>
+          <div class="pf-week">
+            <div class="pf-week-nums">
+              <div><b>${language.number(week.ranked)}</b><small>${esc(t('Ranked quizzes'))}</small></div>
+              <div><b>${language.number(week.practised)}</b><small>${esc(t('Practices'))}</small></div>
+              <div><b>${language.number(week.daysPlayed)}</b><small>${esc(t('Days played'))}</small></div>
+            </div>
+            <ol class="pf-days" aria-label="${esc(t('{n} of the last 7 days', { n: week.daysPlayed }))}">
+              ${week.days.map((played, index) => `<li${played ? ' class="on"' : ''}${index === 6 ? ' data-today' : ''} aria-hidden="true"><i></i>${esc(letter(week.starts[index]))}</li>`).join('')}
+            </ol>
+          </div>
+        </section>`;
+    }
+    const mileBox = panel.querySelector('#pf-milestones');
+    if (mileBox) {
+      const { list, next, toGo } = milestones({ stats, entry, progress });
+      mileBox.innerHTML = `
+        <section class="home-stripe">
+          <p class="lab-eyebrow">${esc(t('Milestones'))}</p>
+          <div class="pf-miles">
+            <ul>
+              ${list.map((item) => `<li class="${item.earned ? 'on' : 'off'}"><i aria-hidden="true">${item.earned ? ICONS.verdictGood : ''}</i><span>${esc(t(item.label))}<span class="sr-only"> · ${esc(t(item.earned ? 'Reached' : 'Not yet'))}</span></span></li>`).join('')}
+            </ul>
+            ${next ? `<p class="pf-miles-next">${esc(t('Next:'))} <b>${esc(t(next.label))}</b>${toGo ? ` · ${esc(t(toGo === 1 ? '1 more route to go' : '{n} more routes to go', { n: toGo }))}` : ''}</p>` : ''}
+          </div>
+        </section>`;
+    }
   }
 
   async function fillHistory(panel) {
@@ -367,6 +417,11 @@ export function createProfileScreens(deps) {
   function paintProfileAvatar(root, key) {
     const mark = root?.querySelector('#profile-avatar-mark');
     if (mark) mark.textContent = avatarEmoji(key);
+    const pick = root?.querySelector('#pf-pick-avatar');
+    if (pick) {
+      pick.hidden = Boolean(avatarEmoji(key));
+      pick.onclick = () => showAvatarPicker();
+    }
   }
 
   function showAvatarPicker(chosen = undefined, message = null) {
