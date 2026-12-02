@@ -30,8 +30,15 @@ Your profile shows your **tag**, six letters and numbers like `#AB12CD`. It neve
 
 ## 2. Play
 
+### Every question is a shipping label
+Each question shows a package label, like the ones at work. Find two things on it:
+- **The routing code**, the big line in the middle: the state and the code, like `TX 781 6-62`. Read the first three digits and the next one (`781 6`), then find them on the chart (part 5).
+- **The service**, right under it: Ground, Next Day Air, 2 Day Air or 3 Day Select. The same code can go to a different belt on another service.
+
+Then tap the belt color where the package goes. The name, street and tracking number on the label are invented, and the label says **NOT A REAL LABEL**.
+
 ### Practice (no account needed)
-Tap **Practice**, then **Take a quiz**, and pick a test. Each question gives you **15 seconds**: tap the belt color where the package goes. Practice **never** changes your points, so use it to learn the chart.
+Tap **Practice**, then **Take a quiz**, and pick a test. Each question gives you **15 seconds** to read the label and tap the belt. Practice **never** changes your points, so use it to learn the chart.
 ![](screens/en/07-practice-pick.jpg) ![](screens/en/08-practice-question.jpg)
 
 ### Ranked (counts for points)
@@ -74,7 +81,7 @@ When you reach the top of your badge (1,000 / 2,000 / 3,000 / 4,000), normal Ran
 Losing points can drop you a badge.
 
 ### If something goes wrong
-- **Quitting** a Ranked quiz (**Cancel this attempt**) costs an extra **−10**.
+- **Quitting** a Ranked quiz (**Quit**, beside the clock) costs an extra **−10**.
 - **Your internet drops:** you have **15 seconds** to come back. The question clock keeps running. Reloading the page does **not** bring the quiz back.
 - **The server itself goes down:** the quiz is cancelled. No points won or lost.
 - **Something looks wrong?** Go to **Profile → Settings → Support → Create ticket**.

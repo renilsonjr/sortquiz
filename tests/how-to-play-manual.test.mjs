@@ -35,3 +35,22 @@ test('the manual keeps part 5, the ZIP chart built from the Ranked bank', () => 
   assert.match(build, /def zip_tables\(language\)/);
   assert.match(build, /routes-v1\.json/);
 });
+
+test('the manual explains the shipping label and shows it on the question screens', () => {
+  // #533: every Practice and Ranked question is a label since 2026-12-02.
+  const en = readFileSync(new URL('../docs/player-manual/manual.en.md', import.meta.url), 'utf8');
+  const es = readFileSync(new URL('../docs/player-manual/manual.es.md', import.meta.url), 'utf8');
+  assert.match(en, /^### Every question is a shipping label$/m);
+  assert.match(es, /^### Cada pregunta es una etiqueta de envío$/m);
+  for (const text of [en, es]) assert.match(text, /NOT A REAL LABEL/);
+  // The Quit button moved beside the clock; the old name is gone.
+  assert.doesNotMatch(en, /Cancel this attempt/);
+  assert.doesNotMatch(es, /Cancelar este intento/);
+});
+
+test('Home\'s hat line opens the same manual as the login screen', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(auth, /export function manualHref\(\)/);
+  assert.match(app, /import \{ logout, manualHref \} from '\.\/auth\.js';/);
+  assert.match(app, /id="home-hat-howto"[^>]*href="\$\{esc\(manualHref\(\)\)\}" target="_blank" rel="noopener"/);
+});

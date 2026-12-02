@@ -174,6 +174,7 @@ const ES = {
   'Your standing': 'Tu posición',
   'Your badge': 'Tu insignia',
   'UPS hat': 'Gorra de UPS',
+  'How to win a free hat': 'Cómo ganar una gorra gratis',
   'Prize for the podium: 1st, 2nd and 3rd': 'Premio para el podio: 1.º, 2.º y 3.º',
   'Prize': 'Premio',
   'Full leaderboard': 'Clasificación completa',

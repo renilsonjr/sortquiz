@@ -32,8 +32,15 @@ Tu perfil muestra tu **etiqueta**: seis letras y números, como `#AB12CD`. Nunca
 
 ## 2. Juega
 
+### Cada pregunta es una etiqueta de envío
+Cada pregunta muestra la etiqueta de un paquete, como las del trabajo. Busca dos cosas en ella:
+- **El código de ruta**, la línea grande del centro: el estado y el código, como `TX 781 6-62`. Lee los tres primeros dígitos y el siguiente (`781 6`), y búscalos en la tabla (parte 5).
+- **El servicio**, justo debajo: Ground, Next Day Air, 2 Day Air o 3 Day Select. El mismo código puede ir a otra banda en otro servicio.
+
+Después toca el color de la banda a la que va el paquete. El nombre, la calle y el número de rastreo de la etiqueta son inventados, y la etiqueta dice **NOT A REAL LABEL**.
+
 ### Practica (no necesitas cuenta)
-Toca **Practica**, luego **Haz una prueba**, y elige una prueba. Cada pregunta te da **15 segundos**: toca el color de la banda a la que va el paquete. La práctica **nunca** cambia tus puntos, así que úsala para aprender la tabla.
+Toca **Practica**, luego **Haz una prueba**, y elige una prueba. Cada pregunta te da **15 segundos** para leer la etiqueta de envío y tocar la banda. La práctica **nunca** cambia tus puntos, así que úsala para aprender la tabla.
 ![](screens/es/07-practice-pick.jpg) ![](screens/es/08-practice-question.jpg)
 
 ### Clasificatorio (cuenta para los puntos)
@@ -76,7 +83,7 @@ Cuando llegas al tope de tu insignia (1,000 / 2,000 / 3,000 / 4,000), el Clasifi
 Si pierdes puntos, puedes bajar de insignia.
 
 ### Si algo sale mal
-- **Salir** de una prueba del Clasificatorio (**Cancelar este intento**) resta **−10** extra.
+- **Salir** de una prueba del Clasificatorio (**Salir**, junto al reloj) resta **−10** extra.
 - **Se cae tu internet:** tienes **15 segundos** para volver. El reloj de la pregunta sigue corriendo. Recargar la página **no** recupera la prueba.
 - **Se cae el servidor:** la prueba se anula. No ganas ni pierdes puntos.
 - **¿Algo se ve mal?** Ve a **Perfil → Ajustes → Soporte → Crear caso**.
