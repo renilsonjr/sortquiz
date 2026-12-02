@@ -8,7 +8,7 @@ import { createLanguage } from '../src/i18n.js';
 import { DECKS } from '../src/decks.js?v=chart-destination-20261108-r2';
 import { CHART } from '../src/chart.js?v=chart-destination-20261108-r2';
 import { SERVICE_NAMES, shadowedPrefixes } from '../src/conveyor/routes.js';
-import { canLabel, labelFor, labelMarkup } from '../src/label.js';
+import { canLabel, labelFor, labelMarkup, seededRand } from '../src/label.js';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const app = read('src/app.js');
@@ -219,4 +219,41 @@ test('the label is black on white in both themes, and its styles sit before the 
   assert.match(page, /\.sl \{[^}]*background: #fff; color: #000;/);
   assert.doesNotMatch(page, /data-theme="day"\] \.sl/);
   assert.ok(page.indexOf('.sl {') < page.indexOf('Handler, the conveyor mini-game'));
+});
+
+// Label everywhere (#533, slice 3): Practice and Ranked show every question
+// as a label, and Ranked cannot skip one, so no card may be left without.
+test('every card in every deck can be a label, whatever the draw', () => {
+  const cards = new Map();
+  for (const deck of DECKS) for (const c of deck.cards ?? []) cards.set(c.id, c);
+  assert.ok(cards.size >= 380, `only ${cards.size} cards`);
+  for (const c of cards.values()) {
+    assert.equal(canLabel(c), true, c.id);
+    for (let i = 0; i < 6; i += 1) assert.ok(labelFor(c, seededRand(`${c.id}:${i}`)), c.id);
+  }
+});
+
+test('a card for every service reads the exception rows of the service it prints', () => {
+  const cards = new Map();
+  for (const deck of DECKS) for (const c of deck.cards ?? []) cards.set(c.id, c);
+  const any = [...cards.values()].filter((c) => c.svc === 'ALL' && /^\d{3}/.test(c.code));
+  assert.ok(any.length >= 6);
+  for (const c of any) {
+    for (let i = 0; i < 12; i += 1) {
+      const label = labelFor(c, seededRand(`${c.id}:${i}`));
+      assert.ok(['GND', 'NDA', '2DA', '3DS'].includes(label.mark), c.id);
+      assert.match(label.routing, /\d{3} \d/, c.id);
+    }
+  }
+});
+
+test('a seeded draw repeats: the same seed gives the same label, another seed another', () => {
+  const c = DECKS.find((deck) => deck.id === 'level-hard').cards.find((one) => /^\d{3}-\d{3}$/.test(one.code.replace('\u2013', '-')));
+  assert.ok(c);
+  assert.deepEqual(labelFor(c, seededRand('attempt-41:7')), labelFor(c, seededRand('attempt-41:7')));
+  const seen = new Set();
+  for (let i = 0; i < 20; i += 1) seen.add(labelFor(c, seededRand(`attempt-${i}:7`)).tracking);
+  assert.ok(seen.size > 15);
+  const first = seededRand('x');
+  for (let i = 0; i < 1000; i += 1) { const n = first(); assert.ok(n >= 0 && n < 1); }
 });

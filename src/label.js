@@ -92,12 +92,14 @@ function freeDigit(service, prefix, rand) {
 // when the label shows one, and a suffix (1S, 2S) when the card has one; or
 // the chart's own words when the code is not about a ZIP. null when the
 // card cannot be a label: a range whose every prefix belongs to exceptions.
-function routingParts(card, rand) {
+function routingParts(card, rand, svc = labelSvc(card, rand)) {
   const code = chartCode(card);
   let match;
   if ((match = SUFFIXED.exec(code))) return { prefix: match[1], digit: null, suffix: match[2] };
   if (!/^\d{3}/.test(code)) return { verbatim: code.toUpperCase() };
-  const service = SERVICE_NAMES[card.svc];
+  // The service printed on the label, so a card for every service reads the
+  // exception rows of the one it shows.
+  const service = SERVICE_NAMES[svc];
   if (!service) return null;
   if ((match = QUALIFIED.exec(code))) return { prefix: match[1], digit: Number(match[2]), suffix: null };
   if ((match = QUALIFIED_RANGE.exec(code))) {
@@ -137,10 +139,10 @@ function labelState(card, rand) {
 // the +1 marking, the prefix, the fourth digit, the suffix -- comes from the
 // card; the rest is decoration drawn with `rand`.
 export function labelFor(card, rand = Math.random) {
-  const parts = routingParts(card, rand);
+  const svc = labelSvc(card, rand);
+  const parts = routingParts(card, rand, svc);
   if (!parts) return null;
   const state = labelState(card, rand);
-  const svc = labelSvc(card, rand);
   const service = SERVICE_NAMES[svc].toUpperCase();
   const worded = parts.verbatim !== undefined;
   const extension = worded || parts.suffix ? null : digits(2, rand);
@@ -163,6 +165,24 @@ export function labelFor(card, rand = Math.random) {
     city: ['ANYTOWN', state, zip].filter(Boolean).join(' '),
     weight: `${1 + Math.floor(rand() * 40)} LBS`,
     tracking: `PRACTICE ${digits(4, rand)} ${digits(4, rand)}`,
+  };
+}
+
+// A repeatable draw for one question. Ranked and Versus build the label on
+// the phone from what the server sends; seeding it with the attempt (or the
+// match) and the question number gives the same label again after a
+// reconnect, and the same label to both players of a duel.
+export function seededRand(seed) {
+  let state = 2166136261;
+  for (const char of String(seed)) {
+    state ^= char.codePointAt(0);
+    state = Math.imul(state, 16777619);
+  }
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
 }
 
