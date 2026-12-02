@@ -2312,6 +2312,27 @@
   .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .cp-chip { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
   .cp-round .home-climb-note { margin: 0; }
+  /* Practice, friendlier (owner pick, 2026-12-02).
+     The weak-spots round on the Practice tab: it names the rows, so the card
+     is a short list over one button. The kicker is gold at night only; day
+     gold is 2.7:1 on cream, so it takes the ring colour there. */
+  #practice-weak { margin: 0 0 4px; }
+  .pw-card { display: flex; flex-direction: column; gap: 10px; }
+  .pw-kicker { margin: 0; color: var(--gold); font-size: 13px; font-weight: 900; }
+  html[data-theme="day"] .pw-kicker { color: var(--gold-ring); }
+  .pw-title { margin: -6px 0 0; font-size: 20px; font-weight: 900; letter-spacing: -.02em; text-transform: none; color: var(--ink); text-wrap: balance; }
+  .pw-rows { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .pw-rows li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .pw-rows b { font-weight: 900; min-width: 0; overflow-wrap: anywhere; }
+  .pw-rows small { flex: none; color: var(--muted); font-size: 13px; font-weight: 800; }
+  .pw-card .primary { width: 100%; }
+  .pw-card .home-climb-note { margin: 0; }
+  /* How long a deck can take, under its blurb. */
+  .deck-time { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  /* Results: the missed cards again, straight under the score. */
+  .retry-missed { display: flex; flex-direction: column; gap: 8px; }
+  .retry-missed .primary { width: 100%; }
+  .retry-missed .home-climb-note { margin: 0; text-align: center; }
   #cp-panel > .tab-intro { margin: 0; }
   .cp-chart { padding: 14px; border-radius: var(--r-md); background: var(--glass-surface-sub); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
   /* One bar, cut where the groups meet. Each part's width is its share of

@@ -2575,6 +2575,13 @@ function showStudy() {
 // quiz mark for a service deck), and the arrow is the one every other
 // tappable row in the app has. The "TWILIGHT" chip that repeated on all ten
 // cards is gone -- the section eyebrow above the list already says it once.
+// How long a deck can take: every card at its full clock, rounded up to a
+// whole minute. It is a ceiling, said as one ("up to"), because the real
+// time depends on the player and a promise of "about 3" would be a guess.
+function deckMinutes(count) {
+  return Math.ceil((count * CARD_SECONDS) / 60);
+}
+
 function deckRow(deck, { index = null, meta, count = null, locked = false }) {
   const icon = index === null ? ICONS.quiz : `0${index + 1}`;
   // The row shows how many questions as a figure at its end. The full
@@ -2582,7 +2589,8 @@ function deckRow(deck, { index = null, meta, count = null, locked = false }) {
   // the seconds are said once above the lists instead of on all ten rows.
   // A deck that cannot be played has no figure, so its reason is shown.
   const body = `<span class="lab-choice-icon" aria-hidden="true">${icon}</span>
-      <span><strong>${esc(language.deckName(deck))}</strong><small>${esc(language.deckBlurb(deck))}</small><small class="lab-choice-meta${count === null ? '' : ' sr-only'}">${esc(meta)}</small></span>${
+      <span><strong>${esc(language.deckName(deck))}</strong><small>${esc(language.deckBlurb(deck))}</small><small class="lab-choice-meta${count === null ? '' : ' sr-only'}">${esc(meta)}</small>${
+        count === null ? '' : `<small class="deck-time" aria-hidden="true">${esc(t('up to {n} min', { n: deckMinutes(count) }))}</small>`}</span>${
         count === null ? '' : `<span class="deck-count" aria-hidden="true">${esc(count)}</span>`}`;
   // A deck not yet checked against the chart is not playable, so it must not
   // be a button and must not show the arrow that promises it opens.
@@ -2614,6 +2622,10 @@ function showDeckPicker(name) {
       <p class="lab-eyebrow">${esc(t('Practice'))}</p>
       <h1 class="lab-title tab-title">${esc(t('Pick a test'))}</h1>
       <p class="lab-intro tab-intro">${esc(t('{seconds} seconds for each card.', { seconds: CARD_SECONDS }))}</p>
+      ${/* The round built from this player's own Ranked misses. Filled
+            after the read comes back, and only for a signed-in player with
+            rows that need work; otherwise it stays hidden and takes no room. */ ''}
+      <div id="practice-weak" hidden></div>
       <section class="home-stripe practice-learn">
         <p class="lab-eyebrow">${esc(t('Learn'))}</p>
         <button id="study" class="lab-choice" type="button">
@@ -2665,6 +2677,7 @@ function showDeckPicker(name) {
     });
   });
   view.querySelector('#study').addEventListener('click', showStudy);
+  if (signedIn()) chartProgress().fillPracticeCard(view.querySelector('#practice-weak'));
   view.querySelector('#practice-name').addEventListener('click', () => showNameEntry(practiceName));
   view.querySelector('#viewlog')?.addEventListener('click', showLog);
 }
@@ -2936,10 +2949,16 @@ function showResults() {
 
   const summary = { ...summarize(run, Date.now()), deck: activeDeck ? deckLabel(activeDeck) : null };
   const saved = log.append(summary);
-  renderResults(summary, saved);
+  // The cards behind the missed answers, kept so the results screen can
+  // offer them again. Taken from the run itself: the log keeps what was
+  // answered, not the card (its decoys, its label), and a second round
+  // needs the card.
+  const missedIds = new Set(summary.missed.map((response) => response.id));
+  const missedCards = run.cards.map((entry) => entry.card).filter((card) => missedIds.has(card.id));
+  renderResults(summary, saved, missedCards);
 }
 
-function renderResults(summary, saved) {
+function renderResults(summary, saved, missedCards = []) {
   const elapsed = clockText(summary.totalMs);
 
   // #382: the practice results carry the app frame -- header and dock -- like
@@ -2955,6 +2974,17 @@ function renderResults(summary, saved) {
       </div>
       ${summary.deck ? `<div class="deckname">${esc(language.deckLabel(summary.deck))}</div>` : ''}
       ${saved ? '' : `<p class="warn">${esc(t('This result was not saved. This phone is not saving results.'))}</p>`}
+      ${/* The next step, straight under the score: the same cards again,
+            and only those. The screen used to end in "Back to main page",
+            so a player who missed twelve had to find them again by luck in
+            a full deck. */ ''}
+      ${missedCards.length ? `
+        <div class="retry-missed">
+          <button id="retry-missed" class="primary" type="button">${esc(missedCards.length === 1
+            ? t('Practice the one you missed')
+            : t('Practice the {n} you missed', { n: missedCards.length }))} <span aria-hidden="true">→</span></button>
+          <p class="home-climb-note">${esc(t('Only those. Practice never costs points.'))}</p>
+        </div>` : ''}
       ${summary.missed.length === 0 ? `<p class="clean">${esc(t('No missorts.'))}</p>` : `
         <h2>${esc(t('Missed'))}</h2>
         <p class="lab-intro">${esc(t('Check the service and the range before choosing a belt.'))}</p>
@@ -2968,11 +2998,17 @@ function renderResults(summary, saved) {
           `).join('')}
         </ul>
       `}
-      <button id="again" class="primary">${esc(t('Back to main page'))}</button>
+      <button id="again" class="${missedCards.length ? 'ghost' : 'primary'}">${esc(t('Back to main page'))}</button>
       <button id="viewlog" class="ghost">${esc(t('Shift log'))}</button>
     </section>
-  `, 'practice', () => renderResults(summary, saved));
+  `, 'practice', () => renderResults(summary, saved, missedCards));
 
+  view.querySelector('#retry-missed')?.addEventListener('click', () => {
+    // An ordinary Practice run on those cards, under the deck they came
+    // from, so the Shift log files it with the first attempt.
+    run = createRun({ name: practiceName, cards: missedCards });
+    showCard();
+  });
   view.querySelector('#again').addEventListener('click', () => showStart());
   view.querySelector('#viewlog')?.addEventListener('click', showLog);
 }
