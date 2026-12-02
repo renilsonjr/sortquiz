@@ -95,7 +95,9 @@ test('Home offers the three ways to practise in one row, in both languages', () 
 
 test('Home shows the leaderboard: the prize, the podium and the way to the full board', () => {
   const stripe = home.slice(home.indexOf('home-stripe home-board'), home.indexOf('home-split-actions'));
-  assert.ok(stripe.includes("t('Leaderboard')"));
+  // The stripe holds the prize first and the board under it, so its
+  // heading names both (it read "Leaderboard" over a hat).
+  assert.ok(stripe.includes("t('Prize and standings')"));
   const order = ['${prizeLine({ howTo: true })}', 'id="home-podium"', 'id="home-board-open"'].map((hook) => stripe.indexOf(hook));
   assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2], 'prize, then podium, then the button');
   assert.match(home, /#home-board-open'\)\.addEventListener\('click', showLeaderboard\)/);

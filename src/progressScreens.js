@@ -41,6 +41,19 @@ export function createProgressScreens(deps) {
     if (!box) return;
     const progress = await api('/ranked/progress');
     if (!progress || !box.isConnected) return;
+    // No Ranked answer yet: "0%" over an empty bar and "0 of 132" say
+    // nothing a new player can act on. The card invites instead, and still
+    // opens the same screen.
+    if (progress.answers === 0) {
+      box.innerHTML = `
+      <button id="home-chart-open" class="cp-card" type="button">
+        <span class="cp-head"><strong>${esc(t('Learn the chart'))}</strong></span>
+        <span class="cp-line">${esc(t('{total} routes. We keep track of the ones you know.', { total: progress.total }))}<span class="lab-arrow" aria-hidden="true">→</span></span>
+      </button>`;
+      box.hidden = false;
+      box.querySelector('#home-chart-open').addEventListener('click', onOpen);
+      return;
+    }
     const worst = needsWork(progress.rows, 1)[0];
     const line = worst
       ? `<span class="cp-dot is-${esc(worst.status)}" aria-hidden="true"></span>${esc(t('Needs work: {row}', { row: rowName(worst) }))}`
