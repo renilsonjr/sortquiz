@@ -41,7 +41,8 @@ test('the round gives back the room the dock left', () => {
 });
 
 test('a mode is one row: the name, and the best score at its end', () => {
-  assert.match(view, /<span class="hd-mode-best">\$\{esc\(t\('Your best'\)\)\} <strong>/);
+  // A mode never played says so in words; a zero read as a bad score.
+  assert.match(view, /<span class="hd-mode-best">\$\{bestScores\.get\(key\) > 0\s*\? `\$\{esc\(t\('Your best'\)\)\} <strong>\$\{bestScores\.get\(key\)\}<\/strong>`\s*: esc\(t\('Not played yet'\)\)\}<\/span>/);
   assert.match(html, /\n  \.hd-mode \{\n    width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: space-between;/);
   assert.match(html, /\n  \.hd-mode-best \{ flex: none;[^}]*white-space: nowrap; \}/);
 });

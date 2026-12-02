@@ -29,6 +29,10 @@ export const VERDICT = {
 };
 // A dropped package takes this long to fall past the end of the belt.
 export const DEPART_S = 0.55;
+// How long the line under the controls says where a missed package belonged
+// before it goes back to the hint. Long enough to read five words; an
+// assistant proposal like the other tuning numbers here, not measured.
+export const TEACH_MS = 2600;
 // A sorted or missorted package does NOT hold: it leaves in one motion, at
 // the speed the finger was already moving, wearing its verdict as it goes
 // (owner correction after playing on an iPhone, 2026-11-26: the old hold read
@@ -231,11 +235,23 @@ export function createHandlerScreen({
       <section class="hd hd-modes" aria-labelledby="hd-modes-title">
         <p class="hd-eyebrow">${esc(t('One minute on the belt'))}</p>
         <h2 id="hd-modes-title" class="hd-title">${esc(t('Handler'))}</h2>
+        ${/* How to play, in three steps, before the choice. A first-time
+              player met four mode names and a closed "How it scores", and
+              learned the gesture by losing a round. These say what to do;
+              the scoring stays behind its heading below. */ ''}
+        <ol class="hd-how" aria-label="${esc(t('How to play'))}">
+          <li><b aria-hidden="true">1</b><span>${esc(t('Read the code on the box'))}</span></li>
+          <li><b aria-hidden="true">2</b><span>${esc(t('Swipe it to its belt'))}</span></li>
+          <li><b aria-hidden="true">3</b><span>${esc(t('Do not let it reach the end'))}</span></li>
+        </ol>
         <ul class="hd-mode-list">
           ${MODE_ORDER.map(key => `
             <li><button type="button" class="hd-mode" data-hd-mode="${esc(key)}">
               <span class="hd-mode-name">${esc(t(MODE_COPY[key][0]))}</span>
-              <span class="hd-mode-best">${esc(t('Your best'))} <strong>${bestScores.get(key)}</strong></span>
+              ${/* A zero here read as a bad score on a mode never tried. */ ''}
+              <span class="hd-mode-best">${bestScores.get(key) > 0
+                ? `${esc(t('Your best'))} <strong>${bestScores.get(key)}</strong>`
+                : esc(t('Not played yet'))}</span>
             </button></li>`).join('')}
         </ul>
         ${board ? `<button type="button" class="hd-board-open" data-hd-board-open>${esc(t('Handler leaderboard'))}</button>` : ''}
@@ -353,6 +369,10 @@ export function createHandlerScreen({
       <section class="hd hd-count" aria-labelledby="hd-count-title">
         <h2 id="hd-count-title" class="hd-title">${esc(t(MODE_COPY[mode][0]))}</h2>
         <p class="hd-count-number pop" data-hd-count aria-hidden="true">3</p>
+        ${/* The three seconds used to show a number and nothing else. The
+              two belts cannot be named here: they change with every package
+              (rules 4 and 5). */ ''}
+        <p class="hd-count-tip">${esc(t('Read the code, then swipe the box to its belt.'))}</p>
         <p class="sr-only" data-hd-live role="status" aria-live="polite">${esc(t('Starting in 3'))}</p>
       </section>`;
     const node = root.querySelector('[data-hd-count]');
@@ -431,6 +451,15 @@ export function createHandlerScreen({
     startLoop();
   }
 
+  // One thing to try next time, chosen from how the round went, or nothing
+  // when the round went well. Most boxes running off the end is a player
+  // waiting; more wrong belts than right ones is a player not reading.
+  function roundTip(summary) {
+    if (summary.drops > summary.sorts + summary.missorts) return 'You do not have to wait. Swipe the front box as soon as you read its code.';
+    if (summary.missorts > summary.sorts) return 'Read the whole code before you swipe. A wrong belt costs a point and your streak.';
+    return '';
+  }
+
   function showSummary() {
     stopLoop();
     audio?.stop();
@@ -445,7 +474,7 @@ export function createHandlerScreen({
     root.innerHTML = `
       <section class="hd hd-summary" aria-labelledby="hd-summary-title">
         <p class="hd-eyebrow">${esc(t(MODE_COPY[mode][0]))} · ${esc(t('One minute on the belt'))}</p>
-        <h2 id="hd-summary-title" class="hd-title">${esc(t('Round over'))}</h2>
+        <h2 id="hd-summary-title" class="hd-title">${esc(t(beaten && bestScores.saved !== false ? 'New best!' : 'Round over'))}</h2>
         <p class="hd-final"><span>${esc(t('Score'))}</span><strong>${summary.score}</strong></p>
         ${bestScores.saved === false
           // A guest, or a round played between seasons, is told plainly
@@ -454,8 +483,11 @@ export function createHandlerScreen({
             ? t('The season is over, so this score is not saved. Scores count again when the next season starts.')
             : t('Scores are kept only while you are signed in. This one is not saved.'))}</p>`
           : beaten
-            ? `<p class="hd-best-new">${esc(t('A new best for {mode}.', { mode: t(MODE_COPY[mode][0]) }))}</p>`
+            ? `<p class="hd-best-new">${esc(previous > 0
+              ? t('{n} more than your last best in {mode} ({previous}).', { n: summary.score - previous, mode: t(MODE_COPY[mode][0]), previous })
+              : t('A new best for {mode}.', { mode: t(MODE_COPY[mode][0]) }))}</p>`
             : `<p class="hd-best-old">${esc(t('Your best for {mode} is {score}.', { mode: t(MODE_COPY[mode][0]), score: previous }))}</p>`}
+        ${roundTip(summary) ? `<p class="hd-tip"><b>${esc(t('For next round:'))}</b> ${esc(t(roundTip(summary)))}</p>` : ''}
         <dl class="hd-stats">
           <div><dt>${esc(t('Right belt'))}</dt><dd>${summary.sorts}</dd></div>
           <div><dt>${esc(t('Wrong belt'))}</dt><dd>${summary.missorts}</dd></div>
@@ -573,8 +605,27 @@ export function createHandlerScreen({
     } else {
       audio?.missort();
       say(t('Wrong belt. {belt} was not it.', { belt: result.belt }));
+      teach(front?.route);
     }
     paintHud();
+  }
+
+  // After a wrong belt or a drop, the line under the controls says where
+  // that package belonged, for a moment, then goes back to the hint. The
+  // verdict itself stays on the package (rule 20); this is the lesson, and
+  // it sits off the stage so it never covers a code (rule 19).
+  let teachTimer = null;
+  function teach(route) {
+    const line = root.querySelector('.hd-hint');
+    if (!line || !route) return;
+    line.textContent = t('{code} goes to {belt}', { code: route.code, belt: route.belt });
+    line.classList.add('is-teach');
+    clearTimeout(teachTimer);
+    teachTimer = setTimeout(() => {
+      if (!line.isConnected) return;
+      line.textContent = t('Swipe the front box, tap a side belt, or use the arrow keys.');
+      line.classList.remove('is-teach');
+    }, TEACH_MS);
   }
 
   // A streak worth seeing is a streak worth seeing lost: the ring scatters
@@ -1015,6 +1066,7 @@ export function createHandlerScreen({
         if (drag && lost && drag.id === lost.id) drag = null;
         audio?.dropped();
         say(t('A package ran off the end.'));
+        teach(lost?.route);
       }
       audio?.belt(after.speed);
       paintHud();
@@ -1034,6 +1086,7 @@ export function createHandlerScreen({
   function stopLoop() {
     if (frame !== null) { cancelAnimationFrame(frame); frame = null; }
     if (countdownTimer) { clearTimeout(countdownTimer); countdownTimer = null; }
+    if (teachTimer) { clearTimeout(teachTimer); teachTimer = null; }
     observer?.disconnect?.();
     observer = null;
   }
