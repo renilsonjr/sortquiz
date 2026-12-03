@@ -46,3 +46,11 @@ test('the pages tell the truth about the export download and the Shift log', () 
   assert.doesNotMatch(pages.en, /No other company’s code runs in the app\.</);
   assert.doesNotMatch(pages.es, /no se ejecuta código de ninguna otra empresa\.</);
 });
+
+test('the backup period counts the provider\'s margin, in both languages', () => {
+  // 7 days is what we configure; the hosting provider may hold backup data
+  // up to 3 days more before removing it. Saying "7 days" alone understated
+  // how long a deleted account can still exist in a backup.
+  assert.match(pages.en, /Backups: kept 7 days\. [^<]*3 more days[^<]*10 days at most\./);
+  assert.match(pages.es, /Copias de seguridad: se guardan 7 días\. [^<]*3 días más[^<]*10 días como máximo\./);
+});

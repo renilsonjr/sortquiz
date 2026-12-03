@@ -281,6 +281,13 @@ restore rewinds everything inside it. Owner decision on #13:
 
 - Contents: account id and deletion time, nothing else.
 - Kept for 7 days (the backup retention), then removed.
+- The provider may hold backup data up to 3 days past the retention, as a
+  margin for a late or failed daily backup. Those extra days do not widen
+  the restore window, which stays 7 days, so the list still covers every
+  point a restore can reach. They do mean a deleted account can exist in
+  backup storage for up to 10 days, which is what the privacy page says
+  (checked against the provider's documentation on 2026-12-03; the server
+  read back 7 days, geo-redundant backup disabled).
 - Backup retention stays at 7 days; raising it requires revisiting this.
 - A deletion is only "completed" for the player after those 7 days.
 - This is an approved, minimal exception to Decision 14.
