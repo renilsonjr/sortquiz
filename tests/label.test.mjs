@@ -349,3 +349,16 @@ test('the quiz duel draws the label, seeded by the match so both players see the
   assert.deepEqual(labelForQuestion(q, 'versus:m1:3'), labelForQuestion(q, 'versus:m1:3'));
   assert.match(page, /#vs-question \.rq-label ~ \.belts \.belt \{/);
 });
+
+test('a range question explains the range, not one example code', () => {
+  // The server draws any prefix of the range for the label, so an
+  // explanation that named one code ("routing code 220") contradicted a
+  // label showing another (314).
+  const bank = JSON.parse(readFileSync(new URL('../backend/data/ranked/routes-v1.json', import.meta.url), 'utf8'));
+  for (const q of bank.questions) {
+    if (q.rule.kind !== 'prefix_range') continue;
+    const [from, to] = q.rule.parts;
+    const range = from === to ? from : `${from}–${to}`;
+    for (const lang of ['en', 'es']) assert.ok(q.copy[lang].explanation.includes(range), `${q.source.review_ref} ${lang}`);
+  }
+});
