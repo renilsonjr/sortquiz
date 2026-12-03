@@ -1088,7 +1088,8 @@ function modeWord(mode) {
 }
 
 function destinationLine(q, tag) {
-  const service = [SERVICE_LABEL[q.service] || q.service, modeWord(q.mode), q.region_label]
+  // '*' is the bank's mark for a code with no state of its own.
+  const service = [SERVICE_LABEL[q.service] || q.service, modeWord(q.mode), q.region_label === '*' ? '' : q.region_label]
     .filter(Boolean).join(' · ');
   const code = q.named_destination || q.routing_code || '';
   return { service: tag ? `${service} · ${tag}` : service, code };

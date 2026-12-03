@@ -6,7 +6,7 @@ Open **sortquiz.app** on your phone. That's the whole app; nothing to install.
 
 ## 1. Create your account
 
-**Step 1.** On the login screen, tap **Need a Quiz Code? Create an account**.
+**Step 1.** On the login screen, tap **Create account**.
 ![](screens/en/01-login-create.jpg)
 
 **Step 2.** Pick a **username**: 3 to 24 letters, numbers or `_`. Other players see it on the leaderboard. You can't change it later, so choose well. **You need it every time you log in.**
@@ -32,17 +32,17 @@ Your profile shows your **tag**, six letters and numbers like `#AB12CD`. It neve
 
 ### Every question is a shipping label
 Each question shows a package label, like the ones at work. Find two things on it:
-- **The routing code**, the big line in the middle: the state and the code, like `TX 781 6-62`. Read the first three digits and the next one (`781 6`), then find them on the chart (part 5).
+- **The routing code**, the big line in the middle: the state and the code, like `NH 031 1-66`. Read the first three digits and the next one (`031 1`), then find them on the chart (part 5).
 - **The service**, right under it: Ground, Next Day Air, 2 Day Air or 3 Day Select. The same code can go to a different belt on another service.
 
 Then tap the belt color where the package goes. The name, street and tracking number on the label are invented, and the label says **NOT A REAL LABEL**.
 
 ### Practice (no account needed)
-Tap **Practice**, then **Take a quiz**, and pick a test. Each question gives you **15 seconds** to read the label and tap the belt. Practice **never** changes your points, so use it to learn the chart.
+Tap **Practice** and pick a test. Each question gives you **15 seconds** to read the label and tap the belt. Practice **never** changes your points, so use it to learn the chart.
 ![](screens/en/07-practice-pick.jpg) ![](screens/en/08-practice-question.jpg)
 
 ### Ranked (counts for points)
-On Home tap **Play Ranked**, then **Start Ranked quiz**. You need to be logged in.
+On Home tap **Play Ranked**, then **Start quiz**. You need to be logged in.
 ![](screens/en/05-home-play-ranked.jpg) ![](screens/en/09-ranked-start.jpg)
 - **15 questions**: 5 Easy, 5 Medium, 5 Hard.
 - **10 seconds** per question.
@@ -153,7 +153,7 @@ The competition leaderboard shows only qualified players. Everyone else can stil
 There's no reset button. Tap **Forgot my Quiz Code?** to leave a message, then find the owner **in person at work**. They can give you a new code for the **same** account. Your points stay.
 
 **Can I change my Quiz Code?**
-Yes, while you are logged in: **Profile → Settings → Change my Quiz Code**. Type your current code, and you get a new one. The old one stops working at once. Codes from before still work too.
+Yes, while you are logged in: **Profile → Settings → Change Quiz Code**. Tap **Change Quiz Code** and you get a new one. The app may ask for your current code first. The old one stops working at once, and your other phones or computers are signed out. Save the new code right away.
 ![](screens/en/17-change-code.jpg)
 
 **I forgot my username.**
