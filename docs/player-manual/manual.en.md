@@ -80,6 +80,34 @@ When you reach the top of your badge (1,000 / 2,000 / 3,000 / 4,000), normal Ran
 
 Losing points can drop you a badge.
 
+### Versus (1 vs 1)
+Play a duel against one other player. You both need to be logged in. A duel never changes your Ranked points, your badge or the hat race.
+
+**Start a duel**
+1. Tap **Versus**, then pick **Quiz duel** or **Handler duel**. This opens a room with a code, like **HAT-42**.
+2. Send the code to your opponent, or just say it out loud.
+3. They tap **Versus** and type the code under **Join a room**.
+4. When you are both in, the player who opened the room taps **Start the duel**.
+- A room waits **5 minutes**, then closes.
+- You can have only one room open at a time.
+
+**Quiz duel**
+- **10 questions** (Medium and Hard), the same ones for both of you, in the same order.
+- **5 seconds** per question. Each of you answers at your own pace.
+- Right answer: **100 points**, plus up to **100 more** the faster you answer.
+- Wrong answer or time out: **0 points**, and you go to the next question.
+
+**Handler duel**
+- One **1-minute** round of the Handler in **Expert** mode. You both get the same packages in the same order.
+- The usual Handler scoring: right belt is 1 point times your streak, wrong belt or a lost package is 1 point off.
+- The score you **end** with is the one that counts.
+
+**Who wins**
+- The higher score wins. The same score is a tie.
+- **Leaving** (tap **Leave** twice) ends your duel with the points you have so far.
+
+**Versus leaderboard:** duels won this season. Players with the same number of wins are ranked by their total duel points. Quiz and Handler duels count together.
+
 ### If something goes wrong
 - **Quitting** a Ranked quiz (**Quit**, beside the clock) costs an extra **−10**.
 - **Your internet drops:** you have **15 seconds** to come back. The question clock keeps running. Reloading the page does **not** bring the quiz back.

@@ -51,6 +51,8 @@ function renderSavedLog(overrides = {}) {
     setMusicWanted() {}, isSoundEnabled: () => false, toggleSound: () => false,
     // #532: the color vision setting is marked on the page at start.
     currentColorVision: () => 'standard', setColorVision: () => 'standard',
+    // The rules sheet is its own module (src/rules.js).
+    installRulesButtons() {}, rulesButtonMarkup: () => '',
   });
   return markup;
 }

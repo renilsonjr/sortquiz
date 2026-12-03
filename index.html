@@ -37,6 +37,7 @@
 <link rel="modulepreload" href="src/profileWeek.js">
 <link rel="modulepreload" href="src/questions.js?v=chart-destination-20261108-r2">
 <link rel="modulepreload" href="src/quiz.js?v=chart-destination-20261108-r2">
+<link rel="modulepreload" href="src/rules.js">
 <link rel="modulepreload" href="src/seasonNotice.js">
 <link rel="modulepreload" href="src/shiftLog.js">
 <link rel="modulepreload" href="src/sound.js">
@@ -649,6 +650,22 @@
   .case-actions .ghost { flex: 1 1 150px; width: auto; min-height: 44px; font-size: 13px; padding: 10px; }
   .lab-fold { border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px; }
   .lab-fold summary { font-size: 13px; font-weight: 800; cursor: pointer; }
+  /* "Understand the rules": a pill under each mode's main card (Ranked,
+     Handler, Versus) and the sheet it opens. Gold words take --gold-ring:
+     the bright gold is 2.7:1 on cream. */
+  .rules-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 12px 0 4px; padding: 8px 16px 8px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--gold-ring); font: inherit; font-weight: 800; cursor: pointer; }
+  .rules-open span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #2a1d14; font-weight: 900; }
+  .rules-open:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  .rules-sheet { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; padding: 22px 20px 20px; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); color: var(--ink); }
+  .rules-sheet::backdrop { background: #1a120c99; }
+  .rules-sheet h2 { margin: 2px 0 6px; font-size: 26px; }
+  .rules-part h3 { margin: 16px 0 6px; font-size: 16px; color: var(--gold-ring); }
+  .rules-part ul { margin: 0; padding-left: 20px; list-style: disc; }
+  .rules-part li { display: list-item; margin: 6px 0; padding: 0; line-height: 1.45; }
+  .rules-part li::marker { color: var(--gold-ring); }
+  .rules-sheet h2:focus { outline: none; }
+  .rules-close { width: 100%; margin-top: 20px; }
+
   /* Reauthentication (#11 box 5): a small dialog over the screen, so the
      action it guards is still visible behind it. */
   .reauth-dialog { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: #35271e66; }
@@ -2617,14 +2634,11 @@
   .hd-mode-name { font-weight: 800; letter-spacing: -.01em; }
   .hd-mode-best { flex: none; color: var(--hd-ink-soft); font-size: 0.84rem; white-space: nowrap; }
   .hd-mode-best strong { margin-left: 4px; font-size: 1.05rem; color: var(--hd-gold); }
-  .hd-rules { background: var(--hd-800); border: 1px solid var(--hd-700); border-radius: 14px; }
-  .hd-rules summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 14px; cursor: pointer; font-size: 1rem; font-weight: 800; list-style: none; }
-  .hd-rules summary::-webkit-details-marker { display: none; }
-  .hd-rules summary::after { content: "+"; color: var(--hd-gold); font-size: 20px; font-weight: 900; line-height: 1; }
-  .hd-rules[open] summary::after { content: "\2212"; }
-  .hd-rules summary:focus-visible { outline: 3px solid var(--hd-gold); outline-offset: 3px; border-radius: 14px; }
-  .hd-rules li { text-wrap: pretty; }
-  .hd-rules ul { margin: 0; padding: 0 14px 14px 32px; color: var(--hd-ink-soft); font-size: 0.84rem; display: grid; gap: 4px; }
+  /* The Handler's "Understand the rules" pill, in the Handler's own dark
+     colours: the Handler stays dark in day too. */
+  .hd .rules-open { width: 100%; justify-content: flex-start; min-height: 58px; margin: 0; border-radius: 14px; background: var(--hd-800); border-color: var(--hd-700); color: var(--hd-ink); }
+  .hd .rules-open span { background: var(--hd-gold); }
+  .hd .rules-open:focus-visible { outline: 3px solid var(--hd-gold); outline-offset: 3px; }
   /* The leaderboard is a row like the modes above it, not a wide gold button. */
   .hd-board-open { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 14px; text-align: left; }
   .hd-board-open::after { content: "\2192"; color: var(--hd-gold); font-size: 18px; }

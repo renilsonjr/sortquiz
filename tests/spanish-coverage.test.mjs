@@ -9,7 +9,7 @@ import { createLanguage } from '../src/i18n.js';
 // tools. This reads every literal key out of app.js, and out of the owner's
 // and the player's screens since they moved to files of their own, and asks
 // the real dictionary for it.
-const source = ['../src/app.js', '../src/ownerScreens.js', '../src/profileScreens.js']
+const source = ['../src/app.js', '../src/ownerScreens.js', '../src/profileScreens.js', '../src/rules.js']
   .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
   .join('\n');
 
