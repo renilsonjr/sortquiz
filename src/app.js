@@ -2501,7 +2501,10 @@ async function fillHomeIdentity(view) {
   // "0 points" over an empty bar and "0 / 1,000", three zeros that look like
   // a bad report card on a first visit. It says what to do instead. Only
   // when the stats read answered: a failed read is not "never played".
-  const firstTime = Boolean(stats) && !stats.best_ranked && entry.points === 0;
+  // ...and only while a quiz can be started: with Ranked closed, "Play your
+  // first quiz" sat right above "Ranked is closed".
+  const rankedOpen = !season || season.status === 'open';
+  const firstTime = Boolean(stats) && !stats.best_ranked && entry.points === 0 && rankedOpen;
   const hello = view.querySelector('#home-hello-line');
   if (hello && stats) {
     hello.textContent = t(firstTime ? 'New here? Start with one quick quiz.' : 'Ready for another round?');

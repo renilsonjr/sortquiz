@@ -316,6 +316,8 @@ class RolloverTests(unittest.TestCase):
                 self.conn, label="Season 1", clock=self.clock,
                 closes_at=self.clock.now() + timedelta(days=30),
             )
+        # and the refused launch stopped nothing: Ranked is still open
+        self.assertIsNotNone(seasons.admitting_season(self.conn, self.clock.now()))
 
     def test_no_launch_while_the_hats_are_being_settled(self):
         with self.assertRaises(launch.AlreadyLaunchedError):

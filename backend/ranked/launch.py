@@ -62,6 +62,12 @@ def launch_official_season(conn, *, label, clock, closes_at=DEFAULT_OFFICIAL_END
     # Locking the season rows serialises launches and waits for any attempt
     # start in progress, which holds a share lock on its season.
     pre_season_id = _lock_and_pick_pre_season(conn)
+    # A name already used is refused here, before the Pre-Season is closed
+    # and its attempts voided. Left to the INSERT at the end, a launch
+    # typed with the last season's name stopped Ranked and then failed.
+    if migrate.fetch_one(conn, "SELECT 1 AS used FROM seasons WHERE label = %s", (label,)):
+        conn.rollback()
+        raise InvalidLaunchError("that season name is already used")
     migrate.execute(
         conn,
         "UPDATE seasons SET closed_at = COALESCE(closed_at, %s) WHERE id = %s",
