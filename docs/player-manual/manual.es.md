@@ -145,7 +145,12 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 La clasificación de la competencia muestra solo a los jugadores que cumplen. Los demás pueden seguir jugando y ver sus propios puntos.
 ![](screens/es/14-leaderboard.jpg)
 
-**Empates por una gorra:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.**
+**Empates por una gorra:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.** El Clasificatorio sigue cerrado hasta que se decidan todos los desempates.
+
+**Después de la temporada:** cuando las tres gorras están decididas, la temporada queda como terminó. Sus tres ganadores aparecen en Inicio, y sus resultados finales están en la clasificación, en **Resultados finales**. Entonces se abre la **Pretemporada 2**:
+- **Todos vuelven a 0 puntos e Iron.** Tu historial se queda en tu perfil.
+- El Clasificatorio se abre otra vez, para todos, sin necesidad de aprobación.
+- **No da premio.** La próxima temporada oficial se anunciará en la app.
 
 ---
 
@@ -184,6 +189,9 @@ Vuelven a 0 el 1 de diciembre de 2026. Tu historial de la pretemporada se queda 
 
 **¿Cuándo termina la temporada? ¿Y si hay empate?**
 El 31 de diciembre de 2026 a las 11:59 p.m., hora del Este. Una prueba ya empezada tiene 5 minutos más para terminar. Los empates por una gorra van a desempate (parte 3).
+
+**¿Qué pasa cuando termina la temporada?**
+El Clasificatorio se cierra hasta que se decidan las tres gorras. Después se abre la Pretemporada 2: todos vuelven a 0 puntos e Iron, y el Clasificatorio se abre otra vez sin premio. Los ganadores siguen en Inicio y los resultados finales de la temporada siguen en la clasificación (parte 3).
 
 **¿Puedo cambiar mi nombre de usuario?**
 Hoy no, desde la app no.

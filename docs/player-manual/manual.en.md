@@ -143,7 +143,12 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 The competition leaderboard shows only qualified players. Everyone else can still play and see their own points.
 ![](screens/en/14-leaderboard.jpg)
 
-**Ties for a hat:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.**
+**Ties for a hat:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.** Ranked stays closed until every tie-break is decided.
+
+**After the season:** when the three hats are decided, the season stays as it ended. Its three winners are shown on Home, and its final results are on the leaderboard under **Final results**. Then **Pre-Season 2** opens:
+- **Everyone goes back to 0 points and Iron.** Your history stays in your profile.
+- Ranked is open again, for everyone, with no approval needed.
+- It **wins no prize**. The next official season will be announced in the app.
 
 ---
 
@@ -182,6 +187,9 @@ They go back to 0 on December 1, 2026. Your Pre-Season history stays in your pro
 
 **When does the season end? What if there's a tie?**
 December 31, 2026, 11:59 p.m. Eastern. A quiz already started gets 5 more minutes to finish. Ties for a hat go to a tie-break (part 3).
+
+**What happens after the season ends?**
+Ranked closes until the three hats are decided. Then Pre-Season 2 opens: everyone goes back to 0 points and Iron, and Ranked is open again without a prize. The winners stay on Home and the season's final results stay on the leaderboard (part 3).
 
 **Can I change my username?**
 Not in the app today.

@@ -35,7 +35,7 @@ test('the page keeps one h1, the hidden "Home"; the greeting is not a heading', 
 
 test('a first visit is invited to play instead of shown zeros', () => {
   // Never finished a Ranked quiz and nothing on the balance.
-  assert.match(fill, /const firstTime = Boolean\(stats\) && !stats\.best_ranked && entry\.points === 0;/);
+  assert.match(fill, /const firstTime = Boolean\(stats\) && !stats\.best_ranked && entry\.points === 0 && rankedOpen;/);
   assert.match(fill, /t\('Play your first quiz'\)/);
   assert.match(fill, /t\('Everyone starts in Iron\. 1,000 points takes you to Bronze\.'\)/);
   // The badge is still drawn, and the ordinary balance is not.
@@ -141,4 +141,10 @@ test('the after-season strings have their Spanish', () => {
     'Final results']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
+});
+
+test('a first visit is not invited to a quiz while Ranked is closed', () => {
+  // "Play your first quiz" used to sit right above "Ranked is closed".
+  const body = fnBody('async function fillHomeIdentity');
+  assert.match(body, /const rankedOpen = !season \|\| season\.status === 'open';/);
 });
