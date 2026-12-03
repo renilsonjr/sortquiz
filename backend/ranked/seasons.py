@@ -117,16 +117,19 @@ class LaunchFact:
 
 
 def official_launch(conn) -> LaunchFact | None:
-    """The durable, exactly-once fact that the official season was launched.
+    """The durable fact that an official season was launched: the newest one.
 
-    ``None`` before launch. The season start is announced inside the app, on
-    the home page: the owner withdrew email from the app on 2026-11-14, so
-    #27 is closed and there are no messages to send or queue.
+    ``None`` before the first launch. Each launch happens exactly once, and
+    a later season is launched from the Pre-Season that follows a finished
+    one (``rollover``), so "the newest official season" is the one whose
+    prizes and notices are still live. The season start is announced inside
+    the app, on the home page: the owner withdrew email from the app on
+    2026-11-14, so #27 is closed and there are no messages to send or queue.
     """
     row = migrate.fetch_one(
         conn,
         "SELECT id, label, opened_at FROM seasons WHERE phase = 'official'"
-        " ORDER BY opened_at LIMIT 1",
+        " ORDER BY opened_at DESC LIMIT 1",
     )
     if row is None:
         return None
@@ -134,17 +137,24 @@ def official_launch(conn) -> LaunchFact | None:
 
 
 def pre_season_id(conn):
-    """The Pre-Season's id, or ``None`` when there is none.
-
-    Used only for the Pre-Season leaderboard (#247), which exists while no
-    official season has been launched.
-    """
+    """The newest Pre-Season's id, or ``None`` when there is none."""
     row = migrate.fetch_one(
         conn,
         "SELECT id FROM seasons WHERE phase = 'pre_season'"
         " ORDER BY opened_at DESC LIMIT 1",
     )
     return None if row is None else row["id"]
+
+
+def newest_season(conn):
+    """The newest season's ``id``, ``phase`` and ``label``, or ``None``.
+
+    The newest season is the phase the app is in: a Pre-Season, or the
+    official season launched from it (running, finishing or finished).
+    """
+    return migrate.fetch_one(
+        conn, "SELECT id, phase, label FROM seasons ORDER BY opened_at DESC LIMIT 1"
+    )
 
 
 def _status(row, now) -> str:

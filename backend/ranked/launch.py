@@ -1,4 +1,4 @@
-"""Official season launch, exactly once (issue #23).
+"""Official season launch, exactly once per season (issue #23).
 
 The owner's manual launch (decision record, Decision 12): every unfinished
 Pre-Season attempt is voided without applying its result, Pre-Season records
@@ -8,6 +8,10 @@ The official season's existence is the launch marker. Everything before the
 final transaction is idempotent, and the reset happens only in the transaction
 that inserts the official season, so an interrupted launch is completed by
 running it again and there is never a reset without an official season.
+
+A later season is launched the same way, from the Pre-Season that opens by
+itself once the season before it is finished (``rollover``). It needs its
+own name and its own end date: the default end is the first season's.
 """
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -38,7 +42,8 @@ class InvalidLaunchError(LaunchError):
 
 
 class AlreadyLaunchedError(LaunchError):
-    """An official season already exists: launch happens once."""
+    """The current season is already an official one: each launch happens
+    once, and the next waits for the Pre-Season after it."""
 
 
 class NoPreSeasonError(LaunchError):
@@ -103,13 +108,15 @@ def _lock_and_pick_pre_season(conn):
         conn,
         "SELECT id, phase, frozen_at FROM seasons ORDER BY opened_at FOR UPDATE",
     )
-    if any(row["phase"] == "official" for row in rows):
+    # The newest season is the phase the app is in. An official season
+    # there means this launch already happened, or the season it would
+    # replace is not over yet (its hats are still being settled): the next
+    # launch waits for the Pre-Season that opens after it (``rollover``).
+    newest = rows[-1] if rows else None
+    if newest is not None and newest["phase"] == "official":
         conn.rollback()
         raise AlreadyLaunchedError("the official season has already been launched")
-    candidates = [
-        row for row in rows if row["phase"] == "pre_season" and row["frozen_at"] is None
-    ]
-    if not candidates:
+    if newest is None or newest["frozen_at"] is not None:
         conn.rollback()
         raise NoPreSeasonError("there is no Pre-Season to launch from")
-    return candidates[-1]["id"]
+    return newest["id"]

@@ -137,6 +137,7 @@ def pre_season_standings(conn, season_id) -> list[Standing]:
     eligibility is ever worked out from it, and the prize logic must keep
     calling :func:`standings`. Points are the current balance, which the
     launch resets to 0, so this board ends when the official season starts.
+    The same board serves every later Pre-Season (``rollover``).
     """
     rows = migrate.fetch_all(
         conn, _PRE_SEASON_SQL, (season_id, QUALIFYING_OUTCOME, list(QUALIFYING_MODES))
@@ -157,19 +158,58 @@ class Board:
 def current_board(conn) -> Board | None:
     """The board for the phase the app is in, or ``None`` with no season.
 
-    Once an official season exists it is the only board, whatever state it
-    is in; before that it is the Pre-Season board. The leaderboard endpoint
-    and the profile's "place" both read this, so they cannot disagree.
+    The newest season decides. While it is an official season that is the
+    only board, whatever state it is in (running, finishing, frozen, hats
+    being settled). While it is a Pre-Season -- the first one, or the one
+    that opens after a finished official season -- it is that Pre-Season's
+    board. The leaderboard endpoint and the profile's "place" both read
+    this, so they cannot disagree.
     """
-    launch = seasons.official_launch(conn)
-    if launch is not None:
-        return Board("official", launch.season_id, launch.label,
-                     standings(conn, launch.season_id))
-    pre_season = seasons.pre_season_id(conn)
-    if pre_season is None:
+    newest = seasons.newest_season(conn)
+    if newest is None:
         return None
-    return Board("pre_season", pre_season, None,
-                 pre_season_standings(conn, pre_season))
+    if newest["phase"] == "official":
+        return Board("official", newest["id"], newest["label"],
+                     standings(conn, newest["id"]))
+    return Board("pre_season", newest["id"], None,
+                 pre_season_standings(conn, newest["id"]))
+
+
+def final_standings(conn, season_id) -> list[Standing]:
+    """A finished official season's board, as it stood when it ended.
+
+    Read from the copy ``rollover`` makes just before it resets every
+    balance; empty until then. Places and points are the stored ones, never
+    recomputed from today's balances. Names, tags and icons are current,
+    and a deleted account is not listed.
+    """
+    rows = migrate.fetch_all(
+        conn,
+        """
+        SELECT f.place, f.points, a.id, a.username, a.tag, a.avatar
+        FROM season_final_standings f
+        JOIN accounts a ON a.id = f.account_id
+        WHERE f.season_id = %s AND a.deleted_at IS NULL
+        ORDER BY f.place ASC, a.username ASC
+        """,
+        (season_id,),
+    )
+    at_place: dict[int, int] = {}
+    for row in rows:
+        at_place[row["place"]] = at_place.get(row["place"], 0) + 1
+    return [
+        Standing(
+            place=row["place"],
+            account_id=row["id"],
+            username=row["username"],
+            tag=row["tag"],
+            points=row["points"],
+            badge=ranks.badge_for(row["points"]),
+            tied=at_place[row["place"]] > 1,
+            avatar=row["avatar"],
+        )
+        for row in rows
+    ]
 
 
 def place_rows(rows) -> list[Standing]:

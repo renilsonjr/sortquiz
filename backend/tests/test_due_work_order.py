@@ -22,16 +22,19 @@ class DueWorkOrderTests(unittest.TestCase):
         ), mock.patch.object(
             due_work.tiebreaks, "finalize_prizes",
             side_effect=lambda *a, **k: calls.append("prizes"),
+        ), mock.patch.object(
+            due_work.rollover, "open_next_pre_season",
+            side_effect=lambda *a, **k: calls.append("next"),
         ), mock.patch.object(due_work.seasons, "official_launch", return_value=launch):
             due_work.run(object(), clock=object(), bank=object())
         return calls
 
-    def test_season_then_rounds_then_prizes(self):
+    def test_season_then_rounds_then_prizes_then_the_next_pre_season(self):
         launch = SimpleNamespace(season_id=7)
-        self.assertEqual(self._run(launch), ["season", "rounds", "prizes"])
+        self.assertEqual(self._run(launch), ["season", "rounds", "prizes", "next"])
 
     def test_no_prizes_are_settled_before_there_is_an_official_season(self):
-        self.assertEqual(self._run(None), ["season", "rounds"])
+        self.assertEqual(self._run(None), ["season", "rounds", "next"])
 
 
 if __name__ == "__main__":

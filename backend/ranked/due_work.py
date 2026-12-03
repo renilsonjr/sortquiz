@@ -8,9 +8,10 @@ then goes on to its own work. When nothing is due this is a few reads.
 
 The order is the rule, which is why it is written once here and not in
 the HTTP layer: a round cannot be closed for a season that has not
-finished, and prizes cannot be final while a round is still open.
+finished, prizes cannot be final while a round is still open, and the next
+Pre-Season cannot open, resetting every balance, before the prizes are final.
 """
-from backend.ranked import season_close, seasons, tiebreaks
+from backend.ranked import rollover, season_close, seasons, tiebreaks
 
 
 def run(conn, *, clock, bank) -> None:
@@ -26,3 +27,7 @@ def run(conn, *, clock, bank) -> None:
     launch = seasons.official_launch(conn)
     if launch is not None:
         tiebreaks.finalize_prizes(conn, launch.season_id, clock=clock, bank=bank)
+    # with the hats settled the season is over for good: Ranked goes on in
+    # the next Pre-Season, every balance back at 0 (never before the hats
+    # are final, so no points move under a tie-break)
+    rollover.open_next_pre_season(conn, clock=clock)
