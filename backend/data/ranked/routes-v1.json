@@ -316,11 +316,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "2 Day Air NY 149 goes to ORANGE."
+          "explanation": "2 Day Air NY 148–149 goes to ORANGE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Aéreo 2 días, NY 149 va a ORANGE."
+          "explanation": "En Aéreo 2 días, NY 148–149 va a ORANGE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -808,11 +808,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "2 Day Air routing code 640 goes to PURPLE."
+          "explanation": "2 Day Air routing codes 640–729 go to PURPLE."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Aéreo 2 días, el código de ruta 640 va a PURPLE."
+          "explanation": "En Aéreo 2 días, los códigos de ruta 640–729 van a PURPLE."
         }
       },
       "presentation": {
@@ -890,11 +890,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "2 Day Air routing code 500 goes to PURPLE."
+          "explanation": "2 Day Air routing codes 498–599 go to PURPLE."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Aéreo 2 días, el código de ruta 500 va a PURPLE."
+          "explanation": "En Aéreo 2 días, los códigos de ruta 498–599 van a PURPLE."
         }
       },
       "presentation": {
@@ -931,11 +931,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "2 Day Air routing code 750 goes to PURPLE."
+          "explanation": "2 Day Air routing codes 750–999 go to PURPLE."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Aéreo 2 días, el código de ruta 750 va a PURPLE."
+          "explanation": "En Aéreo 2 días, los códigos de ruta 750–999 van a PURPLE."
         }
       },
       "presentation": {
@@ -2773,11 +2773,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "3 Day Select routing code 500 goes to BROWN."
+          "explanation": "3 Day Select routing codes 498–566 go to BROWN. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Select 3 días, el código de ruta 500 va a BROWN."
+          "explanation": "En Select 3 días, los códigos de ruta 498–566 van a BROWN. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -2819,11 +2819,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "3 Day Select TX 785 goes to PURPLE."
+          "explanation": "3 Day Select TX 785–799 goes to PURPLE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Select 3 días, TX 785 va a PURPLE."
+          "explanation": "En Select 3 días, TX 785–799 va a PURPLE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -3106,11 +3106,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "3 Day Select routing code 700 goes to BLUE."
+          "explanation": "3 Day Select routing codes 700–734 go to BLUE."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Select 3 días, el código de ruta 700 va a BLUE."
+          "explanation": "En Select 3 días, los códigos de ruta 700–734 van a BLUE."
         }
       },
       "presentation": {
@@ -3231,11 +3231,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "3 Day Select MS 386 goes to BROWN."
+          "explanation": "3 Day Select MS 386–399 goes to BROWN. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Select 3 días, MS 386 va a BROWN."
+          "explanation": "En Select 3 días, MS 386–399 va a BROWN. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -3602,11 +3602,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "3 Day Select NY 149 goes to ORANGE."
+          "explanation": "3 Day Select NY 148–149 goes to ORANGE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Select 3 días, NY 149 va a ORANGE."
+          "explanation": "En Select 3 días, NY 148–149 va a ORANGE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -3774,11 +3774,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "3 Day Select routing code 900 goes to PURPLE."
+          "explanation": "3 Day Select routing codes 811–999 go to PURPLE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Select 3 días, el código de ruta 900 va a PURPLE."
+          "explanation": "En Select 3 días, los códigos de ruta 811–999 van a PURPLE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -3819,11 +3819,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "3 Day Select routing code 567 goes to BLUE."
+          "explanation": "3 Day Select routing codes 567–599 go to BLUE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Select 3 días, el código de ruta 567 va a BLUE."
+          "explanation": "En Select 3 días, los códigos de ruta 567–599 van a BLUE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -7005,11 +7005,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground routing code 500 goes to BROWN."
+          "explanation": "Ground routing codes 498–589 go to BROWN. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, el código de ruta 500 va a BROWN."
+          "explanation": "En Terrestre, los códigos de ruta 498–589 van a BROWN. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -7212,11 +7212,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground UT 840 goes to ORANGE."
+          "explanation": "Ground UT 840–849 goes to ORANGE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, UT 840 va a ORANGE."
+          "explanation": "En Terrestre, UT 840–849 va a ORANGE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -7255,11 +7255,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground ID 832 goes to BROWN."
+          "explanation": "Ground ID 832–839 goes to BROWN. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, ID 832 va a BROWN."
+          "explanation": "En Terrestre, ID 832–839 va a BROWN. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -7667,11 +7667,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground AZ/NM 850 goes to BLUE."
+          "explanation": "Ground AZ/NM 850–884 goes to BLUE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, AZ/NM 850 va a BLUE."
+          "explanation": "En Terrestre, AZ/NM 850–884 va a BLUE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -7710,11 +7710,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground NV 889 goes to BLUE."
+          "explanation": "Ground NV 889–891 goes to BLUE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, NV 889 va a BLUE."
+          "explanation": "En Terrestre, NV 889–891 va a BLUE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -7753,11 +7753,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground TN 370 goes to BROWN."
+          "explanation": "Ground TN 370–385 goes to BROWN. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, TN 370 va a BROWN."
+          "explanation": "En Terrestre, TN 370–385 va a BROWN. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -8288,11 +8288,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground CA 900 goes to RED."
+          "explanation": "Ground CA 900–935 goes to RED. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, CA 900 va a RED."
+          "explanation": "En Terrestre, CA 900–935 va a RED. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -8946,11 +8946,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Ground NY 149 goes to ORANGE."
+          "explanation": "Ground NY 148–149 goes to ORANGE. Some codes inside it have their own belt."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Terrestre, NY 149 va a ORANGE."
+          "explanation": "En Terrestre, NY 148–149 va a ORANGE. Algunos códigos dentro tienen su propia banda."
         }
       },
       "presentation": {
@@ -10372,11 +10372,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Next Day Air routing code 220 goes to PURPLE."
+          "explanation": "Next Day Air routing codes 220–999 go to PURPLE."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "En Aéreo 1 día, el código de ruta 220 va a PURPLE."
+          "explanation": "En Aéreo 1 día, los códigos de ruta 220–999 van a PURPLE."
         }
       },
       "presentation": {
