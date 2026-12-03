@@ -310,6 +310,13 @@ class LeaderboardRouterTests(unittest.TestCase):
         self.assertEqual(body["last_season_label"], "Peak Season")
         self.assertEqual(body["rows"], [])
         self.assertFalse(body["prizes_final"])
+        # the season read Home and Ranked use says the same
+        season = self.client.get("/api/ranked/season").json()
+        self.assertEqual(
+            (season["phase"], season["status"], season["pre_season_number"],
+             season["last_season_label"]),
+            ("pre_season", "open", 2, "Peak Season"),
+        )
 
     def test_the_final_results_keep_the_points_the_season_ended_on(self):
         season_id = self._finished_season()

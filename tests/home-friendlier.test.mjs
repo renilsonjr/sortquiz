@@ -63,7 +63,9 @@ test('the chart card invites when there is no answer to count', () => {
 });
 
 test('the stripes are named for what is in them', () => {
-  assert.match(home, /home-split-board">\s*<p class="lab-eyebrow">\$\{esc\(t\('Prize and standings'\)\)\}<\/p>/);
+  // the finished season's winners, when there are any, sit above the stripe's
+  // own name (hidden and empty otherwise); nothing else comes before it
+  assert.match(home, /home-split-board">\s*(?:\$\{[^\n]*\n[^\n]*\*\/ ''\}\s*\$\{signedIn\(\) \? '<div id="home-winners" class="home-winners" hidden><\/div>' : ''\}\s*)?<p class="lab-eyebrow">\$\{esc\(t\('Prize and standings'\)\)\}<\/p>/);
   assert.match(home, /home-split-actions">\s*<p class="lab-eyebrow">\$\{esc\(t\('Train'\)\)\}<\/p>/);
 });
 
@@ -79,4 +81,64 @@ test('every new string has its Spanish, and badge names stay as the app writes t
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
   assert.match(i18n, /'Todos empiezan en Iron\. Con 1,000 puntos llegas a Bronze\.'/);
+});
+
+// --- After a season: the winners on Home, Pre-Season 2, a closed Ranked ---
+
+function fnBody(name) {
+  const start = app.indexOf(name);
+  assert.notEqual(start, -1, `${name} is missing`);
+  return app.slice(start, app.indexOf('\n}\n', start));
+}
+
+test('Home shows the finished season\'s hat winners, from the stored final board', () => {
+  const body = fnBody('async function fillHomeWinners');
+  assert.match(body, /api\('\/ranked\/leaderboard\/final'\)/);
+  assert.match(body, /board\.rows\.filter\(\(row\) => row\.hat\)/);
+  // nothing is drawn when there is no finished season or nobody won
+  assert.match(body, /if \(!board \|\| !box\.isConnected\) return;/);
+  assert.match(body, /if \(winners\.length === 0\) return;/);
+  // the season's own name, and the way to the whole board
+  assert.match(body, /\{season\} · final/);
+  assert.match(body, /#home-final-open'\)\.addEventListener\('click', showFinalBoard\)/);
+  // usernames are escaped on the list path too
+  assert.match(body, /esc\(row\.username\)/);
+  assert.match(home, /fillHomeWinners\(view\.querySelector\('#home-winners'\)\)/);
+});
+
+test('the winners box cannot show itself while empty', () => {
+  assert.match(html, /\n  \.home-winners:not\(\[hidden\]\) \{[^}]*display: flex;/);
+  assert.doesNotMatch(html, /\n  \.home-winners \{[^}]*display:/);
+});
+
+test('a later Pre-Season is numbered on Home and on Ranked', () => {
+  const title = fnBody('function seasonTitle');
+  assert.match(title, /season\.pre_season_number > 1/);
+  assert.match(title, /t\('Pre-Season'\)\} \$\{season\.pre_season_number\}/);
+  assert.match(fnBody('async function fillHomeIdentity'), /pill\.textContent = seasonTitle\(season\)/);
+  assert.match(fnBody('async function fillRanked'), /const seasonName = seasonTitle\(season\)/);
+});
+
+test('the Pre-Season after a season says what ended, not an announced start', () => {
+  const line = fnBody('function seasonLine');
+  assert.match(line, /season\.last_season_label/);
+  assert.match(line, /has ended\. Ranked stays open, but it wins no prize/);
+  // and it is decided before the announced-date sentence is reached
+  assert.ok(line.indexOf('last_season_label') < line.indexOf('announced_start'));
+});
+
+test('Home does not offer Play Ranked while Ranked admits no quiz', () => {
+  const body = fnBody('async function fillHomeIdentity');
+  assert.match(body, /season\.status !== 'open'/);
+  assert.match(body, /play\.hidden = true/);
+  assert.match(home, /id="home-ranked-closed" hidden/);
+  assert.match(home, /Ranked is closed while the season results are settled\./);
+});
+
+test('the after-season strings have their Spanish', () => {
+  for (const key of ['{name}. {season} has ended. Ranked stays open, but it wins no prize until the next official season.',
+    'Ranked is closed while the season results are settled.', '{season} · final', 'The three UPS hats went to:',
+    'Final results']) {
+    assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
+  }
 });

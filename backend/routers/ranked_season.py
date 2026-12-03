@@ -119,10 +119,14 @@ def season(account: dict = Depends(current_account), conn=Depends(get_db)):
     if current is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No season")
     closes_at = current.closes_at
+    # in a Pre-Season: which one, and the finished season it follows
+    after = seasons.after_season(conn) if current.phase == "pre_season" else None
     return {
         "season_id": str(current.season_id),
         "phase": current.phase,
         "label": current.label,
+        "pre_season_number": None if after is None else after.number,
+        "last_season_label": None if after is None else after.finished_label,
         "status": current.status,
         "closes_at": None if closes_at is None
         else closes_at.astimezone(timezone.utc).isoformat(),
