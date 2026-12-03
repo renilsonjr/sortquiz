@@ -16,7 +16,7 @@ import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
 import { weakSpotRound } from './weakSpots.js';
 import { labelFor, labelForQuestion, labelMarkup } from './label.js';
-import { currentColorVision, setColorVision } from './colorVision.js';
+import { currentColorVision, setColorVision, beltPaint, beltName } from './colorVision.js';
 import { escapeHtml as esc } from './common.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
@@ -506,7 +506,10 @@ function stopTick() {
   frame = null;
 }
 
-function beltChip(belt, className) {
+// `followsSetting` is for the chips of the quiz, which follow the player's
+// Color vision setting (#532). The study chart's chips do not yet.
+function beltChip(belt, className, followsSetting = false) {
+  if (followsSetting) return `<div class="${className}" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">${beltName(belt, esc)}</div>`;
   const style = BELT_STYLE[belt];
   return `<div class="${className}" data-belt="${esc(belt)}" style="background:${style.bg};color:${style.fg}">${belt}</div>`;
 }
@@ -1095,9 +1098,10 @@ function questionLabel(q, seed, pill = '') {
   return `<div class="rq-prompt rq-label">${head}${labelMarkup(label, esc)}</div>`;
 }
 
+// Drawn the way the player's Color vision setting says (#532): the belt's
+// shade, its pattern, and its name on a plate when there is a pattern.
 function beltButton(belt) {
-  const style = BELT_STYLE[belt] || { bg: '#333', fg: '#fff' };
-  return `<button type="button" class="belt" data-belt="${esc(belt)}" style="background:${style.bg};color:${style.fg}">${esc(belt)}<span class="belt-key" aria-hidden="true"></span></button>`;
+  return `<button type="button" class="belt" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">${beltName(belt, esc)}<span class="belt-key" aria-hidden="true"></span></button>`;
 }
 
 // The leaderboard (#12, slice 2), built to the screen approved in #16.
@@ -1772,16 +1776,14 @@ function rankedSum(result, quit) {
 // belt"; a sorter learns the belt, so the belt is what is large. `routeHtml`
 // is markup the caller has already escaped.
 function beltHero(belt, routeHtml) {
-  const style = BELT_STYLE[belt] || { bg: '#333', fg: '#fff' };
-  return `<div class="belt-hero" data-belt="${esc(belt)}" style="background:${style.bg};color:${style.fg}">
+  return `<div class="belt-hero" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">
         <small>${routeHtml ? `${routeHtml} ` : ''}${esc(t(routeHtml ? 'goes to' : 'This one goes to'))}</small>
-        <strong>${esc(belt)}</strong>
+        <strong>${beltName(belt, esc)}</strong>
       </div>`;
 }
 
 function rqChip(belt) {
-  const style = BELT_STYLE[belt] || { bg: '#333', fg: '#fff' };
-  return `<span class="chip" data-belt="${esc(belt)}" style="background:${style.bg};color:${style.fg}">${esc(belt)}</span>`;
+  return `<span class="chip" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">${beltName(belt, esc)}</span>`;
 }
 
 // Quit (built to the screens approved in #17). Quitting costs the partial
@@ -2871,8 +2873,7 @@ function showCard() {
       <p class="quiz-cue">${esc(t('Where does this go?'))}</p>
       <div class="options">
         ${options.map((belt) => {
-          const style = BELT_STYLE[belt];
-          return `<button class="belt" data-belt="${belt}" style="background:${style.bg};color:${style.fg}">${belt}</button>`;
+          return `<button class="belt" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">${beltName(belt, esc)}</button>`;
         }).join('')}
       </div>
       ${stopPanelHtml()}
@@ -2988,7 +2989,7 @@ function showFeedback(response) {
             below does; with reduced motion the sentence stays instead. */ ''}
       ${right ? '<div class="quiz-auto-bar" aria-hidden="true"><i></i></div>' : `
       <div class="answer-compare">
-        <div class="answer-row"><span>${esc(t('Your choice'))}</span>${response.answered ? beltChip(response.answered, 'answer') : `<strong>${esc(t('No choice'))}</strong>`}</div>
+        <div class="answer-row"><span>${esc(t('Your choice'))}</span>${response.answered ? beltChip(response.answered, 'answer', true) : `<strong>${esc(t('No choice'))}</strong>`}</div>
       </div>`}
       <p class="why">${esc(language.explanation(response))}</p>
       ${right ? '' : `<button id="continue" class="primary" type="button">${esc(t('Got it, next'))}</button>`}

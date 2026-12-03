@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BELTS, BELT_STYLE } from '../src/belts.js';
 import {
-  BELT_PALETTES, BELT_PATTERN, COLOR_VISION_MODES, beltCss, beltLook,
-  currentColorVision, normalizeColorVision, setColorVision,
+  BELT_PALETTES, BELT_PATTERN, COLOR_VISION_MODES, VERDICT_COLORS, beltCss, beltLook,
+  beltName, beltPaint, currentColorVision, normalizeColorVision, setColorVision,
 } from '../src/colorVision.js';
 import { createLanguage } from '../src/i18n.js?v=chart-destination-20261108-r2';
 
@@ -134,4 +134,79 @@ test('Settings has the Color vision screen, in English and Spanish', () => {
     assert.ok(screens.includes(`'${text}'`), `the screen should say: ${text}`);
     assert.notEqual(language.text(text), text, `no Spanish for: ${text}`);
   }
+});
+
+// ---- Slice 3: the quiz follows the setting --------------------------------
+
+test('in Standard a belt is painted exactly as it always was', () => {
+  for (const belt of BELTS) {
+    assert.equal(beltPaint(belt, 'standard'), `background:${BELT_STYLE[belt].bg};color:${BELT_STYLE[belt].fg}`, belt);
+    assert.equal(beltName(belt, (text) => text, 'standard'), belt, belt);
+  }
+});
+
+test('outside Standard a belt is its shade and pattern, with the name on a plate', () => {
+  for (const mode of ['redgreen', 'blueyellow', 'nocolor']) {
+    for (const belt of BELTS) {
+      const look = beltLook(belt, mode);
+      const paint = beltPaint(belt, mode);
+      assert.ok(paint.startsWith(beltCss(belt, mode)), `${mode} ${belt}`);
+      assert.ok(paint.endsWith(`;--belt-bg:${look.bg}`), `${mode} ${belt}`);
+      assert.doesNotMatch(paint, /["<>]/, 'safe inside a style attribute');
+      const name = beltName(belt, (text) => text, mode);
+      if (look.pattern === 'solid') assert.equal(name, belt, `${mode} ${belt}`);
+      else assert.equal(name, `<b class="belt-plate" style="background-color:${look.bg}">${belt}</b>`, `${mode} ${belt}`);
+    }
+  }
+});
+
+test('every belt the quiz draws goes through the setting', () => {
+  const app = read('src/app.js');
+  const button = app.slice(app.indexOf('function beltButton('), app.indexOf('// The leaderboard (#12'));
+  assert.match(button, /style="\$\{esc\(beltPaint\(belt\)\)\}">\$\{beltName\(belt, esc\)\}<span class="belt-key"/);
+  const chip = app.slice(app.indexOf('function rqChip('), app.indexOf('function rqChip(') + 260);
+  assert.match(chip, /style="\$\{esc\(beltPaint\(belt\)\)\}">\$\{beltName\(belt, esc\)\}<\/span>/);
+  // Practice draws its own buttons and its own "Your choice" chip.
+  assert.match(app, /<button class="belt" data-belt="\$\{esc\(belt\)\}" style="\$\{esc\(beltPaint\(belt\)\)\}">\$\{beltName\(belt, esc\)\}<\/button>/);
+  assert.match(app, /beltChip\(response\.answered, 'answer', true\)/);
+  // Versus is handed the same three functions, it draws none of its own.
+  const versus = read('src/versus/screens.js');
+  assert.match(versus, /beltButton, questionLabel, rqChip, beltHero, backLink,/);
+  assert.doesNotMatch(versus, /BELT_STYLE/);
+});
+
+test('right and wrong are blue and orange outside Standard, readable on both pages', () => {
+  const html = read('index.html');
+  const CV = 'html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"])';
+  assert.ok(html.includes(`${CV} { --good: ${VERDICT_COLORS.night.good}; --bad: ${VERDICT_COLORS.night.bad}; }`));
+  assert.ok(html.includes(`html[data-theme="day"]${CV.slice(4)} { --good: ${VERDICT_COLORS.day.good}; --bad: ${VERDICT_COLORS.day.bad}; }`));
+  // Standard is never named: it keeps the green and red it has.
+  assert.doesNotMatch(html, /data-color-vision="standard"/);
+  const PAGE = { night: ['#140d09', '#241811'], day: ['#fbf4e8', '#fffaf2'] };
+  for (const theme of ['night', 'day']) {
+    const { good, bad } = VERDICT_COLORS[theme];
+    for (const surface of PAGE[theme]) {
+      assert.ok(contrast(good, surface) >= 4.5, `${theme} good on ${surface}: ${contrast(good, surface).toFixed(2)}`);
+      assert.ok(contrast(bad, surface) >= 4.5, `${theme} bad on ${surface}: ${contrast(bad, surface).toFixed(2)}`);
+    }
+    // The pair must stay two colors for every kind of color vision.
+    for (const view of ['protan', 'deutan', 'tritan']) {
+      assert.ok(apart(seen(good, view), seen(bad, view)) >= 20, `${theme} ${view}: ${apart(seen(good, view), seen(bad, view)).toFixed(1)}`);
+    }
+  }
+});
+
+test('right and wrong never rest on color alone', () => {
+  const html = read('index.html');
+  // The pressed belt gets a tick or a cross in its corner...
+  assert.match(html, /\.belt\.belt-correct::before \{ content: "\\2713"; background: #1d5fb8; \}/);
+  assert.match(html, /\.belt\.belt-incorrect::before \{ content: "\\2715"; background: #a85400; \}/);
+  // ...white on its disc, readable.
+  assert.ok(contrast('#ffffff', '#1d5fb8') >= 4.5);
+  assert.ok(contrast('#ffffff', '#a85400') >= 4.5);
+  // ...and a missed question in the progress row is hollow, not just orange.
+  assert.match(html, /\.q-ticks i\.miss \{ background: transparent; box-shadow: inset 0 0 0 2px var\(--bad\); \}/);
+  // The new rules use no CSS nesting, which older phones do not read.
+  const block = html.slice(html.indexOf('Color vision in the quiz (#532'), html.indexOf('/* The label on a served question'));
+  assert.doesNotMatch(block, /&\s*\./);
 });

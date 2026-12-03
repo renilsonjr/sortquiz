@@ -2540,6 +2540,30 @@
   .cv-belts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .cv-belt { display: grid; place-items: center; min-height: 52px; border-radius: 12px; border: 1px solid var(--glass-border); font-size: 13px; font-weight: 900; letter-spacing: .06em; }
   .cv-belt b { padding: 2px 7px; border-radius: 7px; font-weight: inherit; }
+
+  /* Color vision in the quiz (#532, slice 3). Outside Standard a belt is a
+     shade and a pattern, and its name sits on a plate of the same shade so
+     the pattern never runs through the letters. */
+  .belt-plate { display: inline-block; padding: 2px 9px; border-radius: 8px; font: inherit; letter-spacing: inherit; }
+  .chip .belt-plate, .answer .belt-plate { padding: 0 5px; border-radius: 999px; }
+  .belt-hero .belt-plate { margin-left: -9px; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .belt-hero small { align-self: flex-start; margin-left: -6px; padding: 2px 6px; border-radius: 6px; background: var(--belt-bg); opacity: 1; }
+
+  /* Right and wrong, outside Standard: blue and orange in place of green
+     and red, and never by color alone. The verdict already carries a tick
+     or a cross; the pressed belt gets one in its corner, and a missed
+     question's tick in the progress row is hollow. src/colorVision.js
+     holds the same four values (VERDICT_COLORS). */
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) { --good: #7ab8ff; --bad: #ffa24a; }
+  html[data-theme="day"]:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) { --good: #1d5fb8; --bad: #a85400; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .belt.belt-correct::after { box-shadow: 0 0 0 4px rgba(29, 95, 184, 0.85), 0 0 16px 3px var(--good); }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .belt.belt-incorrect::after { box-shadow: 0 0 0 4px rgba(168, 84, 0, 0.85), 0 0 16px 3px var(--bad); }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .belt.belt-correct::before, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .belt.belt-incorrect::before { position: absolute; top: 6px; right: 6px; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 900; line-height: 1; color: #fff; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .belt.belt-correct::before { content: "\2713"; background: #1d5fb8; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .belt.belt-incorrect::before { content: "\2715"; background: #a85400; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-mark.good, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-gain.good, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .q-streak { color: var(--good); background: rgba(122, 184, 255, 0.14); border-color: rgba(122, 184, 255, 0.45); }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-mark.bad, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-gain.lost { color: var(--bad); background: rgba(255, 162, 74, 0.14); border-color: rgba(255, 162, 74, 0.45); }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .q-ticks i.miss { background: transparent; box-shadow: inset 0 0 0 2px var(--bad); }
   /* The label on a served question (Ranked, tie-break, Versus). The stake
      pill that rode on the old route card sits above it. */
   .rq-label { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0; }
