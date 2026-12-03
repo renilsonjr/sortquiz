@@ -173,3 +173,48 @@ test('every Pre-Season board sentence has a Spanish translation', () => {
     assert.ok(i18n.includes(`'${sentence}': '`), `no Spanish for: ${sentence}`);
   }
 });
+
+// --- After the season: Pre-Season 2 and the finished season's results ---
+
+test('a later Pre-Season is numbered and talks about the next season', () => {
+  const body = screen();
+  assert.match(body, /board\.pre_season_number > 1/);
+  assert.match(body, /t\('Pre-Season'\)\} \$\{board\.pre_season_number\}/);
+  assert.match(body, /when the next official season starts/);
+  // the first Pre-Season keeps the sentence it always had
+  assert.match(body, /when the official season starts/);
+});
+
+test('the Pre-Season board links to the finished season, by its own name', () => {
+  const body = screen();
+  assert.match(body, /id="board-final-open"/);
+  assert.match(body, /esc\(board\.last_season_label\)/);
+  // only when there is a finished season to show
+  assert.match(body, /preSeason && board\.last_season_label/);
+  // and the link works on an empty board too: it is wired on both exits
+  assert.equal(body.split("#board-final-open')?.addEventListener('click', showFinalBoard)").length, 3);
+});
+
+test('the final results are drawn by the leaderboard itself, from the stored board', () => {
+  const start = app.indexOf('async function fillFinalBoard');
+  assert.notEqual(start, -1);
+  const body = app.slice(start, app.indexOf('\n}\n', start));
+  assert.match(body, /api\('\/ranked\/leaderboard\/final'\)/);
+  assert.match(body, /fillLeaderboard\(panel, \{/);
+  assert.match(body, /prizes_final: true/);
+  assert.match(body, /title\.textContent = board\.season_label/);
+  assert.match(body, /Could not load the standings/);
+});
+
+test('a finished board invites nobody in', () => {
+  const body = screen();
+  assert.match(body, /\(board\.eligible \|\| board\.final\) \? '' : notInStandings/);
+  assert.match(body, /Nobody was in the standings when this season ended/);
+});
+
+test('the final results go back to the leaderboard, not to Home', () => {
+  const start = app.indexOf('function showFinalBoard');
+  const body = app.slice(start, app.indexOf('\n}\n', start));
+  assert.match(body, /#board-back'\)\.addEventListener\('click', showLeaderboard\)/);
+  assert.match(body, /Loading the standings/);
+});

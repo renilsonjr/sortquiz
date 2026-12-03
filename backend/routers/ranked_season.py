@@ -157,6 +157,8 @@ def leaderboard(account: dict = Depends(current_account), conn=Depends(get_db)):
         return {
             "phase": None,
             "season_label": None,
+            "pre_season_number": None,
+            "last_season_label": None,
             "points_final": False,
             "prizes_final": False,
             "rows": [],
@@ -179,9 +181,14 @@ def leaderboard(account: dict = Depends(current_account), conn=Depends(get_db)):
         current = seasons.current_season_status(conn, deps.CLOCK.now())
         points_final = current is not None and current.status == "frozen"
         prizes_final, winners = _prize_state(conn, board.season_id)
+    # In a Pre-Season: which one it is, and the finished season before it,
+    # whose final results stay one tap away (/leaderboard/final).
+    after = seasons.after_season(conn) if board.phase == "pre_season" else None
     return {
         "phase": board.phase,
         "season_label": board.season_label,
+        "pre_season_number": None if after is None else after.number,
+        "last_season_label": None if after is None else after.finished_label,
         "points_final": points_final,
         # prize places stay provisional until every tie-break and selection
         # is resolved; only then does a row carry a hat
@@ -202,6 +209,44 @@ def leaderboard(account: dict = Depends(current_account), conn=Depends(get_db)):
         ],
         "your_place": place,
         "eligible": place is not None,
+    }
+
+
+@router.get("/leaderboard/final")
+def final_leaderboard(account: dict = Depends(current_account), conn=Depends(get_db)):
+    """The finished season's board, as it ended. Login required, read-only.
+
+    Exists only while the app is in the Pre-Season that follows an official
+    season: 404 before that, and again once the next season is launched.
+    Places and points are the ones copied when that Pre-Season opened, so
+    today's balances, which started again at 0, never show here. The rows
+    have the shape /leaderboard sends, and ``hat`` marks the three winners.
+    """
+    after = seasons.after_season(conn)
+    if after is None or after.finished_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="No finished season"
+        )
+    rows = ranked_standings.final_standings(conn, after.finished_id)
+    place = ranked_standings.place_of(rows, account["id"])
+    _, winners = _prize_state(conn, after.finished_id)
+    return {
+        "season_label": after.finished_label,
+        "rows": [
+            {
+                "place": row.place,
+                "username": row.username,
+                "tag": row.tag,
+                "points": row.points,
+                "badge": row.badge,
+                "avatar": row.avatar,
+                "tied": row.tied,
+                "you": row.account_id == account["id"],
+                "hat": row.account_id in winners,
+            }
+            for row in rows[:STANDINGS_ROWS_SHOWN]
+        ],
+        "your_place": place,
     }
 
 

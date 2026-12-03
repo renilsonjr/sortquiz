@@ -265,6 +265,87 @@ class LeaderboardRouterTests(unittest.TestCase):
         self.assertEqual(body["rows"], [])
         self.assertIsNone(body["your_place"])
 
+    # --- after the season: the next Pre-Season and the final results ---
+
+    def _finished_season(self):
+        """An official season that ended and froze an hour ago."""
+        season_id = migrate.fetch_one(
+            self.conn,
+            "INSERT INTO seasons (phase, label, opened_at, closes_at, closed_at, frozen_at)"
+            " VALUES ('official', 'Peak Season', now() - interval '30 days',"
+            " now() - interval '1 hour', now() - interval '1 hour',"
+            " now() - interval '55 minutes') RETURNING id",
+        )["id"]
+        self.conn.commit()
+        return season_id
+
+    def test_the_first_pre_season_follows_no_season(self):
+        migrate.execute(self.conn, "INSERT INTO seasons (phase, label) VALUES ('pre_season', 'Pre-Season')")
+        self.conn.commit()
+        self._sign_in(self.client, "dock_owl")
+        body = self.client.get("/api/ranked/leaderboard").json()
+        self.assertEqual(body["pre_season_number"], 1)
+        self.assertIsNone(body["last_season_label"])
+        self.assertEqual(self.client.get("/api/ranked/leaderboard/final").status_code, 404)
+
+    def test_a_running_season_has_no_final_results_yet(self):
+        self._official_season()
+        self._sign_in(self.client, "dock_owl")
+        body = self.client.get("/api/ranked/leaderboard").json()
+        self.assertIsNone(body["pre_season_number"])
+        self.assertIsNone(body["last_season_label"])
+        self.assertEqual(self.client.get("/api/ranked/leaderboard/final").status_code, 404)
+
+    def test_once_the_hats_are_settled_the_board_is_pre_season_2(self):
+        season_id = self._finished_season()
+        me = self._sign_in(self.client, "dock_owl")
+        self._make_eligible(me, season_id, 1420)
+        self._other_player("belt_runner", season_id, 910)
+
+        # this request is the one that settles the hats and opens Pre-Season 2
+        body = self.client.get("/api/ranked/leaderboard").json()
+
+        self.assertEqual(body["phase"], "pre_season")
+        self.assertEqual(body["pre_season_number"], 2)
+        self.assertEqual(body["last_season_label"], "Peak Season")
+        self.assertEqual(body["rows"], [])
+        self.assertFalse(body["prizes_final"])
+
+    def test_the_final_results_keep_the_points_the_season_ended_on(self):
+        season_id = self._finished_season()
+        me = self._sign_in(self.client, "dock_owl")
+        self._make_eligible(me, season_id, 910)
+        self._other_player("belt_runner", season_id, 1420)
+        outsider = TestClient(create_app(), headers=BROWSER)
+        self._sign_in(outsider, "night_visitor")
+
+        body = self.client.get("/api/ranked/leaderboard/final").json()
+
+        self.assertEqual(body["season_label"], "Peak Season")
+        self.assertEqual(
+            [(r["place"], r["username"], r["points"], r["hat"], r["you"]) for r in body["rows"]],
+            [(1, "belt_runner", 1420, True, False), (2, "dock_owl", 910, True, True)],
+        )
+        self.assertEqual(body["your_place"], 2)
+        self.assertEqual(
+            set(body["rows"][0]),
+            {"place", "username", "tag", "points", "badge", "avatar", "tied", "you", "hat"},
+        )
+        # a player who was never on that board reads it, with no place
+        theirs = outsider.get("/api/ranked/leaderboard/final").json()
+        self.assertIsNone(theirs["your_place"])
+        self.assertEqual(len(theirs["rows"]), 2)
+        # and the balances themselves did start again
+        self.assertEqual(
+            migrate.fetch_one(
+                self.conn, "SELECT current_points FROM balances WHERE account_id = %s", (me,)
+            )["current_points"], 0,
+        )
+
+    def test_the_final_results_need_a_session(self):
+        self._finished_season()
+        self.assertEqual(self.client.get("/api/ranked/leaderboard/final").status_code, 401)
+
     def test_a_tied_pair_shares_a_place_over_http(self):
         season_id = self._official_season()
         me = self._sign_in(self.client, "dock_owl")
