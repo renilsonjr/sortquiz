@@ -82,6 +82,34 @@ Cuando llegas al tope de tu insignia (1,000 / 2,000 / 3,000 / 4,000), el Clasifi
 
 Si pierdes puntos, puedes bajar de insignia.
 
+### Versus (1 vs 1)
+Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. Un duelo nunca cambia tus puntos del Clasificatorio, tu insignia ni la carrera por la gorra.
+
+**Empieza un duelo**
+1. Toca **Versus** y elige **Duelo de quiz** o **Duelo de Handler**. Así se abre una sala con un código, como **HAT-42**.
+2. Envía el código a tu oponente, o díselo en voz alta.
+3. Tu oponente toca **Versus** y escribe el código en **Entrar a una sala**.
+4. Cuando estén los dos, quien abrió la sala toca **Empezar el duelo**.
+- Una sala espera **5 minutos** y luego se cierra.
+- Solo puedes tener una sala abierta a la vez.
+
+**Duelo de quiz**
+- **10 preguntas** (Intermedias y Difíciles), las mismas para los dos y en el mismo orden.
+- **5 segundos** por pregunta. Cada uno responde a su ritmo.
+- Respuesta correcta: **100 puntos**, más hasta **100 más** cuanto más rápido respondas.
+- Respuesta incorrecta o sin tiempo: **0 puntos**, y pasas a la siguiente pregunta.
+
+**Duelo de Handler**
+- Una ronda de **1 minuto** del Handler en modo **Experto**. Los dos reciben los mismos paquetes en el mismo orden.
+- La puntuación normal del Handler: banda correcta es 1 punto por tu racha; banda incorrecta o paquete perdido resta 1 punto.
+- Cuenta la puntuación con la que **terminas**.
+
+**Quién gana**
+- Gana la puntuación más alta. La misma puntuación es un empate.
+- **Salir** (tocar **Salir** dos veces) termina tu duelo con los puntos que tengas hasta ese momento.
+
+**Clasificación de Versus:** duelos ganados en esta temporada. Quienes tienen las mismas victorias se ordenan por el total de puntos de sus duelos. Los duelos de quiz y de Handler cuentan juntos.
+
 ### Si algo sale mal
 - **Salir** de una prueba del Clasificatorio (**Salir**, junto al reloj) resta **−10** extra.
 - **Se cae tu internet:** tienes **15 segundos** para volver. El reloj de la pregunta sigue corriendo. Recargar la página **no** recupera la prueba.
