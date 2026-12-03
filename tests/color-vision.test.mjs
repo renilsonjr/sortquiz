@@ -123,7 +123,7 @@ test('the choice is kept on the device and marked on the page', () => {
 test('Settings has the Color vision screen, in English and Spanish', () => {
   const screens = read('src/profileScreens.js');
   assert.match(screens, /<button id="profile-color-vision" class="lab-choice" type="button">/);
-  assert.match(screens, /#profile-color-vision'\)\.addEventListener\('click', showColorVision\)/);
+  assert.match(screens, /#profile-color-vision'\)\.addEventListener\('click', \(\) => showColorVision\(\)\)/);
   assert.match(screens, /paint\(setColorVision\(button\.dataset\.mode\)\)/);
   assert.match(read('src/app.js'), /setColorVision\(currentColorVision\(\)\);/);
   const language = createLanguage(null);
@@ -263,4 +263,39 @@ test('Handler: a patterned destination keeps its words on plates', () => {
   const html = read('index.html');
   assert.ok(html.includes(`${CV} .hd-dest-arrow, ${CV} .hd-dest-name, ${CV} .hd-dest-sub { padding: 0 6px; border-radius: 6px; background: var(--belt-bg); opacity: 1; }`));
   assert.match(read('src/conveyor/view.js'), /button\.style\.cssText = option \? beltPaint\(option\.belt\) : ''/);
+});
+
+// ---- A guest can reach the setting ------------------------------------------
+
+test('a guest has a way to Color vision from Home, and Back returns to Home', () => {
+  const app = read('src/app.js');
+  // The row is drawn for a guest only: a signed-in player has it in Settings.
+  assert.match(app, /\$\{signedIn\(\) \? '' : `\s*<button id="home-color-vision" class="lab-choice" type="button">/);
+  assert.match(app, /#home-color-vision'\)\.addEventListener\('click', showGuestColorVision\)/);
+  assert.match(app, /return profile\(\)\.showColorVision\(showStart, 'home'\);/);
+  const screens = read('src/profileScreens.js');
+  assert.match(screens, /function showColorVision\(onBack = \(\) => showProfile\('settings'\), tab = 'profile'\)/);
+  assert.match(screens, /#cv-back'\)\.addEventListener\('click', onBack\)/);
+  // A language change redraws the same screen with the same way back.
+  assert.match(screens, /`, tab, \(\) => showColorVision\(onBack, tab\)\);/);
+  assert.match(screens, /return \{ showProfile, showColorVision \};/);
+});
+
+test('the Ranked answer line keeps the bank\'s own words out', () => {
+  const app = read('src/app.js');
+  const source = app.slice(app.indexOf('function modeWord('), app.indexOf('function destinationLine('));
+  const modeWord = new Function(`${source}; return modeWord;`)();
+  assert.equal(modeWord('ordinary'), '');
+  assert.equal(modeWord('base'), '');
+  assert.equal(modeWord(undefined), '');
+  assert.equal(modeWord('suffix:1S'), '1S');
+  assert.equal(modeWord('suffix:2S'), '2S');
+  assert.equal(modeWord('+1'), '+1');
+  assert.equal(modeWord('EAM'), 'EAM');
+  assert.match(app, /SERVICE_LABEL\[q\.service\] \|\| q\.service, modeWord\(q\.mode\), q\.region_label\]/);
+  // Every mode in the bank is one of the kinds handled above.
+  const bank = JSON.parse(read('backend/data/ranked/routes-v1.json'));
+  const modes = new Set(JSON.stringify(bank).match(/"mode":"[^"]*"/g).map((m) => m.slice(8, -1)));
+  for (const mode of modes) assert.doesNotMatch(modeWord(mode), /ordinary|suffix:/, mode);
+  assert.ok(modes.has('ordinary'));
 });
