@@ -1206,8 +1206,47 @@ function boardPodium(board) {
   return { ordered, hasPodium, podium };
 }
 
-async function fillLeaderboard(panel) {
-  const board = await api('/ranked/leaderboard');
+// A finished season's board, as it ended. It is reached from the
+// leaderboard while the app is in the Pre-Season that follows that season:
+// the balances started again at 0, and this is where the points the season
+// ended on, and its three hats, stay on show.
+function showFinalBoard() {
+  stopTick();
+  clock = null;
+  const view = labPage(`
+    <section class="lab-screen">
+      ${backLink('board-back')}
+      <p class="lab-eyebrow">${esc(t('Final results'))}</p>
+      <h1 class="lab-title tab-title" id="board-final-title">${esc(t('Leaderboard'))}</h1>
+      <div id="board-panel"><p class="lab-intro" role="status">${esc(t('Loading the standings…'))}</p></div>
+    </section>
+  `, 'home', showFinalBoard);
+  view.querySelector('#board-back').addEventListener('click', showLeaderboard);
+  fillFinalBoard(view.querySelector('#board-panel'), view.querySelector('#board-final-title'));
+  return view;
+}
+
+async function fillFinalBoard(panel, title) {
+  const board = await api('/ranked/leaderboard/final');
+  if (!board) {
+    panel.innerHTML = boardNotice(
+      t('Could not load the standings'),
+      t('Your points are safe. Try again in a moment.'),
+    );
+    return;
+  }
+  title.textContent = board.season_label;
+  // Drawn by the screen the season itself used, in its last state: points
+  // final, hats decided. `final` drops what only a running board says.
+  fillLeaderboard(panel, {
+    ...board, phase: 'official', points_final: true, prizes_final: true, final: true,
+  });
+}
+
+// `given` is a board already read (the finished season's); without it the
+// current standings are fetched.
+async function fillLeaderboard(panel, given = null) {
+  const board = given || await api('/ranked/leaderboard');
   if (!board) {
     panel.innerHTML = boardNotice(
       t('Could not load the standings'),
@@ -1218,19 +1257,34 @@ async function fillLeaderboard(panel) {
   // Pre-Season has a board of its own (#247): everyone with one completed
   // Ranked quiz, no approval. It wins no prize and the launch resets it, and
   // the screen says so every time, even when the board is still empty.
+  // The Pre-Season after a finished season is numbered ("Pre-Season 2"),
+  // and the finished season's final results stay one tap away.
   const preSeason = board.phase === 'pre_season';
+  const later = preSeason && board.pre_season_number > 1;
+  const preSeasonName = later ? `${t('Pre-Season')} ${board.pre_season_number}` : t('Pre-Season');
+  const finalLink = (preSeason && board.last_season_label) ? `
+    <button id="board-final-open" class="lab-choice" type="button">
+      <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
+      <span><strong>${esc(board.last_season_label)}</strong><small>${esc(t('Final results'))}</small></span>
+      <span class="lab-arrow" aria-hidden="true">→</span>
+    </button>` : '';
   const preSeasonLine = preSeason
-    ? `<p class="lab-intro"><strong>${esc(t('Pre-Season'))}.</strong> ${esc(t('These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.'))}</p>`
+    ? `<p class="lab-intro"><strong>${esc(preSeasonName)}.</strong> ${esc(t(later
+      ? 'These standings win no prize. Everyone goes back to 0 points and Iron when the next official season starts.'
+      : 'These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.'))}</p>${finalLink}`
     : '';
   if (board.rows.length === 0) {
     panel.innerHTML = preSeasonLine + boardNotice(
       t('No standings yet'),
-      board.season_label
-        ? t('Nobody has completed a Ranked quiz in this season yet, so there is nothing to rank.')
-        : (preSeason
-          ? t('Nobody has completed a Ranked quiz in Pre-Season yet, so there is nothing to rank.')
-          : t('The official season has not started, so there is nothing to rank yet.')),
+      board.final
+        ? t('Nobody was in the standings when this season ended.')
+        : (board.season_label
+          ? t('Nobody has completed a Ranked quiz in this season yet, so there is nothing to rank.')
+          : (preSeason
+            ? t('Nobody has completed a Ranked quiz in Pre-Season yet, so there is nothing to rank.')
+            : t('The official season has not started, so there is nothing to rank yet.'))),
     );
+    panel.querySelector('#board-final-open')?.addEventListener('click', showFinalBoard);
     return;
   }
   const { ordered, hasPodium, podium } = boardPodium(board);
@@ -1336,8 +1390,10 @@ async function fillLeaderboard(panel) {
     ${/* How the standings are kept is a footnote to them, so it follows them. */ ''}
     <p class="lab-intro tab-intro">${esc(intro)}</p>
     ${placeLine}
-    ${board.eligible ? '' : notInStandings}
+    ${/* A finished board invites nobody in: there is nothing left to do about it. */ ''}
+    ${(board.eligible || board.final) ? '' : notInStandings}
   `;
+  panel.querySelector('#board-final-open')?.addEventListener('click', showFinalBoard);
 }
 
 function showRankedPlaceholder() {

@@ -157,6 +157,38 @@ def newest_season(conn):
     )
 
 
+@dataclass(frozen=True)
+class AfterSeason:
+    """Where a Pre-Season stands among the seasons."""
+
+    number: int                      # 1 for the first Pre-Season, 2 after Season 1...
+    finished_id: str | None          # the official season it follows, if any
+    finished_label: str | None
+
+
+def after_season(conn) -> AfterSeason | None:
+    """Which Pre-Season the app is in, and the finished season before it.
+
+    ``None`` when the newest season is not a Pre-Season. The first
+    Pre-Season follows nothing. A later one follows the official season
+    whose board was copied when it opened (``rollover``), and that is the
+    season whose final results the leaderboard still offers.
+    """
+    newest = newest_season(conn)
+    if newest is None or newest["phase"] != "pre_season":
+        return None
+    officials = migrate.fetch_all(
+        conn,
+        "SELECT id, label FROM seasons WHERE phase = 'official' ORDER BY opened_at",
+    )
+    last = officials[-1] if officials else None
+    return AfterSeason(
+        number=len(officials) + 1,
+        finished_id=None if last is None else last["id"],
+        finished_label=None if last is None else last["label"],
+    )
+
+
 def _status(row, now) -> str:
     if row["frozen_at"] is not None:
         return "frozen"
