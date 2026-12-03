@@ -485,7 +485,9 @@ export function createProfileScreens(deps) {
     blueyellow: ['Blue-yellow', 'Tritanopia'],
     nocolor: ['No color', 'Shades and patterns only'],
   };
-  function showColorVision() {
+  // `onBack` and `tab` are for a guest, who comes here from Home (there is
+  // no Profile to go back to); a signed-in player gets the defaults.
+  function showColorVision(onBack = () => showProfile('settings'), tab = 'profile') {
     stopQuizClock();
     const view = labPage(`
       <section class="lab-screen">
@@ -504,7 +506,7 @@ export function createProfileScreens(deps) {
         <div class="cv-belts" id="cv-belts" aria-hidden="true"></div>
         <p class="notice done" id="cv-said" role="status" hidden></p>
       </section>
-    `, 'profile', showColorVision);
+    `, tab, () => showColorVision(onBack, tab));
 
     const paint = (mode) => {
       view.querySelectorAll('.cv-mode').forEach((button) => {
@@ -524,7 +526,7 @@ export function createProfileScreens(deps) {
         said.textContent = t('Saved on this device.');
       });
     });
-    view.querySelector('#cv-back').addEventListener('click', () => showProfile('settings'));
+    view.querySelector('#cv-back').addEventListener('click', onBack);
     return view;
   }
 
@@ -792,7 +794,7 @@ export function createProfileScreens(deps) {
     panel.querySelector('#profile-avatar').addEventListener('click', () => showAvatarPicker());
     panel.querySelector('#profile-signout-others').addEventListener('click', showSignOutOthers);
     panel.querySelector('#profile-change-code').addEventListener('click', showChangeCode);
-    panel.querySelector('#profile-color-vision').addEventListener('click', showColorVision);
+    panel.querySelector('#profile-color-vision').addEventListener('click', () => showColorVision());
     panel.querySelector('#profile-delete').addEventListener('click', showDeleteAccount);
     // One account in the whole app is the owner's. For everybody else the
     // row stays absent rather than disabled: a locked door still says there
@@ -815,5 +817,5 @@ export function createProfileScreens(deps) {
     if (me?.is_owner) owner.hidden = false;
   }
 
-  return { showProfile };
+  return { showProfile, showColorVision };
 }

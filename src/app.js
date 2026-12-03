@@ -899,6 +899,15 @@ function showChartProgress(back, tab) {
 
 let profileScreens = null;
 function showProfile(tab) {
+  return profile().showProfile(tab);
+}
+// A guest has no Profile, and Settings lives there. The Color vision
+// setting is kept on the device and needs no account (#532), so Home hands
+// a guest the same screen, with Back returning to Home.
+function showGuestColorVision() {
+  return profile().showColorVision(showStart, 'home');
+}
+function profile() {
   if (!profileScreens) {
     profileScreens = createProfileScreens({
       labPage, t, esc, ICONS, language, backLink, log,
@@ -911,7 +920,7 @@ function showProfile(tab) {
       showChartProgress: () => showChartProgress(() => showProfile('overview'), 'profile'),
     });
   }
-  return profileScreens.showProfile(tab);
+  return profileScreens;
 }
 
 // The owner's screens live in src/ownerScreens.js; this file hands them the
@@ -1069,8 +1078,17 @@ function showTiebreakSubmitted(round) {
 // Shared by every question screen: tie-break (always Hard, so it passes
 // a tag), ordinary Ranked and promotion (no tag, matching the approved
 // mock, which never names the difficulty while a question is live).
+// What a question's mode adds to its service line. The bank's own words
+// stay out of it: "ordinary" (nearly every question) says nothing a sorter
+// reads on a chart, and "suffix:1S" is the chart's "1S" with a prefix the
+// bank needs and the player does not.
+function modeWord(mode) {
+  if (!mode || mode === 'base' || mode === 'ordinary') return '';
+  return mode.startsWith('suffix:') ? mode.slice('suffix:'.length) : mode;
+}
+
 function destinationLine(q, tag) {
-  const service = [SERVICE_LABEL[q.service] || q.service, q.mode && q.mode !== 'base' ? q.mode : '', q.region_label]
+  const service = [SERVICE_LABEL[q.service] || q.service, modeWord(q.mode), q.region_label]
     .filter(Boolean).join(' · ');
   const code = q.named_destination || q.routing_code || '';
   return { service: tag ? `${service} · ${tag}` : service, code };
@@ -2280,6 +2298,14 @@ function showStart() {
           <span><strong>${esc(t('Shift log'))}${entries.length ? ` (${entries.length})` : ''}</strong></span>
           <span class="lab-arrow" aria-hidden="true">→</span>
         </button>
+        ${/* Settings sits in Profile, which a guest does not have. This is
+              the guest's way to the one setting that needs no account. */ ''}
+        ${signedIn() ? '' : `
+        <button id="home-color-vision" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.colorVision}</span>
+          <span><strong>${esc(t('Color vision'))}</strong></span>
+          <span class="lab-arrow" aria-hidden="true">→</span>
+        </button>`}
       </section>
       ${log.available ? '' : `<p class="warn">${esc(t('This phone is not saving results. Each score is shown once and then gone.'))}</p>`}
       <aside class="lab-disclaimer" aria-label="${esc(t('Independent practice'))}">
@@ -2297,6 +2323,7 @@ function showStart() {
     fillHomePodium(view.querySelector('#home-podium'));
     chartProgress().fillHomeCard(view.querySelector('#home-chart'), () => showChartProgress(showStart, 'home'));
   } else {
+    view.querySelector('#home-color-vision').addEventListener('click', showGuestColorVision);
     view.querySelector('#home-signin').addEventListener('click', () => {
       if (typeof window !== 'undefined' && typeof window.showSortLabEntry === 'function') {
         window.showSortLabEntry('');
