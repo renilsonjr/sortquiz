@@ -49,7 +49,9 @@ test('#335 the BLACK belt colour itself is untouched', () => {
   // Belt colours are routing information. Only how the button is DRAWN
   // changes; the value BELT_STYLE hands to the inline style is the same.
   assert.match(belts, /BLACK:\s+\{ bg: '#000000', fg: '#ffffff' \}/);
-  assert.match(app, /return `<button class="belt" data-belt="\$\{belt\}" style="background:\$\{style\.bg\};color:\$\{style\.fg\}">/);
+  // The button is painted through beltPaint (#532), which in Standard
+  // writes that same value (tests/color-vision.test.mjs holds it to that).
+  assert.match(app, /return `<button class="belt" data-belt="\$\{esc\(belt\)\}" style="\$\{esc\(beltPaint\(belt\)\)\}">/);
 });
 
 test('#335 BLACK gets a border, which is what actually separates it', () => {
@@ -78,7 +80,7 @@ test('#335 the chart chips and the feedback rows are not touched', () => {
   assert.match(app, /beltChip\(belt, 'lab-belt-chip'\)/);
   // The feedback row is the player's own choice now; the right belt moved
   // into the hero block, which is not a .belt either.
-  assert.match(app, /beltChip\(response\.answered, 'answer'\)/);
+  assert.match(app, /beltChip\(response\.answered, 'answer', true\)/);
   assert.doesNotMatch(app, /beltChip\([^)]*, 'belt'\)/);
   // The unscoped rule that DOES reach all four is the one that was already
   // there -- a 1px ring for the chips and the feedback rows. It stays, and

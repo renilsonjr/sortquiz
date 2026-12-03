@@ -99,3 +99,32 @@ export function beltCss(belt, mode = currentColorVision()) {
     + (image ? `;background-image:${image}` : '')
     + (size ? `;background-size:${size}` : '');
 }
+
+// What a belt button, chip or answer block carries in its style attribute.
+// In Standard it is letter for letter what the app has always written, so a
+// player who never opens the setting gets the belts they know.
+export function beltPaint(belt, mode = currentColorVision()) {
+  const setting = normalizeColorVision(mode);
+  // --belt-bg lets the stylesheet put small print on a plate of the same shade.
+  if (setting !== 'standard') return `${beltCss(belt, setting)};--belt-bg:${beltLook(belt, setting).bg}`;
+  const style = BELT_STYLE[belt] ?? { bg: '#333', fg: '#fff' };
+  return `background:${style.bg};color:${style.fg}`;
+}
+
+// The belt's name as it is written on the belt. On a patterned belt the
+// name sits on a plate of the belt's own shade, so the pattern never runs
+// through the letters. `esc` is the caller's HTML escaper.
+export function beltName(belt, esc = (text) => String(text), mode = currentColorVision()) {
+  const look = beltLook(belt, mode);
+  if (look.pattern === 'solid') return esc(belt);
+  return `<b class="belt-plate" style="background-color:${look.bg}">${esc(belt)}</b>`;
+}
+
+// Right and wrong outside Standard: blue and orange instead of green and
+// red, which is the pair a red-green colorblind player cannot tell apart.
+// The night pair reads on the dark page, the day pair on the cream one;
+// index.html sets the same four values and the tests hold the two together.
+export const VERDICT_COLORS = {
+  night: { good: '#7ab8ff', bad: '#ffa24a' },
+  day: { good: '#1d5fb8', bad: '#a85400' },
+};

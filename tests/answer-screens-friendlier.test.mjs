@@ -21,8 +21,10 @@ const ranked = app.slice(app.indexOf('function showRankedFeedback('), app.indexO
 const duel = versus.slice(versus.indexOf('async function submit('), versus.indexOf('belts.forEach((button, index)'));
 
 test('one block draws the right belt for all three modes', () => {
-  assert.match(hero, /class="belt-hero" data-belt="\$\{esc\(belt\)\}" style="background:\$\{style\.bg\};color:\$\{style\.fg\}"/);
-  assert.match(hero, /<strong>\$\{esc\(belt\)\}<\/strong>/);
+  // The block is painted by the Color vision setting (#532): in Standard
+  // that is the belt's own colour, as before (tests/color-vision.test.mjs).
+  assert.match(hero, /class="belt-hero" data-belt="\$\{esc\(belt\)\}" style="\$\{esc\(beltPaint\(belt\)\)\}"/);
+  assert.match(hero, /<strong>\$\{beltName\(belt, esc\)\}<\/strong>/);
   assert.match(practice, /beltHero\(response\.correctBelt,/);
   assert.match(ranked, /beltHero\(response\.correct_belt,/);
   assert.match(duel, /beltHero\(result\.data\.correct_belt, ''\)/);
@@ -30,7 +32,7 @@ test('one block draws the right belt for all three modes', () => {
 
 test('the belt name is never translated', () => {
   // Belt names are routing words: the block prints the name as it is.
-  assert.doesNotMatch(hero, /t\(belt\)/);
+  assert.doesNotMatch(hero, /\bt\(belt\)/);
 });
 
 test('a miss is named as something learned, in every mode', () => {
