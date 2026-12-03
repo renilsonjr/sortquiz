@@ -31,8 +31,8 @@ test('how to play is three steps, on screen before the modes', () => {
   assert.notEqual(how, -1, 'no how-to');
   assert.ok(how < modes.indexOf('<ul class="hd-mode-list">'));
   assert.equal((modes.slice(how, modes.indexOf('</ol>', how)).match(/<li>/g) ?? []).length, 3);
-  // The scoring rules are still behind their own heading, untouched.
-  assert.match(modes, /<details class="hd-rules">/);
+  // The scoring rules are behind the "Understand the rules" button.
+  assert.match(modes, /rulesButtonMarkup\('handler', t, esc\)/);
 });
 
 test('the countdown says what to do, and does not name belts it cannot know', () => {

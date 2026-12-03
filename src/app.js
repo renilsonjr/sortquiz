@@ -31,6 +31,7 @@ import { createHandlerBoard } from './conveyor/board.js';
 import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom } from './versus/logic.js';
+import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 
 const app = document.getElementById('app');
 const log = createShiftLog(typeof localStorage === 'undefined' ? null : localStorage);
@@ -1416,6 +1417,7 @@ async function fillRanked(panel, title) {
       <button id="ranked-start" class="primary" type="button">${esc(atCap ? t('Start promotion') : t('Start quiz'))} <span aria-hidden="true">\u2192</span></button>
 ` : ''}
     </div>
+    ${rulesButtonMarkup('ranked', t, esc)}
     ${closes ? `<p class="lab-intro">${esc(t(open ? 'Closes' : 'Closed'))}: ${esc(closes)}</p>` : ''}
     ${atCap ? `
     <div class="profile-promo">
@@ -3188,6 +3190,9 @@ document.addEventListener('visibilitychange', () => {
     resumeTick?.();
   }
 });
+
+// One listener opens the rules sheet behind every "Understand the rules".
+installRulesButtons({ t: (source, values) => t(source, values), esc });
 
 window.showStart = showStart;
 showStart();

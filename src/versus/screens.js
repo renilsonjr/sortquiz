@@ -7,6 +7,7 @@
 // shell, the translator, the belt buttons, the sounds -- so this module
 // draws Versus and nothing else, and app.js stays the one place that
 // knows how a screen gets on the page.
+import { rulesButtonMarkup } from '../rules.js';
 import { POLL_MS, REVIEW_MS, normalizeCode, tugShare, standing } from './logic.js';
 
 const QUESTION_MS = 5000;
@@ -54,6 +55,7 @@ export function createVersusScreens(deps) {
         <p class="lab-eyebrow">${esc(t('1 vs 1'))}</p>
         <h1 class="lab-title tab-title">${esc(t('Versus'))}</h1>
         ${message ? `<p class="notice" role="status">${esc(message)}</p>` : ''}
+        ${rulesButtonMarkup('versus', t, esc)}
         <section class="home-stripe">
           <p class="lab-eyebrow">${esc(t('Create a room'))}</p>
           <div class="home-shortcuts">

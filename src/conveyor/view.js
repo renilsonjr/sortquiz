@@ -14,6 +14,7 @@
 //     early is the whole skill the game trains.
 import { BELT_STYLE } from './../belts.js';
 import { escapeHtml as esc } from './../common.js';
+import { rulesButtonMarkup } from './../rules.js';
 import { SERVICE_LABEL } from './../questions.js?v=chart-destination-20261108-r2';
 
 // Rule 19: icy cyan, chosen to sit far from the BLUE belt's navy (#1f4e9c) so
@@ -255,19 +256,10 @@ export function createHandlerScreen({
             </button></li>`).join('')}
         </ul>
         ${board ? `<button type="button" class="hd-board-open" data-hd-board-open>${esc(t('Handler leaderboard'))}</button>` : ''}
-        ${/* The five rules were a block as tall as the mode list itself, and
-              on a 390px phone they pushed the last one behind the dock. They
-              are all still here, behind their own heading. */ ''}
-        <details class="hd-rules">
-          <summary>${esc(t('How it scores'))}</summary>
-          <ul>
-            <li>${esc(t('A round lasts one minute. It ends on the clock, not when packages run out.'))}</li>
-            <li>${esc(t('Right belt: one point, times your streak multiplier.'))}</li>
-            <li>${esc(t('Wrong belt, or a package that runs off the end: one point off, and the streak resets.'))}</li>
-            <li>${esc(t('The multiplier rises every {step} in a row and stops at x{cap}. Your score never goes below zero.', { step: COMBO_STEP, cap: COMBO_CAP }))}</li>
-            <li>${esc(t('Each mode keeps its own best score. Scores from different modes are not compared.'))}</li>
-          </ul>
-        </details>
+        ${/* The rules live behind one button, the same one Ranked and
+              Versus carry: it opens a sheet with how the mode works and
+              how it scores. */ ''}
+        ${rulesButtonMarkup('handler', t, esc)}
         <p class="sr-only" data-hd-live role="status" aria-live="polite"></p>
       </section>`;
     for (const button of root.querySelectorAll('[data-hd-mode]')) {

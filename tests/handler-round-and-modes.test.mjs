@@ -47,13 +47,12 @@ test('a mode is one row: the name, and the best score at its end', () => {
   assert.match(html, /\n  \.hd-mode-best \{ flex: none;[^}]*white-space: nowrap; \}/);
 });
 
-test('the five rules are still there, behind their own heading', () => {
+test('the rules are behind the same button Ranked and Versus carry', () => {
   const modes = fn(view, '  function showModes(');
-  assert.match(modes, /<details class="hd-rules">\s*\n\s*<summary>\$\{esc\(t\('How it scores'\)\)\}<\/summary>/);
-  assert.equal((modes.match(/<li>\$\{esc\(t\(/g) ?? []).length, 5);
-  assert.match(html, /\n  \.hd-rules summary \{ display: flex;[^}]*min-height: 58px;/);
-  assert.match(html, /\n  \.hd-rules\[open\] summary::after \{ content: "\\2212"; \}/);
-  assert.match(html, /\n  \.hd-rules summary:focus-visible \{ outline: 3px solid var\(--hd-gold\);/);
+  assert.match(modes, /\$\{rulesButtonMarkup\('handler', t, esc\)\}/);
+  assert.doesNotMatch(modes, /<details class="hd-rules">/);
+  assert.match(html, /\n  \.hd \.rules-open \{ width: 100%;[^}]*min-height: 58px;/);
+  assert.match(html, /\n  \.hd \.rules-open:focus-visible \{ outline: 3px solid var\(--hd-gold\);/);
 });
 
 test('the leaderboard is a row like the modes above it', () => {

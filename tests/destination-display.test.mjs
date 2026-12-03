@@ -66,6 +66,8 @@ function appHarness(values = new Map()) {
     clearTimeout() {}, setTimeout: () => 1,
     setMusicWanted() {}, isSoundEnabled: () => true, toggleSound: () => true,
     manualHref: () => 'assets/manual/sortquiz-manual-en.pdf',
+    // The rules sheet is its own module, tested in rules.test.mjs.
+    installRulesButtons() {}, rulesButtonMarkup: () => '',
   };
   const evaluate = expression => runInNewContext(expression, context);
   evaluate(source);
