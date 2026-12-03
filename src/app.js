@@ -1,4 +1,3 @@
-import { BELT_STYLE } from './belts.js';
 import { avatarEmoji } from './avatars.js';
 import { formatDestinationLabel } from './destination.js?v=chart-destination-20261108-r2';
 import { SERVICE_LABEL } from './questions.js?v=chart-destination-20261108-r2';
@@ -506,12 +505,10 @@ function stopTick() {
   frame = null;
 }
 
-// `followsSetting` is for the chips of the quiz, which follow the player's
-// Color vision setting (#532). The study chart's chips do not yet.
-function beltChip(belt, className, followsSetting = false) {
-  if (followsSetting) return `<div class="${className}" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">${beltName(belt, esc)}</div>`;
-  const style = BELT_STYLE[belt];
-  return `<div class="${className}" data-belt="${esc(belt)}" style="background:${style.bg};color:${style.fg}">${belt}</div>`;
+// Every belt chip follows the player's Color vision setting (#532): the
+// quiz's "Your choice" chip and the study chart's chips alike.
+function beltChip(belt, className) {
+  return `<div class="${className}" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">${beltName(belt, esc)}</div>`;
 }
 
 // Practice: the two ways of practising, together under one tab. Neither
@@ -2989,7 +2986,7 @@ function showFeedback(response) {
             below does; with reduced motion the sentence stays instead. */ ''}
       ${right ? '<div class="quiz-auto-bar" aria-hidden="true"><i></i></div>' : `
       <div class="answer-compare">
-        <div class="answer-row"><span>${esc(t('Your choice'))}</span>${response.answered ? beltChip(response.answered, 'answer', true) : `<strong>${esc(t('No choice'))}</strong>`}</div>
+        <div class="answer-row"><span>${esc(t('Your choice'))}</span>${response.answered ? beltChip(response.answered, 'answer') : `<strong>${esc(t('No choice'))}</strong>`}</div>
       </div>`}
       <p class="why">${esc(language.explanation(response))}</p>
       ${right ? '' : `<button id="continue" class="primary" type="button">${esc(t('Got it, next'))}</button>`}

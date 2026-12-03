@@ -8,6 +8,7 @@ import {
   BELT_PALETTES, BELT_PATTERN, COLOR_VISION_MODES, VERDICT_COLORS, beltCss, beltLook,
   beltName, beltPaint, currentColorVision, normalizeColorVision, setColorVision,
 } from '../src/colorVision.js';
+import { SPARK_RGB, VERDICT, VERDICT_COLOR_VISION, verdictSpec } from '../src/conveyor/view.js';
 import { createLanguage } from '../src/i18n.js?v=chart-destination-20261108-r2';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
@@ -168,7 +169,7 @@ test('every belt the quiz draws goes through the setting', () => {
   assert.match(chip, /style="\$\{esc\(beltPaint\(belt\)\)\}">\$\{beltName\(belt, esc\)\}<\/span>/);
   // Practice draws its own buttons and its own "Your choice" chip.
   assert.match(app, /<button class="belt" data-belt="\$\{esc\(belt\)\}" style="\$\{esc\(beltPaint\(belt\)\)\}">\$\{beltName\(belt, esc\)\}<\/button>/);
-  assert.match(app, /beltChip\(response\.answered, 'answer', true\)/);
+  assert.match(app, /beltChip\(response\.answered, 'answer'\)/);
   // Versus is handed the same three functions, it draws none of its own.
   const versus = read('src/versus/screens.js');
   assert.match(versus, /beltButton, questionLabel, rqChip, beltHero, backLink,/);
@@ -209,4 +210,57 @@ test('right and wrong never rest on color alone', () => {
   // The new rules use no CSS nesting, which older phones do not read.
   const block = html.slice(html.indexOf('Color vision in the quiz (#532'), html.indexOf('/* The label on a served question'));
   assert.doesNotMatch(block, /&\s*\./);
+});
+
+// ---- Slice 4: everything else that is colored ------------------------------
+
+const CV = 'html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"])';
+
+test('the study chart chips follow the setting like the quiz chips', () => {
+  const app = read('src/app.js');
+  const chip = app.slice(app.indexOf('function beltChip('), app.indexOf('function beltChip(') + 220);
+  assert.match(chip, /style="\$\{esc\(beltPaint\(belt\)\)\}">\$\{beltName\(belt, esc\)\}<\/div>/);
+  assert.match(app, /beltChip\(belt, 'lab-belt-chip'\)/);
+  // Nothing in the app paints a belt from the raw colors any more.
+  assert.doesNotMatch(app, /BELT_STYLE/);
+  assert.doesNotMatch(read('src/conveyor/view.js'), /BELT_STYLE/);
+});
+
+test('chart progress: each state has a shape of its own, not only a color', () => {
+  const html = read('index.html');
+  // The dot: learning is half full, needs work is a hollow ring.
+  assert.ok(html.includes(`${CV} .cp-dot.is-learning { background: linear-gradient(90deg, var(--gold) 50%, transparent 50%); border: 2px solid var(--gold); }`));
+  assert.ok(html.includes(`${CV} .cp-dot.is-weak { background: transparent; border: 3px solid var(--bad); }`));
+  // The bar across the top and a row's own bar: striped, and hollow.
+  assert.ok(html.includes(`${CV} .cp-split .is-learning, ${CV} .cp-row.is-learning .cp-bar i { background: repeating-linear-gradient(`));
+  assert.ok(html.includes(`${CV} .cp-split .is-weak, ${CV} .cp-row.is-weak .cp-bar i { background: transparent; box-shadow: inset 0 0 0 2px var(--bad); }`));
+  // Day gold is not for marks on cream: the ring gold is.
+  assert.ok(html.includes(`html[data-theme="day"]${CV.slice(4)} .cp-dot.is-learning { background: linear-gradient(90deg, var(--gold-ring) 50%`));
+  // The row is rated in the markup, so the bar has a state to draw.
+  assert.match(read('src/progressScreens.js'), /<li class="cp-row is-\$\{esc\(row\.status\)\}"/);
+});
+
+test('Handler: the wash is blue and orange outside Standard, with the same glyphs', () => {
+  for (const kind of ['sorted', 'missort', 'dropped']) {
+    assert.equal(verdictSpec(kind, 'standard'), VERDICT[kind]);
+    for (const mode of ['redgreen', 'blueyellow', 'nocolor']) {
+      assert.equal(verdictSpec(kind, mode), VERDICT_COLOR_VISION[kind]);
+      assert.equal(verdictSpec(kind, mode).glyph, VERDICT[kind].glyph);
+    }
+  }
+  const hex = (rgb) => `#${rgb.split(',').map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+  const right = hex(VERDICT_COLOR_VISION.sorted.rgb);
+  const wrong = hex(VERDICT_COLOR_VISION.missort.rgb);
+  for (const view of ['protan', 'deutan', 'tritan']) {
+    assert.ok(apart(seen(right, view), seen(wrong, view)) >= 20, `${view}: ${apart(seen(right, view), seen(wrong, view)).toFixed(1)}`);
+    // And the blue is not the streak's icy spark.
+    assert.ok(apart(seen(right, view), seen(hex(SPARK_RGB), view)) >= 12, `${view} spark: ${apart(seen(right, view), seen(hex(SPARK_RGB), view)).toFixed(1)}`);
+  }
+  assert.match(read('src/conveyor/view.js'), /const spec = verdictSpec\(kind\);/);
+});
+
+test('Handler: a patterned destination keeps its words on plates', () => {
+  const html = read('index.html');
+  assert.ok(html.includes(`${CV} .hd-dest-arrow, ${CV} .hd-dest-name, ${CV} .hd-dest-sub { padding: 0 6px; border-radius: 6px; background: var(--belt-bg); opacity: 1; }`));
+  assert.match(read('src/conveyor/view.js'), /button\.style\.cssText = option \? beltPaint\(option\.belt\) : ''/);
 });
