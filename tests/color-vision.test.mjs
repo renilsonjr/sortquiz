@@ -292,7 +292,16 @@ test('the Ranked answer line keeps the bank\'s own words out', () => {
   assert.equal(modeWord('suffix:2S'), '2S');
   assert.equal(modeWord('+1'), '+1');
   assert.equal(modeWord('EAM'), 'EAM');
-  assert.match(app, /SERVICE_LABEL\[q\.service\] \|\| q\.service, modeWord\(q\.mode\), q\.region_label\]/);
+  // The line itself: service, mode word, state. '*' is the bank's mark for a
+  // code with no state of its own, and it is not a word for the player.
+  const start = app.indexOf('function destinationLine(');
+  const line = new Function('SERVICE_LABEL', `${source}; ${app.slice(start, app.indexOf('\n}\n', start) + 2)}; return destinationLine;`)({ NDA: 'Next Day Air' });
+  assert.deepEqual(line({ service: 'NDA', mode: 'ordinary', region_label: 'NY', routing_code: '102' }),
+    { service: 'Next Day Air · NY', code: '102' });
+  assert.deepEqual(line({ service: 'NDA', mode: 'ordinary', region_label: '*', routing_code: '314' }),
+    { service: 'Next Day Air', code: '314' });
+  assert.deepEqual(line({ service: 'NDA', mode: '+1', region_label: '*', named_destination: 'WORLD' }, 'tie'),
+    { service: 'Next Day Air · +1 · tie', code: 'WORLD' });
   // Every mode in the bank is one of the kinds handled above.
   const bank = JSON.parse(read('backend/data/ranked/routes-v1.json'));
   const modes = new Set(JSON.stringify(bank).match(/"mode":"[^"]*"/g).map((m) => m.slice(8, -1)));

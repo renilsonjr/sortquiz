@@ -63,3 +63,8 @@ test('on a desktop the figures cross the whole panel', () => {
   const desk = html.slice(html.lastIndexOf('@media (min-width: 900px)'));
   assert.match(desk, /#profile-panel > \.home-stripe,\s*\.screen-profile > #profile-panel > \.profile-promo \{ grid-column: 1 \/ -1; \}/);
 });
+
+test('the promotion notice reads in both themes', () => {
+  // It carried a fixed day brown, which was near invisible on the night card.
+  assert.match(html, /\.profile-promo p \{[^}]*color: var\(--muted\);/);
+});

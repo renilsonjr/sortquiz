@@ -8,7 +8,7 @@ Abre **sortquiz.app** en tu teléfono. Esa es toda la app; no hay nada que insta
 
 ## 1. Crea tu cuenta
 
-**Paso 1.** En la pantalla de inicio de sesión, toca **Need a Quiz Code? Create an account** (crear una cuenta).
+**Paso 1.** En la pantalla de inicio de sesión, toca **Create account** (crear cuenta).
 ![](screens/es/01-login-create.jpg)
 
 **Paso 2.** Elige un **nombre de usuario**: de 3 a 24 letras, números o `_`. Los demás jugadores lo ven en la clasificación. No se puede cambiar después, así que elige bien. **Lo necesitas cada vez que entras.** Toca **Crear cuenta**.
@@ -34,17 +34,17 @@ Tu perfil muestra tu **etiqueta**: seis letras y números, como `#AB12CD`. Nunca
 
 ### Cada pregunta es una etiqueta de envío
 Cada pregunta muestra la etiqueta de un paquete, como las del trabajo. Busca dos cosas en ella:
-- **El código de ruta**, la línea grande del centro: el estado y el código, como `TX 781 6-62`. Lee los tres primeros dígitos y el siguiente (`781 6`), y búscalos en la tabla (parte 5).
+- **El código de ruta**, la línea grande del centro: el estado y el código, como `NY 102 9-21`. Lee los tres primeros dígitos y el siguiente (`102 9`), y búscalos en la tabla (parte 5).
 - **El servicio**, justo debajo: Ground, Next Day Air, 2 Day Air o 3 Day Select. El mismo código puede ir a otra banda en otro servicio.
 
 Después toca el color de la banda a la que va el paquete. El nombre, la calle y el número de rastreo de la etiqueta son inventados, y la etiqueta dice **NOT A REAL LABEL**.
 
 ### Practica (no necesitas cuenta)
-Toca **Practica**, luego **Haz una prueba**, y elige una prueba. Cada pregunta te da **15 segundos** para leer la etiqueta de envío y tocar la banda. La práctica **nunca** cambia tus puntos, así que úsala para aprender la tabla.
+Toca **Practica** y elige una prueba. Cada pregunta te da **15 segundos** para leer la etiqueta de envío y tocar la banda. La práctica **nunca** cambia tus puntos, así que úsala para aprender la tabla.
 ![](screens/es/07-practice-pick.jpg) ![](screens/es/08-practice-question.jpg)
 
 ### Clasificatorio (cuenta para los puntos)
-En Inicio toca **Jugar Clasificatorio** y luego **Empezar prueba del Clasificatorio**. Tienes que haber iniciado sesión.
+En Inicio toca **Jugar Clasificatorio** y luego **Empezar la prueba**. Tienes que haber iniciado sesión.
 ![](screens/es/05-home-play-ranked.jpg) ![](screens/es/09-ranked-start.jpg)
 - **15 preguntas**: 5 fáciles, 5 intermedias, 5 difíciles.
 - **10 segundos** por pregunta.
@@ -155,7 +155,7 @@ La clasificación de la competencia muestra solo a los jugadores que cumplen. Lo
 No hay botón para recuperarlo. Toca **¿Olvidaste tu Quiz Code?** para dejar un mensaje y luego busca al responsable **en persona en el trabajo**. Te puede dar un código nuevo para la **misma** cuenta. Tus puntos se mantienen.
 
 **¿Puedo cambiar mi Quiz Code?**
-Sí, con la sesión iniciada: **Perfil → Ajustes → Cambiar mi Quiz Code**. Escribe tu código actual y recibes uno nuevo. El anterior deja de funcionar al momento. Los códigos de antes también siguen funcionando.
+Sí, con la sesión iniciada: **Perfil → Ajustes → Cambiar Quiz Code**. Toca **Cambiar Quiz Code** y recibes uno nuevo. La app puede pedirte primero tu código actual. El anterior deja de funcionar al momento, y se cierra la sesión en tus otros teléfonos u ordenadores. Guarda el código nuevo enseguida.
 ![](screens/es/17-change-code.jpg)
 
 **Olvidé mi nombre de usuario.**
