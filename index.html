@@ -2564,6 +2564,21 @@
   html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-mark.good, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-gain.good, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .q-streak { color: var(--good); background: rgba(122, 184, 255, 0.14); border-color: rgba(122, 184, 255, 0.45); }
   html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-mark.bad, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .rq-gain.lost { color: var(--bad); background: rgba(255, 162, 74, 0.14); border-color: rgba(255, 162, 74, 0.45); }
   html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .q-ticks i.miss { background: transparent; box-shadow: inset 0 0 0 2px var(--bad); }
+  /* Color vision, everything else that is colored (#532, slice 4).
+     Chart progress has four states and told them apart by green, gold and
+     red. Outside Standard each state also has a shape of its own, the same
+     on the dot, on the bar across the top and on a row's own bar: strong
+     is full, learning is striped, needs work is hollow, not rated stays
+     dashed. */
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-dot { width: 12px; height: 12px; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-dot.is-learning { background: linear-gradient(90deg, var(--gold) 50%, transparent 50%); border: 2px solid var(--gold); }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-dot.is-weak { background: transparent; border: 3px solid var(--bad); }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-split .is-learning, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-row.is-learning .cp-bar i { background: repeating-linear-gradient(135deg, var(--gold) 0 4px, transparent 4px 7px); }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-split .is-weak, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-row.is-weak .cp-bar i { background: transparent; box-shadow: inset 0 0 0 2px var(--bad); }
+  html[data-theme="day"]:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-dot.is-learning { background: linear-gradient(90deg, var(--gold-ring) 50%, transparent 50%); border-color: var(--gold-ring); }
+  html[data-theme="day"]:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-split .is-learning, html[data-theme="day"]:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-row.is-learning .cp-bar i { background: repeating-linear-gradient(135deg, var(--gold-ring) 0 4px, transparent 4px 7px); }
+  /* The study chart's chips are small: the plate is as tight as the chip. */
+  .lab-belt-chip .belt-plate { padding: 0 5px; border-radius: 999px; }
   /* The label on a served question (Ranked, tie-break, Versus). The stake
      pill that rode on the old route card sits above it. */
   .rq-label { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0; }
@@ -2706,6 +2721,9 @@
   .hd-dest-arrow { font-size: 26px; line-height: 1; font-weight: 600; opacity: .85; }
   .hd-dest-name { font-size: clamp(12px, 3.2vw, 18px); font-weight: 800; letter-spacing: .04em; }
   .hd-dest-sub { font-size: 9.5px; letter-spacing: .08em; opacity: .75; font-weight: 700; }
+  /* Color vision (#532): a patterned destination keeps its words on plates
+     of the belt's own shade (--belt-bg comes with the belt's paint). */
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .hd-dest-arrow, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .hd-dest-name, html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .hd-dest-sub { padding: 0 6px; border-radius: 6px; background: var(--belt-bg); opacity: 1; }
 
   /* The cartoon combo badge: top right, above the destinations, clear of
      the belt by the gutter stageLayout() reserves. Scale and blur on the way

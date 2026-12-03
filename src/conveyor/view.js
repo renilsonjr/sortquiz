@@ -12,7 +12,7 @@
 //   * The combo badge sits OFF TO THE RIGHT and never over the lane. A centred
 //     badge covered the code on the package coming down, and reading that code
 //     early is the whole skill the game trains.
-import { BELT_STYLE } from './../belts.js';
+import { beltPaint, currentColorVision } from './../colorVision.js';
 import { escapeHtml as esc } from './../common.js';
 import { rulesButtonMarkup } from './../rules.js';
 import { SERVICE_LABEL } from './../questions.js?v=chart-destination-20261108-r2';
@@ -28,6 +28,17 @@ export const VERDICT = {
   missort: { rgb: '248,113,113', glyph: '✗' },
   dropped: { rgb: '248,113,113', glyph: '✗' },
 };
+// Outside the Standard Color vision setting (#532) the wash is blue and
+// orange, the pair the quiz uses. The blue is deeper than the quiz's so it
+// stays apart from the icy spark above; the glyph is the same.
+export const VERDICT_COLOR_VISION = {
+  sorted: { rgb: '64,140,255', glyph: '✓' },
+  missort: { rgb: '255,162,74', glyph: '✗' },
+  dropped: { rgb: '255,162,74', glyph: '✗' },
+};
+export function verdictSpec(kind, mode = currentColorVision()) {
+  return (mode === 'standard' ? VERDICT : VERDICT_COLOR_VISION)[kind];
+}
 // A dropped package takes this long to fall past the end of the belt.
 export const DEPART_S = 0.55;
 // How long the line under the controls says where a missed package belonged
@@ -721,7 +732,7 @@ export function createHandlerScreen({
   // red-green colour blindness and a player with the sound off would then
   // have no verdict at all.
   function paintVerdict(w, h, kind, alpha) {
-    const spec = VERDICT[kind];
+    const spec = verdictSpec(kind);
     if (!spec) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -941,11 +952,12 @@ export function createHandlerScreen({
     shownOptions = key;
     for (const button of root.querySelectorAll('[data-hd-side]')) {
       const option = options[Number(button.dataset.hdSide)];
-      const style = option ? BELT_STYLE[option.belt] : null;
       button.querySelector('.hd-dest-name').textContent = option ? option.belt : '';
       button.disabled = !option;
-      button.style.background = style?.bg ?? '';
-      button.style.color = style?.fg ?? '';
+      // Painted by the Color vision setting (#532): in Standard the belt's
+      // own colour, otherwise its shade and pattern. The stylesheet puts the
+      // words on a plate (--belt-bg) when there is a pattern under them.
+      button.style.cssText = option ? beltPaint(option.belt) : '';
     }
   }
 

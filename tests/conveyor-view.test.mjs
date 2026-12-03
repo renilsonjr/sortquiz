@@ -158,7 +158,9 @@ test('every control can be reached by finger and by keyboard', () => {
 
 test('both destinations show the belt name, never the colour alone', () => {
   assert.match(viewSource, /\.hd-dest-name'\)\.textContent = option \? option\.belt : ''/);
-  assert.match(viewSource, /BELT_STYLE\[option\.belt\]/);
+  // The colour comes through the Color vision setting (#532), which in
+  // Standard is the belt's own colour.
+  assert.match(viewSource, /button\.style\.cssText = option \? beltPaint\(option\.belt\) : ''/);
 });
 
 test('Handler keeps a skin of its own and does not follow the day theme', () => {

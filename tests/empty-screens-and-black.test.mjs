@@ -80,7 +80,7 @@ test('#335 the chart chips and the feedback rows are not touched', () => {
   assert.match(app, /beltChip\(belt, 'lab-belt-chip'\)/);
   // The feedback row is the player's own choice now; the right belt moved
   // into the hero block, which is not a .belt either.
-  assert.match(app, /beltChip\(response\.answered, 'answer', true\)/);
+  assert.match(app, /beltChip\(response\.answered, 'answer'\)/);
   assert.doesNotMatch(app, /beltChip\([^)]*, 'belt'\)/);
   // The unscoped rule that DOES reach all four is the one that was already
   // there -- a 1px ring for the chips and the feedback rows. It stays, and
