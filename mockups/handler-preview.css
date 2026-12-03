@@ -2531,6 +2531,12 @@
   @media (max-height: 760px) { .sl-big { display: none; } }
   @media (max-height: 700px) { .sl-top { display: none; } .sl-ship { padding-top: 6px; } }
 
+  /* Home, after a season: the three hat winners sit above the prize line,
+     in the same stripe, with the stripe's own rhythm. `:not([hidden])`
+     because a display rule would otherwise show the empty box. */
+  .home-winners:not([hidden]) { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .home-winners-line { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+
   /* ---------------------------------------------------------------------
      Handler, the conveyor mini-game (#395).
 

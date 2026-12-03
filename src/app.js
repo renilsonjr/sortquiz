@@ -1423,7 +1423,24 @@ const SEASON_LINE = {
   },
 };
 
+// The season's name as the app says it. A Pre-Season is named by the app,
+// in its language, and numbered once it follows a finished season
+// ("Pre-Season 2"); an official season carries the owner's own label.
+function seasonTitle(season) {
+  if (season.phase !== 'pre_season') return season.label;
+  return season.pre_season_number > 1
+    ? `${t('Pre-Season')} ${season.pre_season_number}`
+    : t('Pre-Season');
+}
+
 function seasonLine(season) {
+  // The Pre-Season after a finished season has no announced start to
+  // wait for: it says what ended and that these points win nothing.
+  if (season.phase === 'pre_season' && season.status === 'open' && season.last_season_label) {
+    return t('{name}. {season} has ended. Ranked stays open, but it wins no prize until the next official season.', {
+      name: seasonTitle(season), season: season.last_season_label,
+    });
+  }
   const line = (SEASON_LINE[season.phase] ?? {})[season.status] ?? '';
   // #452: the owner announced the start; without it, say nothing invented
   if (line.includes('{date}')) {
@@ -1467,7 +1484,7 @@ async function fillRanked(panel, title) {
     panel.querySelector('#ranked-board').addEventListener('click', showLeaderboard);
     return;
   }
-  const seasonName = season.phase === 'pre_season' ? t('Pre-Season') : season.label;
+  const seasonName = seasonTitle(season);
   title.textContent = seasonName;
   const closes = season.closes_at ? language.dateTime(season.closes_at) : null;
   // A new quiz is offered only while the season admits one. Closing and
@@ -2301,6 +2318,7 @@ function showStart() {
           </div>
           <div id="home-progress" hidden></div>
           <button id="home-ranked" class="primary" type="button">${esc(t('Play Ranked'))} <span aria-hidden="true">→</span></button>
+          <p class="home-climb-note" id="home-ranked-closed" hidden>${esc(t('Ranked is closed while the season results are settled.'))}</p>
           ` : `
           <div class="home-standing"><small>${esc(t('Playing as guest'))}</small><b class="home-standing-note">${esc(t('Sign in to compete'))}</b></div>
           <button id="home-signin" class="primary" type="button">${esc(t('Sign in'))} <span aria-hidden="true">→</span></button>
@@ -2316,6 +2334,9 @@ function showStart() {
            and the shortcuts on a phone; the desktop grid gives it a row
            of its own under both. -->
       <section class="home-stripe home-board home-split-board">
+        ${/* The finished season's three hat winners, until the next season
+              is launched. Empty and hidden when there is no such season. */ ''}
+        ${signedIn() ? '<div id="home-winners" class="home-winners" hidden></div>' : ''}
         <p class="lab-eyebrow">${esc(t('Prize and standings'))}</p>
         ${prizeLine({ howTo: true })}
         ${signedIn() ? `
@@ -2378,6 +2399,7 @@ function showStart() {
     view.querySelector('#home-board-open').addEventListener('click', showLeaderboard);
     fillHomeIdentity(view);
     fillHomePodium(view.querySelector('#home-podium'));
+    fillHomeWinners(view.querySelector('#home-winners'));
     chartProgress().fillHomeCard(view.querySelector('#home-chart'), () => showChartProgress(showStart, 'home'));
   } else {
     view.querySelector('#home-color-vision').addEventListener('click', showGuestColorVision);
@@ -2418,6 +2440,39 @@ async function fillHomePodium(box) {
   box.hidden = false;
 }
 
+// "Season 1 · final": the three hat winners of the season that ended, on
+// Home for as long as the app is in the Pre-Season after it (owner
+// decision 2026-12-03). The read answers 404 at any other time, and the
+// card then stays hidden. Three winners stand on the podium the
+// leaderboard draws; fewer are listed by name, since a podium needs three.
+async function fillHomeWinners(box) {
+  if (!box) return;
+  const board = await api('/ranked/leaderboard/final');
+  if (!board || !box.isConnected) return;
+  const winners = board.rows.filter((row) => row.hat);
+  if (winners.length === 0) return;
+  const { hasPodium, podium } = boardPodium({ rows: winners, prizes_final: true });
+  const shown = hasPodium
+    ? `<div class="podium-card">${podium}</div>`
+    : `<ol class="board">${winners.map((row) => `
+        <li class="board-hat${row.you ? ' board-you' : ''}">
+          <span class="board-place">${row.place}</span>
+          <span class="board-who"><b>${esc(row.username)}</b><small><span class="board-marker board-marker-hat">${esc(t('Hat winner'))}</span></small></span>
+          <b class="board-points">${language.number(row.points)}</b>
+        </li>`).join('')}</ol>`;
+  box.innerHTML = `
+    <p class="lab-eyebrow">${esc(t('{season} · final', { season: board.season_label }))}</p>
+    <p class="home-winners-line">${esc(t('The three UPS hats went to:'))}</p>
+    ${shown}
+    <button id="home-final-open" class="lab-choice" type="button">
+      <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
+      <span><strong>${esc(t('Final results'))}</strong></span>
+      <span class="lab-arrow" aria-hidden="true">→</span>
+    </button>`;
+  box.querySelector('#home-final-open').addEventListener('click', showFinalBoard);
+  box.hidden = false;
+}
+
 // The signed-in parts of Home, read from the endpoints Ranked and Profile
 // already use: the season name, the balance, and the place in the standings
 // when the player has one. A guest never reaches here. Each read may fail on
@@ -2428,8 +2483,17 @@ async function fillHomeIdentity(view) {
   ]);
   const pill = view.querySelector('#home-season');
   if (pill && season) {
-    pill.textContent = season.phase === 'pre_season' ? t('Pre-Season') : season.label;
+    pill.textContent = seasonTitle(season);
     pill.hidden = false;
+  }
+  // Between a season's end and its results Ranked admits no quiz: the
+  // Ranked screen has no Start button then, so Home does not send the
+  // player there for one. The button comes back with the next Pre-Season.
+  const play = view.querySelector('#home-ranked');
+  if (play && season && season.status !== 'open') {
+    play.hidden = true;
+    const closed = view.querySelector('#home-ranked-closed');
+    if (closed) closed.hidden = false;
   }
   const box = view.querySelector('#home-ident');
   if (!box || !entry) return;

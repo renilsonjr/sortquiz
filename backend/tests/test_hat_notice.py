@@ -108,6 +108,35 @@ class HatNoticeTests(unittest.TestCase):
         self.assertEqual(guest.get("/api/auth/hat-notice").status_code, 401)
         self.assertEqual(guest.post("/api/auth/hat-notice/seen").status_code, 401)
 
+    # --- once the season it invites to is over ---
+
+    def _official(self, *, closes):
+        migrate.execute(
+            self.conn,
+            "INSERT INTO seasons (phase, label, opened_at, closes_at)"
+            f" VALUES ('official', 'Peak', now() - interval '30 days', now() + interval '{closes}')",
+        )
+        self.conn.commit()
+
+    def test_it_shows_while_the_official_season_runs(self):
+        client, account = self._player("hat_running")
+        self._approve(account, "r-running")
+        self._official(closes="1 day")
+        self.assertTrue(self._shows(client))
+
+    def test_it_stops_once_the_official_season_has_ended(self):
+        client, account = self._player("hat_late")
+        self._approve(account, "r-late")
+        self._official(closes="-1 minute")
+        self.assertFalse(self._shows(client))
+        # hidden, not read: the approval row is left as it was
+        row = migrate.fetch_one(
+            self.conn,
+            "SELECT notice_seen_at FROM participant_links WHERE account_id = %s", (account,),
+        )
+        self.conn.commit()
+        self.assertIsNone(row["notice_seen_at"])
+
 
 if __name__ == "__main__":
     unittest.main()
