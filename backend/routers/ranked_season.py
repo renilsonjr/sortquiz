@@ -252,8 +252,9 @@ def season_notice(conn=Depends(get_plain_db)):
             "started": False, "label": None, "started_at": None, "closes_at": None,
             **announced,
         }
-    current = seasons.current_season_status(conn, deps.CLOCK.now())
-    closes_at = current.closes_at if current else None
+    # the official season's own end, not the newest season's: once the next
+    # Pre-Season opens, the newest season has no end at all
+    closes_at = seasons.season_status(conn, fact.season_id, deps.CLOCK.now()).closes_at
     return {
         "started": True,
         "label": fact.label,

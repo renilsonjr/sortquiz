@@ -55,6 +55,14 @@ class TiebreakPlayTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+        # Nobody here is on the official board (no approval, no season quiz),
+        # so the request sweep finds the hats "final" at once and would open
+        # the next Pre-Season, resetting the balances these tests read. That
+        # step has its own tests (test_season_rollover); keep it out of here.
+        patcher = mock.patch("backend.ranked.rollover.open_next_pre_season")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
         self.season = migrate.fetch_one(
             self.conn,
             "INSERT INTO seasons (phase, label, opened_at, closes_at, closed_at, frozen_at)"

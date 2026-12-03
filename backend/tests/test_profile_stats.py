@@ -151,8 +151,10 @@ class LeaderboardPlaceTests(_StatsBase):
     def _official_season(self):
         season_id = migrate.fetch_one(
             self.conn,
+            # a moment after any Pre-Season made in the same transaction:
+            # the newest season is the phase the app is in
             "INSERT INTO seasons (phase, label, opened_at) VALUES"
-            " ('official', 'Peak Season', now()) RETURNING id",
+            " ('official', 'Peak Season', now() + interval '1 second') RETURNING id",
         )["id"]
         return season_id
 

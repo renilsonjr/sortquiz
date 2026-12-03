@@ -50,6 +50,7 @@ class SeasonNoticeTests(unittest.TestCase):
             "backend.ranked.season_close.finish_due_seasons",
             "backend.ranked.tiebreaks.close_due_rounds",
             "backend.ranked.tiebreaks.finalize_prizes",
+            "backend.ranked.rollover.open_next_pre_season",
             "backend.support.retention.purge_due_cases",
             "backend.auth.deletion.purge_deleted_accounts",
         ):
@@ -81,6 +82,42 @@ class SeasonNoticeTests(unittest.TestCase):
         # the owner's announcement (#452): Dec 1, 2026 00:00 Eastern = 05:00 UTC
         self.assertEqual(body["announced_start"], "2026-12-01T05:00:00+00:00")
         self.assertEqual(body["announced_end"], "2027-01-01T04:59:00+00:00")
+
+    def test_after_the_next_pre_season_opens_it_still_gives_the_season_end(self):
+        # the newest season is then a Pre-Season with no end at all; the
+        # notice is about the official season and keeps that season's end
+        conn = migrate.connect(self.conninfo)
+        self.addCleanup(conn.close)
+        ids = [
+            migrate.fetch_one(
+                conn,
+                "INSERT INTO seasons (phase, label, opened_at, closes_at, closed_at,"
+                " frozen_at, prizes_final_at) VALUES (%s, %s, %s, %s, %s, %s, %s)"
+                " RETURNING id",
+                row,
+            )["id"]
+            for row in (
+                ("official", "Notice Season", "2026-12-01T05:00:00+00:00",
+                 "2027-01-01T04:59:00+00:00", "2027-01-01T04:59:00+00:00",
+                 "2027-01-01T05:04:00+00:00", "2027-01-01T05:04:00+00:00"),
+                ("pre_season", "Notice Pre-Season 2", "2027-01-01T05:04:00+00:00",
+                 None, None, None, None),
+            )
+        ]
+        conn.commit()
+
+        def remove():
+            migrate.execute(conn, "DELETE FROM seasons WHERE id = ANY(%s)", (ids,))
+            conn.commit()
+
+        self.addCleanup(remove)
+        self._refuse_every_sweep()
+
+        body = self.client.get("/api/ranked/season/notice").json()
+
+        self.assertTrue(body["started"])
+        self.assertEqual(body["label"], "Notice Season")
+        self.assertEqual(body["closes_at"], "2027-01-01T04:59:00+00:00")
 
     def test_it_still_needs_no_account(self):
         self._refuse_every_sweep()
