@@ -34,7 +34,7 @@ test('the page keeps one h1, the hidden "Home"; the greeting is not a heading', 
 });
 
 test('a first visit is invited to play instead of shown zeros', () => {
-  // Never finished a Ranked quiz and nothing on the balance.
+  // Never finished a Quiz Cup quiz and nothing on the balance.
   assert.match(fill, /const firstTime = Boolean\(stats\) && !stats\.best_ranked && entry\.points === 0 && rankedOpen;/);
   assert.match(fill, /t\('Play your first quiz'\)/);
   assert.match(fill, /t\('Everyone starts in Iron\. 1,000 points takes you to Bronze\.'\)/);
@@ -83,7 +83,7 @@ test('every new string has its Spanish, and badge names stay as the app writes t
   assert.match(i18n, /'Todos empiezan en Iron\. Con 1,000 puntos llegas a Bronze\.'/);
 });
 
-// --- After a season: the winners on Home, Pre-Season 2, a closed Ranked ---
+// --- After a season: the winners on Home, Pre-Season 2, a closed Quiz Cup ---
 
 function fnBody(name) {
   const start = app.indexOf(name);
@@ -111,7 +111,7 @@ test('the winners box cannot show itself while empty', () => {
   assert.doesNotMatch(html, /\n  \.home-winners \{[^}]*display:/);
 });
 
-test('a later Pre-Season is numbered on Home and on Ranked', () => {
+test('a later Pre-Season is numbered on Home and on Quiz Cup', () => {
   const title = fnBody('function seasonTitle');
   assert.match(title, /season\.pre_season_number > 1/);
   assert.match(title, /t\('Pre-Season'\)\} \$\{season\.pre_season_number\}/);
@@ -122,28 +122,28 @@ test('a later Pre-Season is numbered on Home and on Ranked', () => {
 test('the Pre-Season after a season says what ended, not an announced start', () => {
   const line = fnBody('function seasonLine');
   assert.match(line, /season\.last_season_label/);
-  assert.match(line, /has ended\. Ranked stays open, but it wins no prize/);
+  assert.match(line, /has ended\. Quiz Cup stays open, but it wins no prize/);
   // and it is decided before the announced-date sentence is reached
   assert.ok(line.indexOf('last_season_label') < line.indexOf('announced_start'));
 });
 
-test('Home does not offer Play Ranked while Ranked admits no quiz', () => {
+test('Home does not offer Play Quiz Cup while Quiz Cup admits no quiz', () => {
   const body = fnBody('async function fillHomeIdentity');
   assert.match(body, /season\.status !== 'open'/);
   assert.match(body, /play\.hidden = true/);
   assert.match(home, /id="home-ranked-closed" hidden/);
-  assert.match(home, /Ranked is closed while the season results are settled\./);
+  assert.match(home, /Quiz Cup is closed while the season results are settled\./);
 });
 
 test('the after-season strings have their Spanish', () => {
-  for (const key of ['{name}. {season} has ended. Ranked stays open, but it wins no prize until the next official season.',
-    'Ranked is closed while the season results are settled.', '{season} · final', 'The three UPS hats went to:',
+  for (const key of ['{name}. {season} has ended. Quiz Cup stays open, but it wins no prize until the next official season.',
+    'Quiz Cup is closed while the season results are settled.', '{season} · final', 'The three UPS hats went to:',
     'Final results']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
 });
 
-test('a first visit is not invited to a quiz while Ranked is closed', () => {
+test('a first visit is not invited to a quiz while Quiz Cup is closed', () => {
   // "Play your first quiz" used to sit right above "Ranked is closed".
   const body = fnBody('async function fillHomeIdentity');
   assert.match(body, /const rankedOpen = !season \|\| season\.status === 'open';/);

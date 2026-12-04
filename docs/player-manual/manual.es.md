@@ -43,8 +43,8 @@ Después toca el color de la banda a la que va el paquete. El nombre, la calle y
 Toca **Practica** y elige una prueba. Cada pregunta te da **15 segundos** para leer la etiqueta de envío y tocar la banda. La práctica **nunca** cambia tus puntos, así que úsala para aprender la tabla.
 ![](screens/es/07-practice-pick.jpg) ![](screens/es/08-practice-question.jpg)
 
-### Clasificatorio (cuenta para los puntos)
-En Inicio toca **Jugar Clasificatorio** y luego **Empezar la prueba**. Tienes que haber iniciado sesión.
+### Quiz Cup (cuenta para los puntos)
+En Inicio toca **Jugar Quiz Cup** y luego **Empezar la prueba**. Tienes que haber iniciado sesión.
 ![](screens/es/05-home-play-ranked.jpg) ![](screens/es/09-ranked-start.jpg)
 - **15 preguntas**: 5 fáciles, 5 intermedias, 5 difíciles.
 - **10 segundos** por pregunta.
@@ -73,7 +73,7 @@ Si se acaba el tiempo, cuenta como incorrecta. Al final ves tu resultado y tu nu
 | Challenger | 4,001 o más |
 
 ### Ascenso
-Cuando llegas al tope de tu insignia (1,000 / 2,000 / 3,000 / 4,000), el Clasificatorio normal se detiene. En su lugar aparece **Empezar el ascenso**.
+Cuando llegas al tope de tu insignia (1,000 / 2,000 / 3,000 / 4,000), la Quiz Cup normal se detiene. En su lugar aparece **Empezar el ascenso**.
 - Necesitas **15 de 15**.
 - Las respuestas correctas suman 0 puntos; las incorrectas restan lo de siempre.
 - Con 15/15 subes a la siguiente insignia.
@@ -83,7 +83,7 @@ Cuando llegas al tope de tu insignia (1,000 / 2,000 / 3,000 / 4,000), el Clasifi
 Si pierdes puntos, puedes bajar de insignia.
 
 ### Versus (1 vs 1)
-Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. Un duelo nunca cambia tus puntos del Clasificatorio, tu insignia ni la carrera por la gorra.
+Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. Un duelo nunca cambia tus puntos de la Quiz Cup, tu insignia ni la carrera por la gorra.
 
 **Empieza un duelo**
 1. Toca **Versus** y elige **Duelo de quiz** o **Duelo de Handler**. Así se abre una sala con un código, como **HAT-42**.
@@ -111,7 +111,7 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 **Clasificación de Versus:** duelos ganados en esta temporada. Quienes tienen las mismas victorias se ordenan por el total de puntos de sus duelos. Los duelos de quiz y de Handler cuentan juntos.
 
 ### Si algo sale mal
-- **Salir** de una prueba del Clasificatorio (**Salir**, junto al reloj) resta **−10** extra.
+- **Salir** de una prueba de la Quiz Cup (**Salir**, junto al reloj) resta **−10** extra.
 - **Se cae tu internet:** tienes **15 segundos** para volver. El reloj de la pregunta sigue corriendo. Recargar la página **no** recupera la prueba.
 - **Se cae el servidor:** la prueba se anula. No ganas ni pierdes puntos.
 - **¿Algo se ve mal?** Ve a **Perfil → Ajustes → Soporte → Crear caso**.
@@ -140,16 +140,16 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 **Para ganar, necesitas las tres cosas:**
 1. **Estar aprobado**, como arriba.
 2. **Antes del cierre.** Las aprobaciones se cierran cuando termina la temporada (31 de diciembre, 11:59 p.m., hora del Este). Hazlo pronto.
-3. **Jugar.** Termina **al menos una prueba del Clasificatorio** durante la temporada oficial. Aunque saques puntos negativos, cuenta. Las pruebas de la pretemporada no cuentan.
+3. **Jugar.** Termina **al menos una prueba de la Quiz Cup** durante la temporada oficial. Aunque saques puntos negativos, cuenta. Las pruebas de la pretemporada no cuentan.
 
 La clasificación de la competencia muestra solo a los jugadores que cumplen. Los demás pueden seguir jugando y ver sus propios puntos.
 ![](screens/es/14-leaderboard.jpg)
 
-**Empates por una gorra:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.** El Clasificatorio sigue cerrado hasta que se decidan todos los desempates.
+**Empates por una gorra:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.** La Quiz Cup sigue cerrado hasta que se decidan todos los desempates.
 
 **Después de la temporada:** cuando las tres gorras están decididas, la temporada queda como terminó. Sus tres ganadores aparecen en Inicio, y sus resultados finales están en la clasificación, en **Resultados finales**. Entonces se abre la **Pretemporada 2**:
 - **Todos vuelven a 0 puntos e Iron.** Tu historial se queda en tu perfil.
-- El Clasificatorio se abre otra vez, para todos, sin necesidad de aprobación.
+- La Quiz Cup se abre otra vez, para todos, sin necesidad de aprobación.
 - **No da premio.** La próxima temporada oficial se anunciará en la app.
 
 ---
@@ -173,16 +173,16 @@ Sí. Puedes jugar, ganar puntos e insignias y ver tu propio puesto en tu perfil.
 Puedes, pero solo **la cuenta aprobada** cuenta para una gorra. Los puntos nunca pasan de una cuenta a otra.
 
 **¿Los puntos de la práctica cuentan?**
-No. La práctica nunca cambia los puntos del Clasificatorio.
+No. La práctica nunca cambia los puntos de la Quiz Cup.
 
 **Se cayó mi internet en medio de una prueba. ¿Perdí puntos?**
 Tienes 15 segundos para volver. Después, la prueba termina y te quedas con los puntos que tenías en ese momento. Las preguntas que no viste no te restan nada.
 
-**¿Por qué no puedo empezar una prueba normal del Clasificatorio?**
+**¿Por qué no puedo empezar una prueba normal de la Quiz Cup?**
 Estás en el tope de tu insignia. Solo está disponible **Empezar el ascenso** hasta que lo pases o pierdas puntos.
 
 **¿Por qué no aparezco en la clasificación?**
-Todavía no te aprobaron, o no has terminado una prueba del Clasificatorio en la temporada oficial. Mira la parte 3.
+Todavía no te aprobaron, o no has terminado una prueba de la Quiz Cup en la temporada oficial. Mira la parte 3.
 
 **¿Qué pasa con mis puntos de la pretemporada?**
 Vuelven a 0 el 1 de diciembre de 2026. Tu historial de la pretemporada se queda en tu perfil.
@@ -191,7 +191,7 @@ Vuelven a 0 el 1 de diciembre de 2026. Tu historial de la pretemporada se queda 
 El 31 de diciembre de 2026 a las 11:59 p.m., hora del Este. Una prueba ya empezada tiene 5 minutos más para terminar. Los empates por una gorra van a desempate (parte 3).
 
 **¿Qué pasa cuando termina la temporada?**
-El Clasificatorio se cierra hasta que se decidan las tres gorras. Después se abre la Pretemporada 2: todos vuelven a 0 puntos e Iron, y el Clasificatorio se abre otra vez sin premio. Los ganadores siguen en Inicio y los resultados finales de la temporada siguen en la clasificación (parte 3).
+La Quiz Cup se cierra hasta que se decidan las tres gorras. Después se abre la Pretemporada 2: todos vuelven a 0 puntos e Iron, y la Quiz Cup se abre otra vez sin premio. Los ganadores siguen en Inicio y los resultados finales de la temporada siguen en la clasificación (parte 3).
 
 **¿Puedo cambiar mi nombre de usuario?**
 Hoy no, desde la app no.
@@ -202,9 +202,9 @@ Ve a **Perfil → Ajustes → Eliminar la cuenta**. Se borran tu perfil, tu hist
 ---
 
 <!-- NEW-PAGE -->
-## 5. Tabla de ZIP: todas las rutas del Clasificatorio
+## 5. Tabla de ZIP: todas las rutas de la Quiz Cup
 
-Estas son todas las rutas que puede preguntar el Clasificatorio, por servicio. Al lado de cada ZIP está la **banda** a la que va y cuántos **puntos** vale.
+Estas son todas las rutas que puede preguntar la Quiz Cup, por servicio. Al lado de cada ZIP está la **banda** a la que va y cuántos **puntos** vale.
 
 **Los puntos dependen del nivel de la pregunta, no del color de la banda.** Cada ruta tiene un nivel (Fácil, Intermedia o Difícil), y ese nivel define los puntos: correcta **+10 / +20 / +30**, incorrecta o sin tiempo **−15 / −10 / −5**.
 

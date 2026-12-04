@@ -77,7 +77,7 @@ test('#404 the eight new marks exist and are drawn on the shared grid', () => {
 
 test('#404 the tie-break mark serves both ends of the tie-break', () => {
   // "Prize selection -- ties the rules send to you" is the owner's side of
-  // the tie-break the player is invited to on Ranked. One idea, one mark.
+  // the tie-break the player is invited to on Quiz Cup. One idea, one mark.
   assert.equal((app.match(/\$\{ICONS\.tiebreak\}/g) ?? []).length, 2);
   const row = owner.indexOf("id=\"owner-select\"");
   assert.notEqual(row, -1, 'the Prize selection row is gone');
@@ -110,7 +110,7 @@ test('#404 no retired glyph came back to an icon tile', () => {
   // The three glyphs this issue listed that exist nowhere else in the app.
   // The other three survive outside the menus, in two places found while
   // doing this and filed separately rather than swept in here: .rq-mark
-  // (the tick and cross on the Ranked feedback screen) and .pcrown (the
+  // (the tick and cross on the Quiz Cup feedback screen) and .pcrown (the
   // leaderboard's hat holder). Both need their own measuring.
   for (const glyph of ['↺', '✉', '◇']) {
     assert.doesNotMatch(app, new RegExp(glyph), `${glyph} is still in app.js`);

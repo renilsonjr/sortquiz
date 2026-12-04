@@ -75,7 +75,7 @@ test('playCorrectSfx and playIncorrectSfx execute without error when audio conte
   });
 });
 
-// iOS Safari starts audio only inside a tap. Ranked plays its sound after the
+// iOS Safari starts audio only inside a tap. Quiz Cup plays its sound after the
 // server answers, by which time the tap is over — so the tap itself has to
 // open the audio, before anything is awaited.
 // The module keeps one context for the page, so these tests share one fake.

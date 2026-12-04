@@ -41,8 +41,8 @@ Then tap the belt color where the package goes. The name, street and tracking nu
 Tap **Practice** and pick a test. Each question gives you **15 seconds** to read the label and tap the belt. Practice **never** changes your points, so use it to learn the chart.
 ![](screens/en/07-practice-pick.jpg) ![](screens/en/08-practice-question.jpg)
 
-### Ranked (counts for points)
-On Home tap **Play Ranked**, then **Start quiz**. You need to be logged in.
+### Quiz Cup (counts for points)
+On Home tap **Play Quiz Cup**, then **Start quiz**. You need to be logged in.
 ![](screens/en/05-home-play-ranked.jpg) ![](screens/en/09-ranked-start.jpg)
 - **15 questions**: 5 Easy, 5 Medium, 5 Hard.
 - **10 seconds** per question.
@@ -71,7 +71,7 @@ Running out of time counts as wrong. At the end you see your score and your new 
 | Challenger | 4,001 and up |
 
 ### Promotion
-When you reach the top of your badge (1,000 / 2,000 / 3,000 / 4,000), normal Ranked stops. You get **Start promotion** instead.
+When you reach the top of your badge (1,000 / 2,000 / 3,000 / 4,000), normal Quiz Cup stops. You get **Start promotion** instead.
 - You need **15 out of 15**.
 - Right answers add 0 points, wrong ones cost the usual points.
 - 15/15 moves you up to the next badge.
@@ -81,7 +81,7 @@ When you reach the top of your badge (1,000 / 2,000 / 3,000 / 4,000), normal Ran
 Losing points can drop you a badge.
 
 ### Versus (1 vs 1)
-Play a duel against one other player. You both need to be logged in. A duel never changes your Ranked points, your badge or the hat race.
+Play a duel against one other player. You both need to be logged in. A duel never changes your Quiz Cup points, your badge or the hat race.
 
 **Start a duel**
 1. Tap **Versus**, then pick **Quiz duel** or **Handler duel**. This opens a room with a code, like **HAT-42**.
@@ -109,7 +109,7 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 **Versus leaderboard:** duels won this season. Players with the same number of wins are ranked by their total duel points. Quiz and Handler duels count together.
 
 ### If something goes wrong
-- **Quitting** a Ranked quiz (**Quit**, beside the clock) costs an extra **−10**.
+- **Quitting** a Quiz Cup quiz (**Quit**, beside the clock) costs an extra **−10**.
 - **Your internet drops:** you have **15 seconds** to come back. The question clock keeps running. Reloading the page does **not** bring the quiz back.
 - **The server itself goes down:** the quiz is cancelled. No points won or lost.
 - **Something looks wrong?** Go to **Profile → Settings → Support → Create ticket**.
@@ -138,16 +138,16 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 **To win, you need all three:**
 1. **Be approved**, as above.
 2. **Before the deadline.** Approvals close when the season ends (December 31, 11:59 p.m. Eastern). Get approved early.
-3. **Play.** Finish **at least one Ranked quiz** during the official season. Even a negative score counts. Pre-Season quizzes don't.
+3. **Play.** Finish **at least one Quiz Cup quiz** during the official season. Even a negative score counts. Pre-Season quizzes don't.
 
 The competition leaderboard shows only qualified players. Everyone else can still play and see their own points.
 ![](screens/en/14-leaderboard.jpg)
 
-**Ties for a hat:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.** Ranked stays closed until every tie-break is decided.
+**Ties for a hat:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.** Quiz Cup stays closed until every tie-break is decided.
 
 **After the season:** when the three hats are decided, the season stays as it ended. Its three winners are shown on Home, and its final results are on the leaderboard under **Final results**. Then **Pre-Season 2** opens:
 - **Everyone goes back to 0 points and Iron.** Your history stays in your profile.
-- Ranked is open again, for everyone, with no approval needed.
+- Quiz Cup is open again, for everyone, with no approval needed.
 - It **wins no prize**. The next official season will be announced in the app.
 
 ---
@@ -171,16 +171,16 @@ Yes. You can play, earn points and badges, and see your own place on your profil
 You can, but only the **one approved account** counts for a hat. Points never move between accounts.
 
 **Do Practice points count?**
-No. Practice never changes Ranked points.
+No. Practice never changes Quiz Cup points.
 
 **My internet dropped in the middle of a quiz. Did I lose points?**
 You have 15 seconds to come back. After that the quiz ends and keeps the points you had at that moment. Questions you never saw don't cost anything.
 
-**Why can't I start a normal Ranked quiz?**
+**Why can't I start a normal Quiz Cup quiz?**
 You're at the top of your badge. Only **Start promotion** is available until you pass it or lose points.
 
 **Why am I not on the leaderboard?**
-You're not approved yet, or you haven't finished a Ranked quiz in the official season. See part 3.
+You're not approved yet, or you haven't finished a Quiz Cup quiz in the official season. See part 3.
 
 **What happens to my Pre-Season points?**
 They go back to 0 on December 1, 2026. Your Pre-Season history stays in your profile.
@@ -189,7 +189,7 @@ They go back to 0 on December 1, 2026. Your Pre-Season history stays in your pro
 December 31, 2026, 11:59 p.m. Eastern. A quiz already started gets 5 more minutes to finish. Ties for a hat go to a tie-break (part 3).
 
 **What happens after the season ends?**
-Ranked closes until the three hats are decided. Then Pre-Season 2 opens: everyone goes back to 0 points and Iron, and Ranked is open again without a prize. The winners stay on Home and the season's final results stay on the leaderboard (part 3).
+Quiz Cup closes until the three hats are decided. Then Pre-Season 2 opens: everyone goes back to 0 points and Iron, and Quiz Cup is open again without a prize. The winners stay on Home and the season's final results stay on the leaderboard (part 3).
 
 **Can I change my username?**
 Not in the app today.
@@ -200,9 +200,9 @@ Go to **Profile → Settings → Delete account**. Your profile, history and poi
 ---
 
 <!-- NEW-PAGE -->
-## 5. ZIP chart: every route in the Ranked quiz
+## 5. ZIP chart: every route in the Quiz Cup
 
-This is every route the Ranked quiz can ask, by service. Next to each ZIP is the **belt** it goes to and how many **points** it's worth.
+This is every route the Quiz Cup can ask, by service. Next to each ZIP is the **belt** it goes to and how many **points** it's worth.
 
 **Points come from the question's level, not from the belt color.** Each route has one level (Easy, Medium or Hard), and that level sets the points: right **+10 / +20 / +30**, wrong or time out **−15 / −10 / −5**.
 

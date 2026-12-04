@@ -6,7 +6,7 @@ import { loadAppModules } from './helpers/load-app-modules.mjs';
 const { modules: [{ createLanguage }], cleanup } = await loadAppModules(['src/i18n.js']);
 after(cleanup);
 
-// Home opens on the Ranked card now (the poster left the screen). Read the
+// Home opens on the Quiz Cup card now (the poster left the screen). Read the
 // actual home source, so a copy edit that loses the prize or its Spanish
 // entry is caught here.
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
@@ -18,17 +18,17 @@ test('Home no longer carries the poster', () => {
 });
 
 test('Home states the prize in English and Spanish', () => {
-  // This used to read the sentence under the Ranked card's title -- "15
+  // This used to read the sentence under the Quiz Cup card's title -- "15
   // questions, ten seconds each. The top 3 win a UPS hat." -- which the
   // owner had removed as repetition. What it was guarding is that Home
   // says what the prize IS, in both languages, and Home still does: the
   // prize line carries the cap picture with "UPS hat" over who wins it.
   // The evidence moved again when the leaderboard came to Home: the line
-  // is prizeLine() now, shared with Ranked, and it names the podium.
+  // is prizeLine() now, shared with Quiz Cup, and it names the podium.
   // The "Play for the podium" title went with the label cuts: the gold
-  // eyebrow one line above already says Ranked, so the title repeated the
+  // eyebrow one line above already says Quiz Cup, so the title repeated the
   // place and said no fact. The eyebrow is now the guard.
-  assert.ok(home.includes("t('Ranked')"), 'Home should name the Ranked block');
+  assert.ok(home.includes("t('Quiz Cup')"), 'Home should name the Quiz Cup block');
   assert.ok(home.includes('${prizeLine({ howTo: true })}'), 'Home should show the prize line');
   // On Home it is the way to the rules: it opens the player manual.
   assert.match(prize, /<a id="home-hat-howto" class="home-prize home-prize-link" href="\$\{esc\(manualHref\(\)\)\}" target="_blank" rel="noopener">/);
@@ -65,12 +65,12 @@ test('the meter fills through the current badge, and Challenger has none', () =>
   assert.equal(badgeProgress({ badge: 'Challenger', points: 5200 }), null);
 });
 
-test('the Ranked card carries the balance, the badge, the meter and the button', () => {
+test('the Quiz Cup card carries the balance, the badge, the meter and the button', () => {
   // "Your climb" used to be a block of its own two stripes down. The card
   // now says all of it, so a regression that splits them again shows here.
   const hero = home.slice(home.indexOf('home-split-hero'), home.indexOf('home-split-board'));
   for (const hook of ['id="home-ident"', 'id="home-badge"', 'id="home-progress"', 'id="home-ranked"']) {
-    assert.ok(hero.includes(hook), `the Ranked stripe should hold ${hook}`);
+    assert.ok(hero.includes(hook), `the Quiz Cup stripe should hold ${hook}`);
   }
   assert.ok(hero.indexOf('id="home-progress"') < hero.indexOf('id="home-ranked"'), 'the meter sits above the button');
   assert.doesNotMatch(hero, /prizeLine|home-prize/, 'the prize moved to the leaderboard stripe');
@@ -131,5 +131,5 @@ test('Ranked shows the prize where the leaderboard link was', () => {
   const fill = app.slice(app.indexOf('async function fillRanked'));
   const loaded = fill.slice(fill.indexOf('const seasonName ='), fill.indexOf('\n}\n'));
   assert.ok(loaded.includes("t('Prize')") && loaded.includes('${prizeLine()}'));
-  assert.doesNotMatch(loaded, /ranked-board/, 'the leaderboard link left the loaded Ranked screen');
+  assert.doesNotMatch(loaded, /ranked-board/, 'the leaderboard link left the loaded Quiz Cup screen');
 });

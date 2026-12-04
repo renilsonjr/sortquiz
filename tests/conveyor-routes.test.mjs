@@ -29,7 +29,7 @@ function seeded(seed) {
 // ---------------------------------------------------------------------------
 // The excluded prefixes are the owner's, not the adapter's.
 //
-// backend/data/ranked/routes-v1.json is the reviewed Ranked bank: each main
+// backend/data/ranked/routes-v1.json is the reviewed Quiz Cup bank: each main
 // row that an exception cuts into carries exclusion_refs naming the exception
 // rows. The adapter never reads that file -- it derives the same set from
 // src/chart.js, which the browser already has. These two tests assert the two
@@ -74,7 +74,7 @@ const bankRangeRows = bank.questions
   }));
 
 // The one chart range row Handler never draws from: NJ 070-089 routes to
-// CHECK, which cardsFromChart filters out of every deck and the Ranked bank
+// CHECK, which cardsFromChart filters out of every deck and the Quiz Cup bank
 // omits for the same reason. Naming it here keeps the comparison strict -- if
 // any OTHER row stops being reviewed, this test fails instead of shrugging.
 const UNPLAYED = Object.keys(CHART).map(service => `${service} NJ 070\u2013089`);

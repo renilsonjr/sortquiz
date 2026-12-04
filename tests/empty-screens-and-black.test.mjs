@@ -62,8 +62,8 @@ test('#335 BLACK gets a border, which is what actually separates it', () => {
   assert.match(css, /html \.belt\[data-belt="BLACK"\] \{[^}]*box-shadow: inset 0 0 0 100px rgba\(255, 255, 255, 0\.12\);/);
 });
 
-test('#335 the Ranked button keeps its own highlight and drop shadow', () => {
-  // box-shadow replaces, it does not merge, so the Ranked layer's two
+test('#335 the Quiz Cup button keeps its own highlight and drop shadow', () => {
+  // box-shadow replaces, it does not merge, so the Quiz Cup layer's two
   // shadows are restated -- and the 100px fill comes LAST, because the first
   // shadow listed is the one painted on top.
   const rule = css.match(/html \.belts \.belt\[data-belt="BLACK"\] \{([^}]*)\}/)[1];

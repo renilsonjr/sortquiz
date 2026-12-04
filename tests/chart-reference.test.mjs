@@ -113,7 +113,7 @@ test('existing deck run lengths are retained', () => {
   assert.deepEqual(DECKS.map(deck => selectLevelCards(deck, () => 0.5).length), counts);
 });
 
-test('current cards carry route provenance without claiming Ranked approval', () => {
+test('current cards carry route provenance without claiming Quiz Cup approval', () => {
   assert.equal(chart.ROUTE_REFERENCE_VERSION, 'twilight-2026-11-08-r2');
   for (const deck of DECKS) for (const card of deck.cards) {
     assert.equal(card.referenceVersion, 'twilight-2026-11-08-r2', card.id);

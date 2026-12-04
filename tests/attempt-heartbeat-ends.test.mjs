@@ -1,4 +1,4 @@
-// Round 5: #426. Leaving a Ranked run by a dock tab replaced the screen but
+// Round 5: #426. Leaving a Quiz Cup run by a dock tab replaced the screen but
 // left the attempt's heartbeat running, once a second, for as long as the
 // page stayed open. The server closes an attempt 15 seconds after its last
 // beat, so the attempt never went quiet, never closed, and every new one
@@ -55,7 +55,7 @@ test('#426 ending clears the reference before stopping', () => {
 });
 
 test('#426 both heartbeats are held', () => {
-  // Ranked and the tie-break each start one.
+  // Quiz Cup and the tie-break each start one.
   assert.equal((app.match(/attempt\.startHeartbeat\(\);\s*\n\s*holdLiveAttempt\(attempt\);/g) ?? []).length, 2);
 });
 

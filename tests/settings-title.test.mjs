@@ -4,7 +4,7 @@
 // "Settings" anywhere -- the only clue was the gear chip in the sub-header,
 // which is the control that opened it.
 //
-// Every other screen is eyebrow + title (Ranked / Leaderboard, Practice /
+// Every other screen is eyebrow + title (Quiz Cup / Leaderboard, Practice /
 // Pick a test), and Settings' OWN sub-screens already use "Settings" as their
 // eyebrow. This completes that ladder: Profile > Settings > Sign out my
 // other devices.
@@ -41,7 +41,7 @@ test('#389 Settings has a title of its own', () => {
   // way, so it now reads "any tab but the overview" and picks the word.
   // Same intent: Settings names itself and does not borrow the username.
   assert.match(profile, /\$\{tab !== 'overview' \? `/);
-  assert.match(profile, /t\(tab === 'settings' \? 'Settings' : 'Ranked history'\)/);
+  assert.match(profile, /t\(tab === 'settings' \? 'Settings' : 'Quiz Cup history'\)/);
 });
 
 test('#389 the eyebrow still names the section', () => {

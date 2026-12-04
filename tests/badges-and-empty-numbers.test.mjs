@@ -54,7 +54,7 @@ test('the five badge names are written out once, not twice', () => {
     'the hand-written copy of the ladder is back');
 });
 
-test('#336 an empty Ranked tile says so in words', () => {
+test('#336 an empty Quiz Cup tile says so in words', () => {
   assert.match(js, /stats\.best_ranked \? `\$\{stats\.best_ranked\.correct\}\/\$\{stats\.best_ranked\.total\}`\s*\n?\s*: t\('Not yet'\)/);
   assert.match(js, /stats\.place != null \? `#\$\{stats\.place\}` : t\('Not yet'\)/);
   assert.match(i18n, /'Not yet': 'Todavía no'/);

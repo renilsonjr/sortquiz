@@ -1,4 +1,4 @@
-// The end of a Ranked quiz (owner report, 2026-11-26).
+// The end of a Quiz Cup quiz (owner report, 2026-11-26).
 //
 // Three things about the fifteenth question: its feedback is shown like any
 // other and is not overtaken by the attempt ending, the button there says

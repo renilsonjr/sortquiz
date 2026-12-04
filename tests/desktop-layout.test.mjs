@@ -94,14 +94,14 @@ test('Home puts what you tap beside the hero, not below it', () => {
   assert.match(desktopBlock(), /\.home-split\s*\{[^}]*grid-template-columns/);
 });
 
-test('the Ranked quiz stays narrow on purpose', () => {
+test('the Quiz Cup quiz stays narrow on purpose', () => {
   const desk = desktopBlock();
   const match = desk.match(/#rq-play\s*\{[^}]*max-width:\s*(\d+)px/);
   assert.ok(match, 'the quiz is not held to a readable width on desktop');
   assert.ok(Number(match[1]) <= 640, `${match[1]}px is too wide for four belts`);
 });
 
-test('the keyboard answers the Ranked quiz', () => {
+test('the keyboard answers the Quiz Cup quiz', () => {
   const play = app.slice(app.indexOf('async function playRankedAttempt'));
   const body = play.slice(0, play.indexOf('\n}\n'));
   assert.match(body, /addEventListener\('keydown'/);

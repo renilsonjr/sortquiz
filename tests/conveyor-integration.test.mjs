@@ -17,21 +17,21 @@ test('Handler is a fifth tab, and a guest gets it too', () => {
   const beforeSignIn = tabs.slice(0, tabs.indexOf('if (signedIn())'));
   assert.match(beforeSignIn, /\['handler', ICONS\.handler, t\('Handler'\)\]/,
     'a guest can play, so the tab cannot sit behind signedIn()');
-  // It sits with Practice, because it is practice, and before Ranked.
+  // It sits with Practice, because it is practice, and before Quiz Cup.
   assert.ok(beforeSignIn.indexOf("'practice'") < beforeSignIn.indexOf("'handler'"));
   assert.ok(tabs.indexOf("'handler'") < tabs.indexOf("'ranked'"));
   assert.match(app, /button\.dataset\.nav === 'handler'\) showHandler\(\)/);
   assert.match(app, /handler: '<svg viewBox="0 0 24 24"/, 'the tab needs an icon from the same set');
 });
 
-test('Handler leads the Practice row on Home, and is not inside Ranked', () => {
-  // Inside the Ranked stripe would say the mini-game is part of Ranked, and
+test('Handler leads the Practice row on Home, and is not inside Quiz Cup', () => {
+  // Inside the Quiz Cup stripe would say the mini-game is part of Quiz Cup, and
   // the persistence boundary says the opposite. It used to have a stripe of
   // its own between the two; the owner approved folding it into the Practice
-  // row (2026-11-27), where it is still the first thing after Ranked.
+  // row (2026-11-27), where it is still the first thing after Quiz Cup.
   const hero = app.slice(app.indexOf('home-split-hero'), app.indexOf('home-split-actions'));
-  assert.ok(hero.length > 0, 'the Ranked stripe comes before the Practice stripe');
-  assert.ok(!hero.includes('home-handler'), 'Handler must not be inside the Ranked hero');
+  assert.ok(hero.length > 0, 'the Quiz Cup stripe comes before the Practice stripe');
+  assert.ok(!hero.includes('home-handler'), 'Handler must not be inside the Quiz Cup hero');
   assert.match(app, /view\.querySelector\('#home-handler'\)\.addEventListener\('click', showHandler\)/);
   // First in the row, before the Practice shortcut.
   const row = app.slice(app.indexOf('home-split-actions'));
@@ -45,12 +45,12 @@ test('Handler leads the Practice row on Home, and is not inside Ranked', () => {
 
 test('a five-wide dock shrinks its label, because a long one was clipped', () => {
   // Measured in a browser at 320px: each tab is 64px, and "Clasificatorio",
-  // the Spanish Ranked label, is 68.9px of text at the dock's 11px. At 10px
+  // the Spanish Quiz Cup label, is 68.9px of text at the dock's 11px. At 10px
   // it is 62.7px and fits. Four tabs and a guest's three are untouched.
   assert.match(app, /navTabs\(\)\.length > 4 \? ' lab-nav-tight' : ''/);
   assert.match(css, /\.lab-nav-tight button \{ font-size: 10px; \}/);
   // The word itself is not shortened: it is the owner's.
-  assert.match(i18n, /'Ranked': 'Clasificatorio'/);
+  assert.match(i18n, /'Quiz Cup': 'Quiz Cup'/);
 });
 
 // ---------------------------------------------------------------------------
@@ -208,7 +208,7 @@ test('the board is asked for one named mode and answers in plain states', async 
   assert.deepEqual(await createHandlerBoard({ fetchFn: async () => { throw new Error('offline'); } }).load('easy'), { state: 'error' });
 });
 
-test('the leaderboard screen cannot be mistaken for Ranked and never combines modes', async () => {
+test('the leaderboard screen cannot be mistaken for Quiz Cup and never combines modes', async () => {
   const view = await read('src/conveyor/view.js');
   // It says Handler and names the season.
   assert.match(view, /t\('Handler leaderboard'\)/);

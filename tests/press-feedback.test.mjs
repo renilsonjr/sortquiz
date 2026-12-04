@@ -1,4 +1,4 @@
-// Nothing but the quiz belts responded to a finger: Continue, Start Ranked
+// Nothing but the quiz belts responded to a finger: Continue, Start Quiz Cup
 // quiz, Log in, the Practice cards, the Home shortcuts and the dock all stayed
 // completely still under a press. On a phone that small give is the only
 // confirmation a player gets before the screen changes (#345).
@@ -23,9 +23,9 @@ test('every tappable control gives way when pressed', () => {
     );
   }
   assert.match(html, /\.belts \.belt:active \{ transform: scale\(\.96\); \}/);
-  // `.belt` is listed separately from `.belts .belt`: the Ranked quiz draws
+  // `.belt` is listed separately from `.belts .belt`: the Quiz Cup quiz draws
   // its belts inside `.belts`, the Practice quiz inside `.options`, so the
-  // Ranked-only pair never reached the Practice belts and the two quizzes
+  // Quiz Cup-only pair never reached the Practice belts and the two quizzes
   // felt different under the same finger. Found by measuring, not reading.
 });
 
@@ -34,10 +34,10 @@ test('the press is 0.96 everywhere, never smaller', () => {
     .map(m => Number(m[1]));
   assert.ok(presses.length >= 1, 'the press feedback rules are gone');
   // There used to be two rules saying scale(.96): a shared one and a copy for
-  // the Ranked belts. The belts are listed in the shared rule now, so one
+  // the Quiz Cup belts. The belts are listed in the shared rule now, so one
   // declaration covers every control and the two cannot drift apart.
   const shared = html.match(/^  \.primary:active,[\s\S]*?\}/m)[0];
-  assert.match(shared, /\.belts \.belt:active/, 'the Ranked belts fell out of the shared press');
+  assert.match(shared, /\.belts \.belt:active/, 'the Quiz Cup belts fell out of the shared press');
   assert.match(shared, /\.lab-nav button:active/);
   for (const value of presses) {
     assert.ok(value >= 0.95, `scale(${value}) is below 0.95 and reads as exaggerated`);

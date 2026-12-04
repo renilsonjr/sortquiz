@@ -1,5 +1,5 @@
 // The owner walked the live app on his phone and circled the sub-labels he
-// wanted gone: seventeen of them, across Home, Profile, Practice, Ranked
+// wanted gone: seventeen of them, across Home, Profile, Practice, Quiz Cup
 // and Settings. They were the second line under a title -- "Support / Your
 // tickets.", "Leaderboard / See the standings.", "Know the chart / Browse
 // every service by state and ZIP range." -- saying in a sentence what the
@@ -45,7 +45,7 @@ test('every circled sub-label is gone from the app', () => {
     'Ends this session on this device. Your points and history stay.',
     'Removes your profile, history and points.',
     'See the standings.',
-    'Practice never changes Ranked points.',
+    'Practice never changes Quiz Cup points.',
     'Your practice results saved on this phone.',
     'Practices counts the sessions in the Shift log on this device.',
     '15 questions, ten seconds each.',
@@ -53,7 +53,7 @@ test('every circled sub-label is gone from the app', () => {
     // Not in the screenshots -- it is below the fold on Profile -- but it
     // was the last one of this kind, and the owner asked for it once it
     // was pointed out.
-    'Your Ranked quizzes, one by one.',
+    'Your Quiz Cup quizzes, one by one.',
   ];
   for (const text of circled) {
     assert.ok(!app.includes(`t('${text}')`), `still shown: ${text}`);
@@ -65,7 +65,7 @@ test('the sign-in screen lost its two lines too', () => {
   // These two are in auth.js, which the sign-in page loads on its own --
   // they were hardcoded English, with no Spanish to orphan.
   const auth = readFileSync(join(root, 'src/auth.js'), 'utf8');
-  assert.doesNotMatch(auth, /Learn the chart\. Play Ranked\. Climb the leaderboard\./);
+  assert.doesNotMatch(auth, /Learn the chart\. Play Quiz Cup\. Climb the leaderboard\./);
   assert.doesNotMatch(auth, /Ranked needs a Quiz Code\. Guests get Practice only\./);
   // .auth-sub had nothing left to style; .auth-note still carries the
   // copy-status line and the two on the recovery form, so it stays.
@@ -99,7 +99,7 @@ test('the sub-labels that are NOT repetition stayed', () => {
     'In person, for a sorter who lost their Quiz Code.',
     'Tickets players opened, and connection flags.',
     'Remove an account that should not exist.',
-    'About one of your own Ranked attempts.',
+    'About one of your own Quiz Cup attempts.',
   ]) {
     assert.ok((app + owner).includes(`t('${kept}')`), `should have stayed: ${kept}`);
   }
@@ -109,14 +109,14 @@ test('their Spanish went with them', () => {
   // A translation with nothing to translate is what the coverage test
   // flags, and what quietly rots otherwise.
   for (const key of ['Your tickets.', 'See the standings.', '15 questions, ten seconds each.',
-    'The top 3 win a UPS hat.', 'Practice never changes Ranked points.']) {
+    'The top 3 win a UPS hat.', 'Practice never changes Quiz Cup points.']) {
     assert.ok(!i18n.includes(`\n  '${key}':`), `orphan Spanish left for: ${key}`);
   }
 });
 
 test('the rules that styled them went too', () => {
   // Three classes had nothing left to style. `.tab-intro` is NOT one of
-  // them: the Ranked tab still uses it for the season line.
+  // them: the Quiz Cup tab still uses it for the season line.
   for (const dead of ['.home-spot-desc', '.pf-stats-note', '.rk-fine']) {
     assert.ok(!css.includes(dead), `dead rule left behind: ${dead}`);
     assert.ok(!app.includes(dead.slice(1)), `dead class still rendered: ${dead}`);

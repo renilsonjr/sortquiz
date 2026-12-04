@@ -6,7 +6,7 @@
 // and the Create ticket row began at y=470. After: 110px, the row at y=296,
 // with every word of the policy kept, below it.
 //
-// #421: a ticket is about a Ranked attempt, so a player with none was sent
+// #421: a ticket is about a Quiz Cup attempt, so a player with none was sent
 // to a screen that could only say so and offer Cancel, with 435px of empty
 // space. The row is the dashed, half-lit .lab-choice.locked the deck picker
 // already uses, and it carries the sentence the dead end used to say.
@@ -51,7 +51,7 @@ test('#421 the row locks when there is nothing to write about', () => {
   assert.match(fill, /\$\{canCreate \? `/);
   assert.match(fill, /<div class="lab-choice locked">/);
   // It says why, in the words the dead-end screen used.
-  assert.match(fill, /t\('A ticket is about a Ranked attempt, and you have none yet\.'\)/);
+  assert.match(fill, /t\('A ticket is about a Quiz Cup attempt, and you have none yet\.'\)/);
 });
 
 test('#421 a locked row has no arrow and is not a button', () => {
@@ -76,5 +76,5 @@ test('#421 the click binding tolerates a locked row', () => {
 });
 
 test('#421 the sentence it borrows already has Spanish', () => {
-  assert.match(i18n, /'A ticket is about a Ranked attempt, and you have none yet\.': '/);
+  assert.match(i18n, /'A ticket is about a Quiz Cup attempt, and you have none yet\.': '/);
 });

@@ -170,7 +170,7 @@ test('a dropped request is a missed beat, never a thrown error', async () => {
 
 test('Versus asks no question of its own and deals no package of its own', () => {
   // No question text, no belt list and no route table lives in Versus: the
-  // quiz duel is served by the Ranked bank and the handler duel mounts the
+  // quiz duel is served by the Quiz Cup bank and the handler duel mounts the
   // Handler. A second bank here would be a second thing to keep correct.
   for (const source of [screens, read('src/versus/logic.js'), read('src/versus/client.js')]) {
     assert.ok(!/questions\.js|chart\.js|levels\.js|decks\.js/.test(source), 'Versus must not import routing content');
@@ -197,7 +197,7 @@ test('a duel score is never written as a Handler best', () => {
 
 test('the dock is not drawn while a duel is live', () => {
   // A dock under a timed duel is a way to lose it by a slip of the thumb,
-  // exactly as under a Ranked attempt (#427).
+  // exactly as under a Quiz Cup attempt (#427).
   for (const screen of ['async function playQuiz', 'function playHandler', 'function showWaiting']) {
     const body = screens.slice(screens.indexOf(screen));
     const markup = body.slice(0, body.indexOf("`, 'versus'"));

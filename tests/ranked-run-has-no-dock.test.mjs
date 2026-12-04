@@ -1,5 +1,5 @@
 // Round 5: #427. The Practice quiz hides the app frame on purpose (#382) --
-// a dock under a timed run is a way to lose it. The Ranked quiz, which is
+// a dock under a timed run is a way to lose it. The Quiz Cup quiz, which is
 // timed AND counts for points, kept the whole dock: measured at 375x812 on
 // question 1 of 15, four live tabs at y=750..812.
 //
@@ -64,6 +64,6 @@ test('#427 at desktop the rail closes its column', () => {
 
 test('#427 the way out of a run is still the one that asks', () => {
   // Unchanged on purpose: it names the ten points before anything is sent.
-  assert.match(app, /t\('Quit this ranked quiz\?'\)/);
+  assert.match(app, /t\('Quit this Quiz Cup quiz\?'\)/);
   assert.match(app, /t\('Your current score will count, and 10 points are taken off it\. You cannot resume this attempt\.'\)/);
 });

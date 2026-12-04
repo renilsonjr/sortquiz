@@ -54,7 +54,7 @@ test('under 360px the three become rows, so no Spanish word breaks', () => {
   assert.match(narrow, /\.pf-stat \{ flex-direction: row; align-items: center;/);
 });
 
-test('the card is the Ranked one, so the name has no card of its own', () => {
+test('the card is the Quiz Cup one, so the name has no card of its own', () => {
   assert.match(html, /\n  \.pf-hero \.pf-ident \{ padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; \}/);
   assert.doesNotMatch(html, /\.pf-climb/);
 });

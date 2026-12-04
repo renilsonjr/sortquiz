@@ -165,7 +165,7 @@ test('bilingual modifier explanations precede generic and routing-ending branche
 test('Home (guest) shows the sign-in invite and practice actions in both languages', () => {
   const app = appHarness(); app.evaluate('showStart();');
   // The redesign dropped the "Recent sort changes" and "Where to start" blocks;
-  // a guest now sees an invite to sign in for Ranked plus the practice actions.
+  // a guest now sees an invite to sign in for Quiz Cup plus the practice actions.
   assert.match(app.markup, /Playing as guest/);
   assert.match(app.markup, /Sign in to compete/);
   assert.match(app.markup, /<strong>Chart<\/strong>/);

@@ -447,7 +447,7 @@ function navTabs() {
     ['handler', ICONS.handler, t('Handler')],
   ];
   if (signedIn()) {
-    tabs.push(['ranked', ICONS.ranked, t('Ranked')]);
+    tabs.push(['ranked', ICONS.ranked, t('Quiz Cup')]);
     // Versus needs two named accounts, so it is a signed-in tab like Ranked.
     tabs.push(['versus', ICONS.versus, t('Versus')]);
     tabs.push(['profile', ICONS.profile, t('Profile')]);
@@ -1192,7 +1192,7 @@ function showLeaderboard() {
   const view = labPage(`
     <section class="lab-screen">
       ${backLink('board-back')}
-      <p class="lab-eyebrow">${esc(t('Ranked'))}</p>
+      <p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
       <h1 class="lab-title tab-title">${esc(t('Leaderboard'))}</h1>
       <div id="board-panel"><p class="lab-intro" role="status">${esc(t('Loading the standings…'))}</p></div>
     </section>
@@ -1339,9 +1339,9 @@ async function fillLeaderboard(panel, given = null) {
       board.final
         ? t('Nobody was in the standings when this season ended.')
         : (board.season_label
-          ? t('Nobody has completed a Ranked quiz in this season yet, so there is nothing to rank.')
+          ? t('Nobody has completed a Quiz Cup quiz in this season yet, so there is nothing to rank.')
           : (preSeason
-            ? t('Nobody has completed a Ranked quiz in Pre-Season yet, so there is nothing to rank.')
+            ? t('Nobody has completed a Quiz Cup quiz in Pre-Season yet, so there is nothing to rank.')
             : t('The official season has not started, so there is nothing to rank yet.'))),
     );
     panel.querySelector('#board-final-open')?.addEventListener('click', showFinalBoard);
@@ -1382,7 +1382,7 @@ async function fillLeaderboard(panel, given = null) {
     ? t('Final results. The three hats are decided.')
     : (board.points_final
       ? t('Points are final for this season. Prize places stay provisional until any tie-break quizzes are played.')
-      : t('Standings update after each settled Ranked quiz, not once a day.'));
+      : t('Standings update after each settled Quiz Cup quiz, not once a day.'));
   // The server sends a bounded number of rows. A player ranked past that
   // cut is eligible and has a place, but no line of their own in the list,
   // so the place is said in words rather than left for them to look for.
@@ -1396,7 +1396,7 @@ async function fillLeaderboard(panel, given = null) {
   const notInStandings = preSeason
     ? boardNotice(
       t('You are not in the standings yet'),
-      t('Complete one Ranked quiz and you will appear here. Pre-Season needs no approval.'),
+      t('Complete one Quiz Cup quiz and you will appear here. Pre-Season needs no approval.'),
     )
     : boardNotice(
       t('You are not in the standings'),
@@ -1458,9 +1458,9 @@ async function fillLeaderboard(panel, given = null) {
 
 function showRankedPlaceholder() {
   comingSoon(
-    t('Ranked'),
-    t('Ranked is being built'),
-    t('Playing for points is not available yet. Practice is, and it never changes Ranked points.'),
+    t('Quiz Cup'),
+    t('Quiz Cup is being built'),
+    t('Playing for points is not available yet. Practice is, and it never changes Quiz Cup points.'),
     'ranked',
   );
 }
@@ -1497,7 +1497,7 @@ function seasonLine(season) {
   // The Pre-Season after a finished season has no announced start to
   // wait for: it says what ended and that these points win nothing.
   if (season.phase === 'pre_season' && season.status === 'open' && season.last_season_label) {
-    return t('{name}. {season} has ended. Ranked stays open, but it wins no prize until the next official season.', {
+    return t('{name}. {season} has ended. Quiz Cup stays open, but it wins no prize until the next official season.', {
       name: seasonTitle(season), season: season.last_season_label,
     });
   }
@@ -1516,7 +1516,7 @@ function showRanked() {
   clock = null;
   const view = labPage(`
     <section class="lab-screen">
-      <p class="lab-eyebrow">${esc(t('Ranked'))}</p>
+      <p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
       <h1 class="lab-title sr-only" id="ranked-title">\u2026</h1>
       <div id="ranked-panel"><p class="lab-intro">${esc(t('Loading\u2026'))}</p></div>
     </section>
@@ -1528,7 +1528,7 @@ function showRanked() {
 async function fillRanked(panel, title) {
   const [season, entry] = await Promise.all([api('/ranked/season'), api('/ranked/entry')]);
   if (!season || !entry) {
-    title.textContent = t('Ranked');
+    title.textContent = t('Quiz Cup');
     // The way to the leaderboard stays on the screen. The season and the
     // standings are separate requests, so one can fail while the other
     // answers; and when both are down, the board says so itself and
@@ -1575,7 +1575,7 @@ async function fillRanked(panel, title) {
     ${atCap ? `
     <div class="profile-promo">
       <h2>${esc(t('Promotion unlocked'))}</h2>
-      <p>${esc(t('You are at the cap, so promotion is the only Ranked quiz available. It needs a perfect 15 out of 15. Practice is available as usual and never changes these points.'))}</p>
+      <p>${esc(t('You are at the cap, so promotion is the only Quiz Cup quiz available. It needs a perfect 15 out of 15. Practice is available as usual and never changes these points.'))}</p>
     </div>` : ''}
     <div id="tiebreak-callout" hidden></div>
     <!-- The leaderboard lives on Home now; what Ranked shows instead is
@@ -1632,7 +1632,7 @@ const GRACE_RETRY_MS = 16000;
 function showPreparingNextMatch(mode) {
   const view = labPage(`
     <section class="lab-screen">
-      <p class="lab-eyebrow">${esc(t('Ranked'))}</p>
+      <p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
       <h1 class="lab-title">${esc(t('Preparing your next match'))}</h1>
       <p class="lab-intro">${esc(t('Your last match is still closing. This takes a few seconds.'))}</p>
       <button id="rq-retry" class="primary" type="button">${esc(t('Try again'))}</button>
@@ -1661,15 +1661,15 @@ async function startRankedAttempt(mode) {
       return;
     }
     const reason = detail === 'No open season'
-      ? t('The season is closed, so no new Ranked quiz can start.')
+      ? t('The season is closed, so no new Quiz Cup quiz can start.')
       : detail === 'Promotion required'
-        ? t('You are at the cap, so the next Ranked quiz is a promotion.')
+        ? t('You are at the cap, so the next Quiz Cup quiz is a promotion.')
         : detail === 'Promotion not available'
-          ? t('Promotion needs you at the cap. Play ordinary Ranked to get there.')
+          ? t('Promotion needs you at the cap. Play ordinary Quiz Cup to get there.')
           : started.status === 409
             ? t('That did not work. Nothing has started.')
             : t('Could not reach the server. Nothing has started.');
-    comingSoon(t('Ranked'), t('Could not start'), reason, 'ranked',
+    comingSoon(t('Quiz Cup'), t('Could not start'), reason, 'ranked',
       { label: 'Back', go: showRanked });
     return;
   }
@@ -1730,7 +1730,7 @@ async function playRankedAttempt(attempt, mode, tally) {
   // What this attempt is playing for rides above the label.
   const stake = mode === 'promotion'
     ? `${t('Promotion')} · ${tally.correctCount} ${t('of')} ${q.seq - 1} ${t('right so far')}`
-    : `${t('Ranked')} · ${t('counts for points')}`;
+    : `${t('Quiz Cup')} · ${t('counts for points')}`;
   view.querySelector('#rq-question').innerHTML = `
     ${questionLabel(q, `ranked:${attempt.attemptId}:${q.seq}`, stake)}
     <p class="lab-eyebrow rq-cue">${esc(t('Where does this go?'))}</p>
@@ -1954,7 +1954,7 @@ function showQuitConfirm(attempt, mode, seq, tally, { home = false, stay = null 
     ${/* #426: the attempt is still running behind this question, and
           "Continue quiz" goes back to it, so this screen keeps the beat. */ ''}
     <section class="lab-screen" data-attempt-live>
-      <h1 class="lab-title">${esc(t('Quit this ranked quiz?'))}</h1>
+      <h1 class="lab-title">${esc(t('Quit this Quiz Cup quiz?'))}</h1>
       <p class="lab-intro">${esc(t('Your current score will count, and 10 points are taken off it. You cannot resume this attempt.'))}</p>
       <button id="qc-stay" class="primary">${esc(t('Continue quiz'))}</button>
       <button id="qc-quit" class="ghost owner-danger">${esc(t('Quit quiz'))}</button>
@@ -1985,7 +1985,7 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
   stopTick();
   clock = null;
   if (!result) {
-    comingSoon(t('Ranked'), t('Could not load the result'), t('Your points are safe. Check your history from Profile.'), 'ranked');
+    comingSoon(t('Quiz Cup'), t('Could not load the result'), t('Your points are safe. Check your history from Profile.'), 'ranked');
     return;
   }
   if (result.final_outcome === 'launch_reset') {
@@ -2015,7 +2015,7 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
   const climb = badgeProgress(now);
   const view = labPage(`
     <section class="lab-screen">
-      <p class="lab-eyebrow">${esc(t('Ranked'))} · ${esc(t(quit ? 'attempt ended' : 'attempt finished'))}</p>
+      <p class="lab-eyebrow">${esc(t('Quiz Cup'))} · ${esc(t(quit ? 'attempt ended' : 'attempt finished'))}</p>
       <div class="home-spot rq-score">
         <div class="rq-score-top">
           <h1 class="lab-title rq-score-line"><b>${esc(tally.correctCount)}</b> ${esc(t('of'))} 15 ${esc(t('correct'))}</h1>
@@ -2085,7 +2085,7 @@ function showEndedAtLaunch() {
   clock = null;
   const view = labPage(`
     <section class="lab-screen">
-      <p class="lab-eyebrow">${esc(t('Ranked'))} · ${esc(t('attempt ended'))}</p>
+      <p class="lab-eyebrow">${esc(t('Quiz Cup'))} · ${esc(t('attempt ended'))}</p>
       <h1 class="lab-title">${esc(t('The official season has started'))}</h1>
       <p class="lab-intro">${esc(t('This attempt ended when the season started. No score was applied.'))}</p>
       <p class="lab-intro">${esc(t('Everyone began again at 0 points and Iron.'))}</p>
@@ -2101,7 +2101,7 @@ function showVoidedByOutage() {
   clock = null;
   const view = labPage(`
     <section class="lab-screen">
-      <p class="lab-eyebrow">${esc(t('Ranked'))} · ${esc(t('attempt ended'))}</p>
+      <p class="lab-eyebrow">${esc(t('Quiz Cup'))} · ${esc(t('attempt ended'))}</p>
       <h1 class="lab-title">${esc(t('This attempt does not count'))}</h1>
       <p class="lab-intro">${esc(t('The server stopped while you were playing, so the attempt was cancelled. No score was applied and your points are exactly as they were.'))}</p>
       <p class="lab-intro">${esc(t('You can start again when you are ready.'))}</p>
@@ -2199,7 +2199,7 @@ function showPromotionResult(result, tally, { quit = false, attemptId = null } =
             <p class="lab-study-meta">${esc(balanceLine({ badge: result.badge_after, points: result.points_after }))}</p>
           </div>
         </div>
-        <p class="lab-intro">${esc(t('Passing sets the new badge’s first point total. Ordinary Ranked quizzes are available again until you reach the next cap.'))}</p>
+        <p class="lab-intro">${esc(t('Passing sets the new badge’s first point total. Ordinary Quiz Cup quizzes are available again until you reach the next cap.'))}</p>
         <button id="rq-done" class="ghost">${esc(t('Back'))}</button>
       </section>
     `, 'ranked', () => showPromotionResult(result, tally, { quit, attemptId }));
@@ -2223,7 +2223,7 @@ function showPromotionResult(result, tally, { quit = false, attemptId = null } =
       </div>
       ${boardNotice(
           `${(BADGE_CAP[result.badge_before] ?? 0) - result.points_after} ${t('points to the cap again')}`,
-          t('Earn them in ordinary Ranked quizzes. Promotion comes back when you reach the cap.'),
+          t('Earn them in ordinary Quiz Cup quizzes. Promotion comes back when you reach the cap.'),
         )}
       <button id="rq-done" class="ghost">${esc(t('Back'))}</button>
     </section>
@@ -2242,7 +2242,7 @@ function showPromotionOffer(entry) {
   const next = nextBadgeName(entry.badge);
   const view = labPage(`
     <section class="lab-screen screen-promo">
-      <p class="lab-eyebrow">${esc(t('Ranked'))}</p>
+      <p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
       <h1 class="lab-title">${esc(t('Promotion to'))} ${esc(next || entry.badge)}</h1>
       <div class="profile-balance">
         <img class="profile-badge" src="${badgeArt(entry.badge)}" alt="">
@@ -2261,7 +2261,7 @@ function showPromotionOffer(entry) {
       <p class="lab-intro">${esc(t('Opening this screen has not started anything. No question has been sent and no clock is running.'))}</p>
       <button id="pr-start" class="primary">${esc(t('Start promotion'))}</button>
       <button id="pr-not-now" class="ghost">${esc(t('Not now'))}</button>
-      <p class="lab-study-meta">${esc(t('Ordinary Ranked quizzes are not available at the cap. Practice is, and never changes these points.'))}</p>
+      <p class="lab-study-meta">${esc(t('Ordinary Quiz Cup quizzes are not available at the cap. Practice is, and never changes these points.'))}</p>
     </section>
   `, 'ranked', () => showPromotionOffer(entry));
   view.querySelector('#pr-not-now').addEventListener('click', showRanked);
@@ -2387,7 +2387,7 @@ function showStart() {
            go, and the button. The climb used to be a block of its own two
            stripes down, repeating the badge at twice the height. -->
       <section class="home-stripe home-split-hero">
-        <p class="lab-eyebrow">${esc(t('Ranked'))}</p>
+        <p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
         <div class="home-spot home-hero">
           <span class="home-pill" id="home-season" hidden></span>
           ${signedIn() ? `
@@ -2396,8 +2396,8 @@ function showStart() {
             <div class="home-obj home-hero-obj" id="home-badge" aria-hidden="true"></div>
           </div>
           <div id="home-progress" hidden></div>
-          <button id="home-ranked" class="primary" type="button">${esc(t('Play Ranked'))} <span aria-hidden="true">→</span></button>
-          <p class="home-climb-note" id="home-ranked-closed" hidden>${esc(t('Ranked is closed while the season results are settled.'))}</p>
+          <button id="home-ranked" class="primary" type="button">${esc(t('Play Quiz Cup'))} <span aria-hidden="true">→</span></button>
+          <p class="home-climb-note" id="home-ranked-closed" hidden>${esc(t('Quiz Cup is closed while the season results are settled.'))}</p>
           ` : `
           <div class="home-standing"><small>${esc(t('Playing as guest'))}</small><b class="home-standing-note">${esc(t('Sign in to compete'))}</b></div>
           <button id="home-signin" class="primary" type="button">${esc(t('Sign in'))} <span aria-hidden="true">→</span></button>
@@ -2590,7 +2590,7 @@ async function fillHomeIdentity(view) {
     hello.hidden = false;
   }
   if (firstTime) {
-    box.innerHTML = `<small>${esc(t('Ranked'))}</small><b class="home-hero-num home-hero-first">${esc(t('Play your first quiz'))}</b>`;
+    box.innerHTML = `<small>${esc(t('Quiz Cup'))}</small><b class="home-hero-num home-hero-first">${esc(t('Play your first quiz'))}</b>`;
     const firstBadge = view.querySelector('#home-badge');
     if (firstBadge) firstBadge.innerHTML = `<span class="home-shine" aria-hidden="true"></span><img class="home-obj-badge" src="${badgeArt(entry.badge)}" alt="">`;
     const start = view.querySelector('#home-progress');
@@ -2645,7 +2645,7 @@ async function fillHatNotice(box) {
   if (!body?.show) return;
   box.querySelector('[data-bubble-title]').textContent = t("You're approved for the UPS hat!");
   box.querySelector('[data-bubble-text]').textContent =
-    t('Play Ranked in the official season (Dec 1-31, 2026) and finish in the top 3.');
+    t('Play Quiz Cup in the official season (Dec 1-31, 2026) and finish in the top 3.');
   const close = box.querySelector('[data-bubble-close]');
   close.setAttribute('aria-label', t('Close'));
   close.onclick = () => {

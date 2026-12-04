@@ -1,4 +1,4 @@
-// The Profile overview must show the real Best Ranked and Place from
+// The Profile overview must show the real Best Quiz Cup and Place from
 // /ranked/profile/stats (issue #218), not a hard-coded dash, and its stat
 // labels must be translated like the rest of the app.
 import test from 'node:test';
@@ -21,7 +21,7 @@ test('the overview loads the profile stats endpoint', () => {
   assert.match(overview(), /\/ranked\/profile\/stats/);
 });
 
-test('Best Ranked shows the correct-of-total count, not only a dash', () => {
+test('Best Quiz Cup shows the correct-of-total count, not only a dash', () => {
   const body = overview();
   assert.match(body, /best_ranked/);
   // the correct count and the total both reach the tile
@@ -34,7 +34,7 @@ test('Place shows the leaderboard place from the stats', () => {
 });
 
 test('every Profile stat label has a Spanish translation', () => {
-  for (const label of ['Points', 'Best Ranked', 'Practices', 'Place', 'See history', 'Your climb']) {
+  for (const label of ['Points', 'Best Quiz Cup', 'Practices', 'Place', 'See history', 'Your climb']) {
     assert.ok(app.includes(`t('${label}')`), `app.js does not use t('${label}')`);
     assert.ok(i18n.includes(`'${label}': '`), `no Spanish for: ${label}`);
   }
