@@ -22,7 +22,7 @@ const NOW = new Date(2026, 11, 2, 12, 0, 0).getTime();
 const daysAgo = (n, hour = 12) => new Date(2026, 11, 2 - n, hour, 0, 0).getTime();
 const iso = (ms) => new Date(ms).toISOString();
 
-test('the week counts Ranked quizzes and Practices inside the last seven days', () => {
+test('the week counts Quiz Cup quizzes and Practices inside the last seven days', () => {
   const week = weekSummary(
     [{ settled_at: iso(daysAgo(0)) }, { settled_at: iso(daysAgo(0, 9)) }, { settled_at: iso(daysAgo(3)) }, { settled_at: iso(daysAgo(7)) }],
     [{ takenAt: daysAgo(1) }, { takenAt: daysAgo(6) }, { takenAt: daysAgo(30) }],
@@ -99,8 +99,8 @@ test('the new module is preloaded with the rest', () => {
 });
 
 test('every new string has its Spanish', () => {
-  for (const key of ['Last 7 days', 'Ranked quizzes', 'Days played', '{n} of the last 7 days', 'Milestones',
-    'First Ranked quiz', 'Half the chart', 'Out of Iron', 'Top 10', 'Reached', 'Next:',
+  for (const key of ['Last 7 days', 'Quiz Cup quizzes', 'Days played', '{n} of the last 7 days', 'Milestones',
+    'First Quiz Cup quiz', 'Half the chart', 'Out of Iron', 'Top 10', 'Reached', 'Next:',
     '1 more route to go', '{n} more routes to go']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }

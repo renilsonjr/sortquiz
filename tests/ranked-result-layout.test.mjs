@@ -1,4 +1,4 @@
-// The Ranked result, refined (2026-11-27): what the match was worth beside
+// The Quiz Cup result, refined (2026-11-27): what the match was worth beside
 // the hits, the climb to the next badge, and a way straight into another
 // quiz. Every line of the points breakdown stays; that is checked in
 // ranked-play.test.mjs.

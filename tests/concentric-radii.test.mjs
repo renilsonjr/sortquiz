@@ -4,7 +4,7 @@
 // made it look pinched.
 //
 // Measured in the running app: 28/12/16 on the Practice cards, 26/12/14 on
-// the Home shortcuts and 32/16/16 on the Ranked card.
+// the Home shortcuts and 32/16/16 on the Quiz Cup card.
 //
 // 2026-11-27: the owner approved a radius scale (6 / 12 / 16 / 22) and chose
 // that it applies to the piece INSIDE (a button is 16, an icon tile is 12)
@@ -45,8 +45,8 @@ test('the Home shortcuts are concentric with their icon square', () => {
   assert.equal(radiusOf('.home-short'), 26);
 });
 
-test('the Ranked card is concentric with the button inside it', () => {
-  // Play Ranked carries --r-sm (16px), padding 16px on every side
+test('the Quiz Cup card is concentric with the button inside it', () => {
+  // Play Quiz Cup carries --r-sm (16px), padding 16px on every side
   assert.equal(radiusOf('.home-spot'), 32);
   assert.match(html, /\n  \.home-spot \{[^}]*padding: 16px;/);
 });

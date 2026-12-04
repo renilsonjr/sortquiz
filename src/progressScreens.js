@@ -90,12 +90,12 @@ export function createProgressScreens(deps) {
       <section class="home-stripe">
         <p class="lab-eyebrow">${esc(t('Practice'))}</p>
         <div class="home-spot cp-round">
-          <p class="cp-why">${esc(t('You missed {missed} of your {seen} Ranked answers on {row}.', {
+          <p class="cp-why">${esc(t('You missed {missed} of your {seen} Quiz Cup answers on {row}.', {
             missed: worst.seen - worst.correct, seen: worst.seen, row: rowName(worst),
           }))}</p>
           <div class="cp-chips">${round.rows.map((row) => `<span class="cp-chip">${esc(rowName(row))}</span>`).join('')}</div>
           <button id="cp-practice" class="primary" type="button">${esc(t('Practice my weak spots'))} <span aria-hidden="true">→</span></button>
-          <p class="home-climb-note">${esc(t('{n} questions. Practice never changes Ranked points.', { n: round.cards.length }))}</p>
+          <p class="home-climb-note">${esc(t('{n} questions. Practice never changes Quiz Cup points.', { n: round.cards.length }))}</p>
         </div>
       </section>`;
   }
@@ -120,7 +120,7 @@ export function createProgressScreens(deps) {
           <li><b>${esc(rowName(row))}</b><small>${esc(beltList(row))}</small></li>`).join('')}
         </ul>
         <button id="pw-start" class="primary" type="button">${esc(t('Practice my weak spots'))} <span aria-hidden="true">→</span></button>
-        <p class="home-climb-note">${esc(t('{n} questions. Practice never changes Ranked points.', { n: round.cards.length }))}</p>
+        <p class="home-climb-note">${esc(t('{n} questions. Practice never changes Quiz Cup points.', { n: round.cards.length }))}</p>
       </div>`;
     box.hidden = false;
     box.querySelector('#pw-start').addEventListener('click', () => weakSpots.start(round));
@@ -166,12 +166,12 @@ export function createProgressScreens(deps) {
       <div class="home-spot cp-summary">
         <span class="cp-head"><strong>${esc(t('Chart mastered'))}</strong><b class="cp-pct">${progress.percent}%</b></span>
         ${meter(progress.percent)}
-        <p class="home-climb-note">${esc(t('{n} of {total} chart rows', { n: progress.mastered, total: progress.total }))} · ${esc(t('{n} Ranked answers', { n: language.number(progress.answers) }))}</p>
+        <p class="home-climb-note">${esc(t('{n} of {total} chart rows', { n: progress.mastered, total: progress.total }))} · ${esc(t('{n} Quiz Cup answers', { n: language.number(progress.answers) }))}</p>
       </div>
       ${empty ? `
       <div class="board-notice">
-        <h2>${esc(t('No Ranked answers yet'))}</h2>
-        <p>${esc(t('A chart row is rated after {n} Ranked answers. Practice does not count here.', { n: progress.min_answers }))}</p>
+        <h2>${esc(t('No Quiz Cup answers yet'))}</h2>
+        <p>${esc(t('A chart row is rated after {n} Quiz Cup answers. Practice does not count here.', { n: progress.min_answers }))}</p>
       </div>` : ''}
       <section class="home-stripe">
         <p class="lab-eyebrow">${esc(t('Your {n} chart rows', { n: progress.total }))}</p>
@@ -182,7 +182,7 @@ export function createProgressScreens(deps) {
       </section>
       <section class="home-stripe" id="cp-list" hidden></section>
       ${weakSpotsMarkup(round)}
-      ${empty ? '' : `<p class="lab-intro tab-intro">${esc(t('A chart row is rated after {n} Ranked answers. Practice does not count here.', { n: progress.min_answers }))}</p>`}
+      ${empty ? '' : `<p class="lab-intro tab-intro">${esc(t('A chart row is rated after {n} Quiz Cup answers. Practice does not count here.', { n: progress.min_answers }))}</p>`}
     `;
     panel.querySelector('#cp-practice')?.addEventListener('click', () => weakSpots.start(round));
     // A group's rows are drawn when its button is pressed, and pressing it

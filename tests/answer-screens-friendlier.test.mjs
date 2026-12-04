@@ -1,7 +1,7 @@
 // Answer screens, friendlier (owner pick, 2026-12-02). After a wrong answer
 // the screen led with "Review this route" in red beside a red X, and the
 // one thing worth remembering -- the belt -- was a small chip in a table
-// row. The belt is the screen now, in Practice, Ranked and Versus alike.
+// row. The belt is the screen now, in Practice, Quiz Cup and Versus alike.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

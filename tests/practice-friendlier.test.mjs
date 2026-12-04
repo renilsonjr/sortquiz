@@ -1,7 +1,7 @@
 // Practice, friendlier (owner pick, 2026-12-02). Three things a player was
 // missing on the Practice tab:
 //
-//   1. The round built from their own Ranked misses existed, but only at the
+//   1. The round built from their own Quiz Cup misses existed, but only at the
 //      bottom of Chart progress, two taps from the tab made for practising.
 //   2. A deck said "15" and nothing about how long that is.
 //   3. The results screen listed the missed routes and then offered only
@@ -33,7 +33,7 @@ test('the weak-spots round is offered on the Practice tab, above the lists', () 
   const slot = picker.indexOf('<div id="practice-weak" hidden></div>');
   assert.notEqual(slot, -1, 'the Practice tab has no place for the round');
   assert.ok(slot < picker.indexOf('practice-learn'), 'the round sits under the lists');
-  // A guest has no Ranked answers to build it from, so nothing is fetched.
+  // A guest has no Quiz Cup answers to build it from, so nothing is fetched.
   assert.match(picker, /if \(signedIn\(\)\) chartProgress\(\)\.fillPracticeCard\(view\.querySelector\('#practice-weak'\)\)/);
 });
 
@@ -47,8 +47,8 @@ test('the card stays hidden until there is a round to offer', () => {
   // It names the rows and starts the very round it showed.
   assert.match(fill, /round\.rows\.map\(/);
   assert.match(fill, /weakSpots\.start\(round\)/);
-  // And says what every Practice surface says: Ranked points are safe.
-  assert.match(fill, /Practice never changes Ranked points\./);
+  // And says what every Practice surface says: Quiz Cup points are safe.
+  assert.match(fill, /Practice never changes Quiz Cup points\./);
 });
 
 test('a deck says how long it can take, as a ceiling', () => {

@@ -118,11 +118,11 @@ test('the app speaks English and Spanish, and these screens add no third languag
 
 // ----------------------------------------------------------------- wiring
 
-test('Home shows the bar under the Ranked card, for a signed-in player only', () => {
+test('Home shows the bar under the Quiz Cup card, for a signed-in player only', () => {
   const home = app.slice(app.indexOf('function showStart()'), app.indexOf('async function fillLaunchCallout'));
   const hero = home.slice(home.indexOf('home-split-hero'), home.indexOf('home-split-board'));
   assert.match(hero, /\$\{signedIn\(\) \? '<div id="home-chart" hidden><\/div>' : ''\}/);
-  assert.ok(hero.indexOf('id="home-ranked"') < hero.indexOf('id="home-chart"'), 'the bar sits under the Ranked card');
+  assert.ok(hero.indexOf('id="home-ranked"') < hero.indexOf('id="home-chart"'), 'the bar sits under the Quiz Cup card');
   assert.match(home, /fillHomeCard\(view\.querySelector\('#home-chart'\), \(\) => showChartProgress\(showStart, 'home'\)\)/);
 });
 
@@ -183,8 +183,8 @@ test('status is never said by colour alone', () => {
   assert.match(screens, /<span class="sr-only"> · \$\{esc\(statusWord\(row\.status\)\)\}<\/span>/);
 });
 
-test('a player with no Ranked answers is told why the chart is empty', () => {
-  assert.ok(screens.includes("t('No Ranked answers yet')"));
+test('a player with no Quiz Cup answers is told why the chart is empty', () => {
+  assert.ok(screens.includes("t('No Quiz Cup answers yet')"));
   assert.ok(screens.includes('Practice does not count here.'));
 });
 

@@ -5,7 +5,7 @@ import { createLanguage } from '../src/i18n.js';
 
 // The app is English and Spanish. A sentence passed to t() with no Spanish
 // entry is shown in English to a Spanish reader, silently. On 2026-11-22
-// that was 216 sentences: nearly all of Ranked, the tie-break and the owner
+// that was 216 sentences: nearly all of Quiz Cup, the tie-break and the owner
 // tools. This reads every literal key out of app.js, and out of the owner's
 // and the player's screens since they moved to files of their own, and asks
 // the real dictionary for it.
@@ -35,7 +35,9 @@ function literalKeys() {
 // 'Handler' is the mini-game's name, taken from the job title, and it stays
 // 'Handler' in Spanish for the same reason (#396).
 // 'Versus' is the 1 vs 1 mode's name and reads the same in Spanish.
-const SAME = new Set(['Twilight', 'Ranked ID', 'Quiz Code', 'Handler', 'Versus']);
+// 'Quiz Cup' is the points mode's name since 2026-12-04 (it was 'Ranked',
+// 'Clasificatorio' in Spanish); the owner's name for it, kept in both languages.
+const SAME = new Set(['Twilight', 'Ranked ID', 'Quiz Code', 'Handler', 'Versus', 'Quiz Cup']);
 
 test('every sentence the screens show has a Spanish entry', () => {
   const es = createLanguage(null);

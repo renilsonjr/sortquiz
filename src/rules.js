@@ -12,7 +12,7 @@ export const RULE_MODES = ['ranked', 'handler', 'versus'];
 function rulesFor(mode, t) {
   if (mode === 'ranked') {
     return {
-      title: t('Ranked'),
+      title: t('Quiz Cup'),
       parts: [
         [t('The quiz'), [
           t('15 questions: 5 Easy, 5 Medium, 5 Hard.'),
@@ -27,7 +27,7 @@ function rulesFor(mode, t) {
         ]],
         [t('Badges and promotion'), [
           t('Iron up to 1,000, Bronze up to 2,000, Silver up to 3,000, Gold up to 4,000, then Challenger.'),
-          t('At the top of a badge, normal Ranked stops and promotion opens: 15 out of 15 moves you up.'),
+          t('At the top of a badge, normal Quiz Cup stops and promotion opens: 15 out of 15 moves you up.'),
           t('Losing points can drop you a badge.'),
         ]],
         [t('If something goes wrong'), [
@@ -57,7 +57,7 @@ function rulesFor(mode, t) {
           t('Each mode keeps its own best score. Scores from different modes are not compared.'),
         ]],
         [t('Leaderboard'), [
-          t('The Handler leaderboard keeps your best one-minute score in each mode this season. It never changes your Ranked points.'),
+          t('The Handler leaderboard keeps your best one-minute score in each mode this season. It never changes your Quiz Cup points.'),
         ]],
       ],
     };
@@ -84,7 +84,7 @@ function rulesFor(mode, t) {
         t('The higher score wins. The same score is a tie.'),
         t('Leaving ends your duel with the points you have so far.'),
         t('The Versus leaderboard counts duels won this season, then total duel points.'),
-        t('A duel never changes your Ranked points, your badge or the hat race.'),
+        t('A duel never changes your Quiz Cup points, your badge or the hat race.'),
       ]],
     ],
   };

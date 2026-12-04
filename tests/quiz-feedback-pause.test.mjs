@@ -1,5 +1,5 @@
 // The pause between an answer's verdict on the belt and the feedback screen
-// is one number, shared by Ranked and Practice.
+// is one number, shared by Quiz Cup and Practice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

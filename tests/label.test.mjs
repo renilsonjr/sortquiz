@@ -222,8 +222,8 @@ test('the label is black on white in both themes, and its styles sit before the 
   assert.ok(page.indexOf('.sl {') < page.indexOf('Handler, the conveyor mini-game'));
 });
 
-// Label everywhere (#533, slice 3): Practice and Ranked show every question
-// as a label, and Ranked cannot skip one, so no card may be left without.
+// Label everywhere (#533, slice 3): Practice and Quiz Cup show every question
+// as a label, and Quiz Cup cannot skip one, so no card may be left without.
 test('every card in every deck can be a label, whatever the draw', () => {
   const cards = new Map();
   for (const deck of DECKS) for (const c of deck.cards ?? []) cards.set(c.id, c);
@@ -259,7 +259,7 @@ test('a seeded draw repeats: the same seed gives the same label, another seed an
   for (let i = 0; i < 1000; i += 1) { const n = first(); assert.ok(n >= 0 && n < 1); }
 });
 
-// ------------------------------------------------ Ranked (#533, slice 6)
+// ------------------------------------------------ Quiz Cup (#533, slice 6)
 
 const BANK = JSON.parse(read('backend/data/ranked/routes-v1.json')).questions;
 // What the server may send for one bank question: for a range, any prefix
@@ -278,7 +278,7 @@ function served(question) {
   return out;
 }
 
-test('every question of the Ranked bank draws a label, whatever the server sends for it', () => {
+test('every question of the Quiz Cup bank draws a label, whatever the server sends for it', () => {
   assert.equal(BANK.length, 284);
   let drawn = 0;
   for (const question of BANK) {
@@ -297,7 +297,7 @@ test('every question of the Ranked bank draws a label, whatever the server sends
   assert.ok(drawn > 900);
 });
 
-test('a label for a Ranked range never reads as another question of the bank', () => {
+test('a label for a Quiz Cup range never reads as another question of the bank', () => {
   // The fourth digit is drawn on the phone. It must not land on a code the
   // bank asks about on its own, for the same service.
   const taken = new Set();

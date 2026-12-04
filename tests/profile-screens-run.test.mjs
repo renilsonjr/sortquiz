@@ -91,7 +91,7 @@ async function walk(serverAnswers) {
 }
 
 const EVERY_SCREEN = [
-  'Ana', 'Ranked history', 'Settings', 'Tickets', 'Create ticket', 'Ticket sent',
+  'Ana', 'Quiz Cup history', 'Settings', 'Tickets', 'Create ticket', 'Ticket sent',
   'Choose a profile icon', 'Sign out other devices', 'Change Quiz Code',
   'Are you sure you want to proceed with deleting this account?', 'Deletion accepted',
 ];
@@ -103,7 +103,7 @@ test('every profile screen can be drawn and every button pressed', async () => {
 
 test('a server that refuses everything breaks no screen', async () => {
   const titles = await walk(false);
-  for (const title of ['Ana', 'Ranked history', 'Settings', 'Tickets', 'Choose a profile icon',
+  for (const title of ['Ana', 'Quiz Cup history', 'Settings', 'Tickets', 'Choose a profile icon',
     'Sign out other devices', 'Change Quiz Code', 'Are you sure you want to proceed with deleting this account?']) {
     assert.ok(titles.includes(title), `never drawn: ${title} (drew ${titles.join(' | ')})`);
   }

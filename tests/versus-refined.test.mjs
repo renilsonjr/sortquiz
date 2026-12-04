@@ -1,6 +1,6 @@
 // Versus, refined (2026-11-28): the duel's answers reach the bottom and
 // Leave sits beside the clock; the standings and the result read like the
-// Ranked ones they sit beside.
+// Quiz Cup ones they sit beside.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ const i18n = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8');
 const duel = screens.slice(screens.indexOf('async function playQuiz'), screens.indexOf('function showWaiting'));
 
 test('Leave is a pill beside the clock, never under the belts', () => {
-  // The trap #504 took off the Ranked question: a full-width button right
+  // The trap #504 took off the Quiz Cup question: a full-width button right
   // where a racing thumb lands.
   assert.match(duel, /<div class="rq-top-end">\s*\$\{leaveButton\(\{ compact: true \}\)\}/);
   const afterQuestion = duel.slice(duel.indexOf('id="vs-question"'));
@@ -30,7 +30,7 @@ test('the warning keeps the pill its size, and still takes two presses', () => {
   assert.ok(wire.indexOf('armed = true') < wire.indexOf('client.forfeit('));
 });
 
-test('the answers take the spare height, as the Ranked ones do', () => {
+test('the answers take the spare height, as the Quiz Cup ones do', () => {
   assert.match(html, /\n  #app\.attempt-live \.screen-versus \{ flex: 1 0 auto; \}/);
   assert.match(html, /\n  #vs-question \{ flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; \}/);
   assert.match(html, /\n  #vs-question \.belts \.belt \{ min-height: clamp\(70px, 15\.6dvh, 132px\); \}/);

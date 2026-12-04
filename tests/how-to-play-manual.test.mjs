@@ -24,7 +24,7 @@ test('both manual PDFs exist where the link points', () => {
   }
 });
 
-test('the manual keeps part 5, the ZIP chart built from the Ranked bank', () => {
+test('the manual keeps part 5, the ZIP chart built from the Quiz Cup bank', () => {
   // 2026-11-25: part 5 was pushed after #455 merged and never reached main.
   for (const language of ['en', 'es']) {
     const text = readFileSync(new URL(`../docs/player-manual/manual.${language}.md`, import.meta.url), 'utf8');
@@ -37,7 +37,7 @@ test('the manual keeps part 5, the ZIP chart built from the Ranked bank', () => 
 });
 
 test('the manual explains the shipping label and shows it on the question screens', () => {
-  // #533: every Practice and Ranked question is a label since 2026-12-02.
+  // #533: every Practice and Quiz Cup question is a label since 2026-12-02.
   const en = readFileSync(new URL('../docs/player-manual/manual.en.md', import.meta.url), 'utf8');
   const es = readFileSync(new URL('../docs/player-manual/manual.es.md', import.meta.url), 'utf8');
   assert.match(en, /^### Every question is a shipping label$/m);

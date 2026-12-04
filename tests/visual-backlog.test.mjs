@@ -2,17 +2,17 @@
 // 375x812 in both themes, with a real tie-break round opened in the local
 // database to reach the three that need one.
 //
-// #436 the tie-break block was the only one on Ranked with no eyebrow --
-//      measured [Ranked, Standings, Season] with the row loose between the
-//      last two. After: [Ranked, Prize tie-break, Standings, Season].
+// #436 the tie-break block was the only one on Quiz Cup with no eyebrow --
+//      measured [Quiz Cup, Standings, Season] with the row loose between the
+//      last two. After: [Quiz Cup, Prize tie-break, Standings, Season].
 // #435 its route prompt had `background: rgba(0,0,0,0)` and `border: 0`
-//      while the Ranked question's is a bordered card. After: the same card.
+//      while the Quiz Cup question's is a bordered card. After: the same card.
 // #437 a 12-word rule sat in the label style, 11px uppercase. After: 15px,
 //      sentence case.
 // #400 the submitted screen's way out was a 335x52 ghost. After: the
 //      compact Back, 77x44, first, and no full-width button left.
-// #414 the Ranked history borrowed the overview's header, so its title was
-//      the username. After: "Ranked history" / "Historial de Clasificatorio".
+// #414 the Quiz Cup history borrowed the overview's header, so its title was
+//      the username. After: "Quiz Cup history" / "Historial de Clasificatorio".
 // #412 one unbroken 40-character badge ID pushed the Shift log 240px
 //      sideways at 375. After: 0, the name wrapping inside its column, also
 //      measured at 320.
@@ -43,8 +43,8 @@ test('#436 the tie-break row sits in a named stripe', () => {
   assert.match(block, /<p class="lab-eyebrow">\$\{esc\(t\('Prize tie-break'\)\)\}<\/p>/);
 });
 
-test('#435 the tie-break question is drawn by the same code as the Ranked one', () => {
-  // It was a card of its own that drifted from the Ranked one. Since the
+test('#435 the tie-break question is drawn by the same code as the Quiz Cup one', () => {
+  // It was a card of its own that drifted from the Quiz Cup one. Since the
   // label (#533) both go through questionLabel, so they cannot drift.
   assert.equal((app.match(/\$\{questionLabel\(q, `/g) || []).length, 2);
   // and the bare one is gone
@@ -67,14 +67,14 @@ test('#414 the history names itself, and only the overview keeps the card', () =
   const start = app.indexOf('function showProfile(');
   const body = app.slice(start, app.indexOf('\n// The name and tag come from', start));
   assert.match(body, /\$\{tab !== 'overview' \? `/);
-  assert.match(body, /t\(tab === 'settings' \? 'Settings' : 'Ranked history'\)/);
+  assert.match(body, /t\(tab === 'settings' \? 'Settings' : 'Quiz Cup history'\)/);
   assert.match(body, /<div class="pf-ident">/);
 });
 
 test('#414 the title has Spanish, and says which history', () => {
   // Not "Shift history": the Shift log is the practice list this phone
-  // keeps, and these are the Ranked attempts the server settled.
-  assert.match(i18n, /'Ranked history': 'Historial de Clasificatorio',/);
+  // keeps, and these are the Quiz Cup attempts the server settled.
+  assert.match(i18n, /'Quiz Cup history': 'Historial de la Quiz Cup',/);
 });
 
 test('#412 a long badge ID can break inside the log row', () => {

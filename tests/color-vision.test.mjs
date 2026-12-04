@@ -281,7 +281,7 @@ test('a guest has a way to Color vision from Home, and Back returns to Home', ()
   assert.match(screens, /return \{ showProfile, showColorVision \};/);
 });
 
-test('the Ranked answer line keeps the bank\'s own words out', () => {
+test('the Quiz Cup answer line keeps the bank\'s own words out', () => {
   const app = read('src/app.js');
   const source = app.slice(app.indexOf('function modeWord('), app.indexOf('function destinationLine('));
   const modeWord = new Function(`${source}; return modeWord;`)();

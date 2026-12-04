@@ -17,7 +17,7 @@
 //
 // The font is Nunito, which has none of these characters. The feedback
 // mark is the one that matters most: it is the app's answer to "did I get
-// it right", on both Ranked and Practice, drawn by whatever font the
+// it right", on both Quiz Cup and Practice, drawn by whatever font the
 // device happens to fall back to.
 
 import test from 'node:test';
@@ -46,10 +46,10 @@ test('#440 neither glyph is left in the app', () => {
 });
 
 test('#440 both feedback screens draw the verdict', () => {
-  // Ranked (showRankedFeedback) and Practice (the quiz feedback screen)
+  // Quiz Cup (showRankedFeedback) and Practice (the quiz feedback screen)
   // share the component, so they must not drift apart.
   const marks = app.match(/class="rq-mark \$\{right \? 'good' : 'bad'\}" aria-hidden="true">\$\{right \? ICONS\.verdictGood : ICONS\.verdictBad\}/g) ?? [];
-  assert.equal(marks.length, 2, 'expected the Ranked and Practice verdict marks');
+  assert.equal(marks.length, 2, 'expected the Quiz Cup and Practice verdict marks');
 });
 
 test('#440 the crown is drawn, and #443 left it in one place', () => {

@@ -35,11 +35,11 @@ test('#385 the Leaderboard uses the app\'s one Back, at the top', () => {
   assert.doesNotMatch(body, /<button id="board-back" class="ghost">/);
   // Before the eyebrow, like the picker and the Profile sub-screens: the
   // controls under a list are out of sight on a phone (#262).
-  assert.ok(body.indexOf("backLink('board-back')") < body.indexOf("t('Ranked')"),
+  assert.ok(body.indexOf("backLink('board-back')") < body.indexOf("t('Quiz Cup')"),
     'the Back is no longer the first thing in the screen');
 });
 
-test('#385 the Back on a Ranked RESULT screen is left alone', () => {
+test('#385 the Back on a Quiz Cup RESULT screen is left alone', () => {
   // Those are not sub-screens: #385 is about a way OUT of a screen you
   // opened to look at something, and a result is where a quiz ends. Back
   // stays a real button there -- beside Leaderboard since 2026-11-27, and

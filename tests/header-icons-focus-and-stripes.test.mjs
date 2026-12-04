@@ -90,7 +90,7 @@ test('#328 the Shift log is a row in a stripe, like every other block', () => {
   assert.match(js, /id="viewlog"[\s\S]{0,400}class="lab-arrow"/);
 });
 
-test('#328 the Ranked season line sits on a surface under an eyebrow', () => {
+test('#328 the Quiz Cup season line sits on a surface under an eyebrow', () => {
   assert.match(js, /<p class="lab-eyebrow">\$\{esc\(t\('Season'\)\)\}<\/p>\s*\n\s*<p class="rk-note">/);
   const note = css.match(/\n  \.rk-note \{([^}]*)\}/);
   assert.ok(note, '.rk-note has no surface rule');

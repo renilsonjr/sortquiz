@@ -40,10 +40,10 @@ export function createProfileScreens(deps) {
              overview, which Back goes to. -->
         ${/* #414: history had the same gap Settings had -- it borrowed the
               overview's header, so its h1 was the player's username and
-              nothing said which history it was. "Ranked history", not "Shift
+              nothing said which history it was. "Quiz Cup history", not "Shift
               history": the Shift log is the practice list kept on the phone,
               and these are the Ranked attempts the server settled. */ ''}
-        <h1 class="lab-title">${esc(t(tab === 'settings' ? 'Settings' : 'Ranked history'))}</h1>` : `
+        <h1 class="lab-title">${esc(t(tab === 'settings' ? 'Settings' : 'Quiz Cup history'))}</h1>` : `
         ${seasonBubbleMarkup('launch-callout')}
         ${/* One card says who the player is and where they stand: the name,
               the balance, and the climb to the next badge. The points used to
@@ -174,7 +174,7 @@ export function createProfileScreens(deps) {
       <section class="home-stripe">
       <p class="lab-eyebrow">${esc(t('Your numbers'))}</p>
       <div class="pf-stats">
-        ${statCell(bestRanked, t('Best Ranked'))}
+        ${statCell(bestRanked, t('Best Quiz Cup'))}
         ${statCell(place, t('Place'))}
         ${statCell(log.available ? practiceCountLabel(log.all()) : DASH, t('Practices'))}
       </div>
@@ -184,7 +184,7 @@ export function createProfileScreens(deps) {
       ${entry.mode === 'promotion' ? `
       <div class="profile-promo">
         <h2>${esc(t('Promotion unlocked'))}</h2>
-        <p>${esc(t('A perfect 15 out of 15 quiz moves you up. Start promotion is on the Ranked screen; nothing starts from here.'))}</p>
+        <p>${esc(t('A perfect 15 out of 15 quiz moves you up. Start promotion is on the Quiz Cup screen; nothing starts from here.'))}</p>
       </div>` : ''}
       <button id="pf-chart" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.chart}</span>
@@ -218,7 +218,7 @@ export function createProfileScreens(deps) {
           <p class="lab-eyebrow">${esc(t('Last 7 days'))}</p>
           <div class="pf-week">
             <div class="pf-week-nums">
-              <div><b>${language.number(week.ranked)}</b><small>${esc(t('Ranked quizzes'))}</small></div>
+              <div><b>${language.number(week.ranked)}</b><small>${esc(t('Quiz Cup quizzes'))}</small></div>
               <div><b>${language.number(week.practised)}</b><small>${esc(t('Practices'))}</small></div>
               <div><b>${language.number(week.daysPlayed)}</b><small>${esc(t('Days played'))}</small></div>
             </div>
@@ -252,7 +252,7 @@ export function createProfileScreens(deps) {
     }
     if (rows.length === 0) {
       panel.innerHTML = `<p class="lab-intro">${esc(t('Only you can see this. Pre-Season results never count toward the official season.'))}</p>
-        <p class="lab-intro">${esc(t('You played no Ranked quizzes during Pre-Season, so there is nothing here.'))}</p>`;
+        <p class="lab-intro">${esc(t('You played no Quiz Cup quizzes during Pre-Season, so there is nothing here.'))}</p>`;
       return;
     }
     panel.innerHTML = `
@@ -261,7 +261,7 @@ export function createProfileScreens(deps) {
         ${rows.map((row) => {
           const ended = row.final_outcome === 'launch_reset';
           return `<li class="${ended ? 'ended' : ''}">
-            <b>${esc(t('Ranked quiz'))}</b>
+            <b>${esc(t('Quiz Cup quiz'))}</b>
             <span class="score">${ended ? '\u2014' : (row.adjustment > 0 ? '+' : '') + row.adjustment}</span>
             <small>${esc(language.date(row.settled_at))}</small>
             <span class="status ${ended ? 'ended' : ''}">${esc(ended ? t('Ended at launch \u00b7 no score applied') : t('Completed'))}</span>
@@ -312,7 +312,7 @@ export function createProfileScreens(deps) {
         ${tickets.map((ticket) => `
         <li>
           <span class="support-pill ${ticket.closed_at ? 'closed' : 'open'}">${esc(support.outcomeLabel(ticket))}</span>
-          <b>${esc(t('Ranked quiz'))}</b>
+          <b>${esc(t('Quiz Cup quiz'))}</b>
           <small>${esc(language.date(ticket.opened_at))}</small>
           <span class="support-keep">${esc(support.retentionLine(ticket, (iso) => language.date(iso)))}</span>
         </li>`).join('')}
@@ -320,12 +320,12 @@ export function createProfileScreens(deps) {
       ${canCreate ? `
       <button id="support-create" class="lab-choice lab-choice-quiz" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.createTicket}</span>
-        <span><strong>${esc(t('Create ticket'))}</strong><small>${esc(t('About one of your own Ranked attempts.'))}</small></span>
+        <span><strong>${esc(t('Create ticket'))}</strong><small>${esc(t('About one of your own Quiz Cup attempts.'))}</small></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
       </button>` : `
       <div class="lab-choice locked">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.createTicket}</span>
-        <span><strong>${esc(t('Create ticket'))}</strong><small>${esc(t('A ticket is about a Ranked attempt, and you have none yet.'))}</small></span>
+        <span><strong>${esc(t('Create ticket'))}</strong><small>${esc(t('A ticket is about a Quiz Cup attempt, and you have none yet.'))}</small></span>
       </div>`}
       <p class="lab-intro">${esc(t('Only you can see your tickets. When a ticket is closed, its description and connection details are deleted 15 days later. Evidence shared with another case that is still open is kept until that case closes.'))}</p>
       <p class="lab-intro">${esc(t('Opening a ticket never changes your points or your access.'))}</p>
@@ -341,12 +341,12 @@ export function createProfileScreens(deps) {
         <p class="lab-eyebrow">${esc(t('Support'))}</p>
         <h1 class="lab-title">${esc(t('Create ticket'))}</h1>
         ${attempts.length === 0 ? `
-          <p class="lab-intro">${esc(t('A ticket is about a Ranked attempt, and you have none yet.'))}</p>
+          <p class="lab-intro">${esc(t('A ticket is about a Quiz Cup attempt, and you have none yet.'))}</p>
         ` : `
         <label class="field">
           <span>${esc(t('Which attempt'))}</span>
           <select id="ticket-attempt">
-            ${attempts.map((a) => `<option value="${a.attempt_id}">${esc(t('Ranked quiz'))} \u00b7 ${esc(language.date(a.settled_at))} \u00b7 ${esc(a.final_outcome)}</option>`).join('')}
+            ${attempts.map((a) => `<option value="${a.attempt_id}">${esc(t('Quiz Cup quiz'))} \u00b7 ${esc(language.date(a.settled_at))} \u00b7 ${esc(a.final_outcome)}</option>`).join('')}
           </select>
         </label>
         <label class="field">

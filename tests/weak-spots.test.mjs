@@ -1,5 +1,5 @@
 // Practice my weak spots: the round built from the chart rows a player's
-// Ranked answers say need work. The rows come from the server; the cards are
+// Quiz Cup answers say need work. The rows come from the server; the cards are
 // the Practice decks the app already ships.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -144,15 +144,15 @@ test('the button appears only when there is a round, and starts that round', () 
 });
 
 test('the recommendation is explained in the player\'s own numbers', () => {
-  assert.ok(screens.includes("t('You missed {missed} of your {seen} Ranked answers on {row}.'"));
+  assert.ok(screens.includes("t('You missed {missed} of your {seen} Quiz Cup answers on {row}.'"));
   assert.match(screens, /missed: worst\.seen - worst\.correct, seen: worst\.seen, row: rowName\(worst\)/);
 });
 
 test('the screen says Practice costs nothing', () => {
-  assert.ok(screens.includes('Practice never changes Ranked points.'));
+  assert.ok(screens.includes('Practice never changes Quiz Cup points.'));
 });
 
-test('it is an ordinary Practice run and reaches nothing of Ranked', () => {
+test('it is an ordinary Practice run and reaches nothing of Quiz Cup', () => {
   const start = app.slice(app.indexOf('function startWeakSpots(round)'), app.indexOf('function showChartProgress(back, tab)'));
   assert.match(start, /run = createRun\(\{ name: practiceName, cards: round\.cards \}\);\s+showCard\(\);/);
   assert.doesNotMatch(start, /api\(|apiSend|startRankedAttempt|\/ranked\//);
@@ -166,7 +166,7 @@ test('the round has a name of its own in the shift log, in both languages', () =
   es.set('es');
   assert.equal(es.deckLabel('Weak spots · Twilight'), 'Puntos débiles · Twilight');
   assert.equal(es.text('Practice my weak spots'), 'Practicar mis puntos débiles');
-  assert.equal(es.text('{n} questions. Practice never changes Ranked points.', { n: 8 }),
-    '8 preguntas. La práctica nunca cambia los puntos clasificatorios.');
-  assert.notEqual(es.text('You missed {missed} of your {seen} Ranked answers on {row}.'), 'You missed {missed} of your {seen} Ranked answers on {row}.');
+  assert.equal(es.text('{n} questions. Practice never changes Quiz Cup points.', { n: 8 }),
+    '8 preguntas. La práctica nunca cambia los puntos de la Quiz Cup.');
+  assert.notEqual(es.text('You missed {missed} of your {seen} Quiz Cup answers on {row}.'), 'You missed {missed} of your {seen} Quiz Cup answers on {row}.');
 });

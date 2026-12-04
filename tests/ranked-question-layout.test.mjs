@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// The Ranked question, as the owner approved it on 2026-11-27: the four
+// The Quiz Cup question, as the owner approved it on 2026-11-27: the four
 // answers sit at the bottom of the screen and Quit sits at the top, beside
 // the clock. Measured in the running app: at 844px the belts end 20px above
 // the bottom edge (132px each); at 667px and 568px the page still fits

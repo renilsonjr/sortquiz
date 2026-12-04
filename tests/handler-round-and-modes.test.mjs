@@ -47,7 +47,7 @@ test('a mode is one row: the name, and the best score at its end', () => {
   assert.match(html, /\n  \.hd-mode-best \{ flex: none;[^}]*white-space: nowrap; \}/);
 });
 
-test('the rules are behind the same button Ranked and Versus carry', () => {
+test('the rules are behind the same button Quiz Cup and Versus carry', () => {
   const modes = fn(view, '  function showModes(');
   assert.match(modes, /\$\{rulesButtonMarkup\('handler', t, esc\)\}/);
   assert.doesNotMatch(modes, /<details class="hd-rules">/);

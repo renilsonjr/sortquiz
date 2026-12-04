@@ -1,6 +1,6 @@
 // The screens at the edges of a season (#13, end-to-end walk of
 // 2026-11-21): a quiz in progress when the official season launches, and
-// the Ranked screen once the season stops admitting attempts.
+// the Quiz Cup screen once the season stops admitting attempts.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -54,14 +54,14 @@ test('Ranked offers a new quiz only while the season is open', () => {
 test('a refused start explains a closed season and offers the way back', () => {
   const start = fn('async function startRankedAttempt');
   assert.match(start, /No open season/);
-  assert.match(start, /The season is closed, so no new Ranked quiz can start\./);
+  assert.match(start, /The season is closed, so no new Quiz Cup quiz can start\./);
   assert.match(start, /showRanked/);
 });
 
 test('the new sentences exist in Spanish', () => {
   for (const key of [
     'This attempt ended when the season started. No score was applied.',
-    'The season is closed, so no new Ranked quiz can start.',
+    'The season is closed, so no new Quiz Cup quiz can start.',
     'Closed',
   ]) {
     assert.ok(i18n.includes(`'${key}':`), `no Spanish for: ${key}`);

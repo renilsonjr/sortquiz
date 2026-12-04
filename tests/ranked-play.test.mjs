@@ -1,4 +1,4 @@
-// Playing Ranked and promotion (built to the screens approved in #17).
+// Playing Quiz Cup and promotion (built to the screens approved in #17).
 // This is what #95's promotion celebration was waiting on: it triggers
 // only after the server confirms a promotion, which needs a promotion
 // attempt to be playable at all.
@@ -16,12 +16,12 @@ function fn(name) {
   return body.slice(0, body.indexOf('\n}\n'));
 }
 
-test('the Ranked screen starts a real attempt, not a placeholder', () => {
+test('the Quiz Cup screen starts a real attempt, not a placeholder', () => {
   const filled = fn('async function fillRanked');
   assert.match(filled, /startRankedAttempt\('normal'\)/);
   assert.match(filled, /showPromotionOffer\(entry\)/);
   // the "being built" placeholder is gone
-  assert.doesNotMatch(app, /Playing a Ranked quiz is being built/);
+  assert.doesNotMatch(app, /Playing a Quiz Cup quiz is being built/);
 });
 
 test('at a cap the only way in is the promotion offer, which starts nothing', () => {

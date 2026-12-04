@@ -17,13 +17,13 @@ function screen() {
 }
 
 test('Home offers the leaderboard', () => {
-  // It was a row on the Ranked tab until the leaderboard moved to Home. The
-  // Ranked tab keeps the link only in its could-not-load state, below.
+  // It was a row on the Quiz Cup tab until the leaderboard moved to Home. The
+  // Quiz Cup tab keeps the link only in its could-not-load state, below.
   assert.match(app, /id="home-board-open"/);
   assert.match(app, /#home-board-open'\)\.addEventListener\('click', showLeaderboard\)/);
 });
 
-test('a Ranked screen that failed to load still offers the leaderboard', () => {
+test('a Quiz Cup screen that failed to load still offers the leaderboard', () => {
   // The season and the standings are separate requests: one can fail while
   // the other answers, so the error state is not a dead end.
   const fill = app.slice(app.indexOf('async function fillRanked'));
@@ -49,7 +49,7 @@ test('a server that cannot be reached says the points are safe', () => {
 test('an empty board explains itself rather than showing nothing', () => {
   const body = screen();
   assert.match(body, /No standings yet/);
-  assert.match(body, /Nobody has completed a Ranked quiz/);
+  assert.match(body, /Nobody has completed a Quiz Cup quiz/);
   assert.match(body, /official season has not started/);
 });
 
@@ -151,23 +151,23 @@ test('the Pre-Season board says it wins no prize and is reset at launch', () => 
 });
 
 test('an empty Pre-Season board names Pre-Season, not the official season', () => {
-  assert.match(screen(), /Nobody has completed a Ranked quiz in Pre-Season yet/);
+  assert.match(screen(), /Nobody has completed a Quiz Cup quiz in Pre-Season yet/);
 });
 
 test('a player missing from the Pre-Season board is not told about approval', () => {
   const body = screen();
   const notice = body.slice(body.indexOf('const notInStandings'));
   const preSeasonBranch = notice.slice(0, notice.indexOf(': boardNotice('));
-  assert.match(preSeasonBranch, /Complete one Ranked quiz and you will appear here/);
+  assert.match(preSeasonBranch, /Complete one Quiz Cup quiz and you will appear here/);
   assert.doesNotMatch(preSeasonBranch, /Twilight|approved by the owner/);
 });
 
 test('every Pre-Season board sentence has a Spanish translation', () => {
   for (const sentence of [
     'These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.',
-    'Nobody has completed a Ranked quiz in Pre-Season yet, so there is nothing to rank.',
+    'Nobody has completed a Quiz Cup quiz in Pre-Season yet, so there is nothing to rank.',
     'You are not in the standings yet',
-    'Complete one Ranked quiz and you will appear here. Pre-Season needs no approval.',
+    'Complete one Quiz Cup quiz and you will appear here. Pre-Season needs no approval.',
   ]) {
     assert.ok(app.includes(`'${sentence}'`), `app.js does not use: ${sentence}`);
     assert.ok(i18n.includes(`'${sentence}': '`), `no Spanish for: ${sentence}`);

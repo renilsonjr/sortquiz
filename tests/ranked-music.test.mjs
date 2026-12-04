@@ -1,6 +1,6 @@
-// Ranked background music (issue #264). The melody was written in sound.js
+// Quiz Cup background music (issue #264). The melody was written in sound.js
 // but nothing ever started it, and the app had no sound switch on screen.
-// Music now plays on the Ranked quiz screens only, and a button in the top
+// Music now plays on the Quiz Cup quiz screens only, and a button in the top
 // bar turns all sound on or off.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,7 +69,7 @@ test('a hidden tab pauses the music and coming back resumes it', () => {
   reset();
 });
 
-test('only the Ranked question and feedback screens ask for music', () => {
+test('only the Quiz Cup question and feedback screens ask for music', () => {
   const marked = [...app.matchAll(/<section class="lab-screen"[^>]*data-ranked-music[^>]*>/g)];
   assert.equal(marked.length, 2);
   assert.match(fn('async function playRankedAttempt'), /data-ranked-music/);

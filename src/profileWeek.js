@@ -60,7 +60,7 @@ export function milestones({ stats, entry, progress }) {
   const total = Number(progress?.total) || 0;
   const half = Math.ceil(total / 2);
   const list = [
-    { key: 'first', label: 'First Ranked quiz', earned: Boolean(stats?.best_ranked) },
+    { key: 'first', label: 'First Quiz Cup quiz', earned: Boolean(stats?.best_ranked) },
     { key: 'chart', label: 'Half the chart', earned: total > 0 && mastered >= half },
     { key: 'bronze', label: 'Out of Iron', earned: Boolean(entry?.badge) && entry.badge !== 'Iron' },
     { key: 'top', label: 'Top 10', earned: stats?.place != null && stats.place <= 10 },

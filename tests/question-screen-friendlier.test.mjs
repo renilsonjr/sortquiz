@@ -32,7 +32,7 @@ test('a feedback screen has no tick in play', () => {
 });
 
 test('a question answered before the page loaded is drawn as done, not guessed', () => {
-  // A Ranked attempt resumed on question 4 with nothing remembered.
+  // A Quiz Cup attempt resumed on question 4 with nothing remembered.
   assert.deepEqual(ticks(progressRow(6, [], 3)), ['done', 'done', 'done', 'now', '', '']);
   // And one remembered answer after the resume.
   const marks = []; marks[3] = 'ok';

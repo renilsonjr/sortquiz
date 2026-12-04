@@ -1,4 +1,4 @@
-// Coming back to a Ranked match after leaving the tab (issue #269).
+// Coming back to a Quiz Cup match after leaving the tab (issue #269).
 //
 // The server ends a match whose page went quiet, 15 seconds after the last
 // heartbeat, and refuses a new one until that window has passed. The page
@@ -60,8 +60,8 @@ test('the other refusals are translated too, never printed raw', () => {
   for (const detail of ['No open season', 'Promotion required', 'Promotion not available']) {
     assert.match(start, new RegExp(`'${detail}'`), `${detail} is not handled`);
   }
-  assert.match(start, /t\('You are at the cap, so the next Ranked quiz is a promotion\.'\)/);
-  assert.match(start, /t\('Promotion needs you at the cap\. Play ordinary Ranked to get there\.'\)/);
+  assert.match(start, /t\('You are at the cap, so the next Quiz Cup quiz is a promotion\.'\)/);
+  assert.match(start, /t\('Promotion needs you at the cap\. Play ordinary Quiz Cup to get there\.'\)/);
 });
 
 test('a match the server closed on its own says so on the result screen', () => {
@@ -75,8 +75,8 @@ test('every new sentence has Spanish', () => {
     'Preparing your next match',
     'Your last match is still closing. This takes a few seconds.',
     'Try again',
-    'You are at the cap, so the next Ranked quiz is a promotion.',
-    'Promotion needs you at the cap. Play ordinary Ranked to get there.',
+    'You are at the cap, so the next Quiz Cup quiz is a promotion.',
+    'Promotion needs you at the cap. Play ordinary Quiz Cup to get there.',
     'The app lost contact with the server, so the match was closed. Questions already answered counted; one left unanswered counted as a timeout.',
   ]) {
     assert.match(i18n, spanish(key), `no Spanish for ${key}`);
