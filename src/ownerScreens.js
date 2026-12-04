@@ -252,7 +252,7 @@ export function createOwnerScreens(deps) {
               <small>#${esc(row.tag)}</small>
             </span>`;
     panel.innerHTML = `
-      <p class="lab-intro">${esc(t('These accounts ticked “I am a supervisor” when they signed up. Approve only people you know. Until you approve, the account is a regular player account.'))}</p>
+      <p class="lab-intro">${esc(t('These accounts asked to be a supervisor, at sign-up or from Settings. Approve only people you know. Until you approve, the account is a regular player account.'))}</p>
       <h2 class="lab-eyebrow owner-count">${requests.length ? `${esc(t('Requests'))} (${requests.length})` : esc(t('Requests'))}</h2>
       ${requests.length === 0
         ? `<p class="lab-intro">${esc(t('Nobody is waiting.'))}</p>`

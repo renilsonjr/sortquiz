@@ -80,6 +80,54 @@ class SupervisorTests(unittest.TestCase):
 
     # -- the owner's list ----------------------------------------------
 
+    def test_an_existing_account_can_ask_from_settings(self):
+        client, account_id = self._player("late_asker")
+        res = client.post("/api/auth/supervisor-request")
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json(), {"supervisor": False, "supervisor_requested": True})
+        self.assertEqual(self._status(account_id), "requested")
+        # asking twice is the same as asking once
+        self.assertEqual(client.post("/api/auth/supervisor-request").status_code, 200)
+        self.assertEqual(self._status(account_id), "requested")
+        self.assertFalse(client.get("/api/auth/me").json()["supervisor"])
+
+    def test_a_request_can_be_taken_back(self):
+        client, account_id = self._player("changed_mind", supervisor=True)
+        self.assertEqual(client.delete("/api/auth/supervisor-request").status_code, 204)
+        self.assertIsNone(self._status(account_id))
+        # nothing to take back is not an error
+        self.assertEqual(client.delete("/api/auth/supervisor-request").status_code, 204)
+
+    def test_a_declined_account_may_ask_again(self):
+        owner, _ = self._owner()
+        client, account_id = self._player("asks_twice", supervisor=True)
+        res = owner.post(f"/api/ranked/owner/supervisors/{account_id}/decline")
+        self.assertEqual(res.status_code, 204, res.text)
+        self.assertEqual(client.post("/api/auth/supervisor-request").status_code, 200)
+        self.assertEqual(self._status(account_id), "requested")
+
+    def test_a_supervisor_cannot_undo_the_owners_approval(self):
+        owner, _ = self._owner()
+        client, account_id = self._player("stays_one", supervisor=True)
+        res = owner.post(f"/api/ranked/owner/supervisors/{account_id}/approve")
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(client.delete("/api/auth/supervisor-request").status_code, 409)
+        self.assertEqual(self._status(account_id), "approved")
+        # and asking again leaves the approval alone
+        res = client.post("/api/auth/supervisor-request")
+        self.assertEqual(res.json(), {"supervisor": True, "supervisor_requested": False})
+        self.assertEqual(self._status(account_id), "approved")
+
+    def test_the_owner_account_cannot_ask(self):
+        owner, owner_id = self._owner()
+        self.assertEqual(owner.post("/api/auth/supervisor-request").status_code, 409)
+        self.assertIsNone(self._status(owner_id))
+
+    def test_asking_needs_a_session(self):
+        anonymous = TestClient(self.app, headers=BROWSER)
+        self.assertEqual(anonymous.post("/api/auth/supervisor-request").status_code, 401)
+        self.assertEqual(anonymous.delete("/api/auth/supervisor-request").status_code, 401)
+
     def test_only_the_owner_sees_the_list(self):
         client, _ = self._player("sam_super", supervisor=True)
         self.assertEqual(client.get("/api/ranked/owner/supervisors").status_code, 403)
