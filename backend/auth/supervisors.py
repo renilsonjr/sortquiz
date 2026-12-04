@@ -1,7 +1,8 @@
-"""Supervisor accounts: a request at sign-up, and the owner's decision (#564).
+"""Supervisor accounts: a request, and the owner's decision (#564).
 
 A supervisor is a second kind of account. Anybody may tick "I am a
-supervisor" when signing up; that only records a request, and the account
+supervisor" when signing up, and an account that already exists may ask
+from Settings; either way that only records a request, and the account
 is a regular player account until the owner approves it. The owner may
 decline a request and may remove a supervisor later; both put the account
 back to a regular player and touch nothing else: points, badge and history
@@ -116,6 +117,42 @@ def clear(conn, owner_account_id, account_id: UUID, *, expected: str) -> None:
     migrate.execute(
         conn, "UPDATE accounts SET supervisor_status = NULL WHERE id = %s", (account_id,)
     )
+
+
+def ask(conn, account_id) -> str:
+    """The account's own request, made from Settings.
+
+    Returns the status afterwards. Asking twice is the same as asking
+    once, and an approved supervisor stays one. The owner's account does
+    not ask: it decides. An account that was declined may ask again, as
+    the owner may have declined by mistake.
+    """
+    account = _locked(conn, account_id)
+    if account["is_owner"]:
+        raise SupervisorError("The owner's account cannot be a supervisor.")
+    if account["supervisor_status"] is None:
+        migrate.execute(
+            conn,
+            "UPDATE accounts SET supervisor_status = %s WHERE id = %s",
+            (REQUESTED, account_id),
+        )
+        return REQUESTED
+    return account["supervisor_status"]
+
+
+def withdraw(conn, account_id) -> None:
+    """Take the account's own open request back. Only a request: a
+    supervisor who no longer wants to be one asks the owner, so the list
+    the owner approved never changes behind the owner's back."""
+    account = _locked(conn, account_id)
+    if account["supervisor_status"] == APPROVED:
+        raise SupervisorError(
+            "This account is already a supervisor. Ask the app owner to remove it."
+        )
+    if account["supervisor_status"] == REQUESTED:
+        migrate.execute(
+            conn, "UPDATE accounts SET supervisor_status = NULL WHERE id = %s", (account_id,)
+        )
 
 
 def is_supervisor(conn, account_id) -> bool:

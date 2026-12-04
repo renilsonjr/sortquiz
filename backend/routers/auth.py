@@ -281,6 +281,48 @@ def me(account: dict = Depends(current_account)):
     }
 
 
+@router.post("/supervisor-request")
+def ask_to_be_supervisor(account: dict = Depends(current_account)):
+    """Ask the owner for a supervisor account, from Settings (#564).
+
+    No account id in the route: it acts on the session's own account. It
+    only records a request; nothing about the account changes until the
+    owner approves it.
+    """
+    from backend.auth import supervisors
+
+    with deps.db_connection() as conn:
+        try:
+            state = supervisors.ask(conn, account["id"])
+        except supervisors.SupervisorError as exc:
+            conn.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=exc.reason
+            ) from None
+        conn.commit()
+    return {
+        "supervisor": state == supervisors.APPROVED,
+        "supervisor_requested": state == supervisors.REQUESTED,
+    }
+
+
+@router.delete("/supervisor-request", status_code=status.HTTP_204_NO_CONTENT)
+def withdraw_supervisor_request(account: dict = Depends(current_account)):
+    """Take this account's own open request back."""
+    from backend.auth import supervisors
+
+    with deps.db_connection() as conn:
+        try:
+            supervisors.withdraw(conn, account["id"])
+        except supervisors.SupervisorError as exc:
+            conn.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=exc.reason
+            ) from None
+        conn.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/hat-notice")
 def hat_notice(account: dict = Depends(current_account)):
     """Whether Home should show the one-time hat approval notice (#517)."""

@@ -72,3 +72,23 @@ test('the sentences with a name in them come out whole in Spanish', () => {
   assert.equal(es.text('{name} is now a supervisor.', { name: 'maria_t' }), 'maria_t ahora es supervisor.');
   assert.equal(es.text('Remove {name} as supervisor?', { name: 'maria_t' }), '¿Quitar a maria_t como supervisor?');
 });
+
+test('an account that already exists can ask from Settings, and take the request back', () => {
+  const profile = read('../src/profileScreens.js');
+  // the row is there for everybody but the owner, who decides instead
+  assert.match(profile, /<button id="profile-supervisor" class="lab-choice" type="button" hidden>/);
+  assert.match(profile, /if \(me\?\.is_owner\) owner\.hidden = false;\s*\n\s*else if \(me\) supervisor\.hidden = false;/);
+  // one screen, three states read from the server
+  assert.match(profile, /me\.supervisor \? 'approved' : me\.supervisor_requested \? 'requested' : 'none'/);
+  assert.match(profile, /state === 'none' \? `<button id="sv-ask" class="primary"/);
+  assert.match(profile, /state === 'requested' \? `<button id="sv-withdraw" class="ghost"/);
+  assert.match(profile, /apiSend\(method, '\/auth\/supervisor-request'\)/);
+  assert.match(profile, /send\(view\.querySelector\('#sv-ask'\), 'POST'/);
+  assert.match(profile, /send\(view\.querySelector\('#sv-withdraw'\), 'DELETE'/);
+  // an approved supervisor gets no button: only the owner takes that back
+  assert.doesNotMatch(profile, /state === 'approved' \? `<button/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('Ask to be a supervisor'), 'Pedir ser supervisor');
+  assert.equal(es.text('Cancel my request'), 'Cancelar mi solicitud');
+});

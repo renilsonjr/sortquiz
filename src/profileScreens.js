@@ -530,6 +530,49 @@ export function createProfileScreens(deps) {
     return view;
   }
 
+  // The account's own request to be a supervisor (#564). Three states, read
+  // from the server each time: nothing asked, waiting for the owner, or
+  // already a supervisor. Asking changes nothing about the account; only the
+  // owner's approval does, and only the owner can take that back.
+  async function showSupervisorRequest(said = '') {
+    stopQuizClock();
+    const me = await api('/auth/me');
+    const state = !me ? 'unknown' : me.supervisor ? 'approved' : me.supervisor_requested ? 'requested' : 'none';
+    const line = {
+      unknown: 'Could not reach the server. Nothing has been changed.',
+      none: 'Supervisor accounts are approved by the app owner. Until then your account works as a regular player account.',
+      requested: 'Your request is waiting for the app owner. Until then your account works as a regular player account.',
+      approved: 'This account is a supervisor. To go back to a regular player account, ask the app owner.',
+    }[state];
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('sv-back')}
+        <p class="lab-eyebrow">${esc(t('Settings'))}</p>
+        <h1 class="lab-title">${esc(t('Supervisor account'))}</h1>
+        <p class="lab-intro" id="sv-state">${esc(t(line))}</p>
+        ${state === 'none' ? `<p class="lab-intro">${esc(t('Your points, badge and history do not change.'))}</p>` : ''}
+        <p class="notice${said ? ' done' : ''}" id="sv-said" role="status"${said ? '' : ' hidden'}>${esc(said)}</p>
+        ${state === 'none' ? `<button id="sv-ask" class="primary" type="button">${esc(t('Ask to be a supervisor'))}</button>` : ''}
+        ${state === 'requested' ? `<button id="sv-withdraw" class="ghost" type="button">${esc(t('Cancel my request'))}</button>` : ''}
+      </section>
+    `, 'profile', () => showSupervisorRequest());
+    view.querySelector('#sv-back').addEventListener('click', () => showProfile('settings'));
+    const send = (button, method, done) => button?.addEventListener('click', async () => {
+      button.disabled = true;
+      const result = await apiSend(method, '/auth/supervisor-request');
+      if (result.ok) return showSupervisorRequest(t(done));
+      const note = view.querySelector('#sv-said');
+      note.hidden = false;
+      note.classList.remove('done');
+      note.textContent = `${result.reason || t('That did not work.')} ${t('Nothing was changed.')}`;
+      button.disabled = false;
+      return null;
+    });
+    send(view.querySelector('#sv-ask'), 'POST', 'Request sent. The app owner will decide.');
+    send(view.querySelector('#sv-withdraw'), 'DELETE', 'Request canceled.');
+    return view;
+  }
+
   function showSignOutOthers() {
     stopQuizClock();
     const view = labPage(`
@@ -760,6 +803,11 @@ export function createProfileScreens(deps) {
         <span><strong>${esc(t('Color vision'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
       </button>
+      <button id="profile-supervisor" class="lab-choice" type="button" hidden>
+        <span class="lab-choice-icon" aria-hidden="true">${ICONS.owner}</span>
+        <span><strong>${esc(t('Supervisor account'))}</strong></span>
+        <span class="lab-arrow" aria-hidden="true">\u2192</span>
+      </button>
       <button id="profile-change-code" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.accessRecovery}</span>
         <span><strong>${esc(t('Change Quiz Code'))}</strong></span>
@@ -813,8 +861,14 @@ export function createProfileScreens(deps) {
       .catch(() => {});
     const owner = panel.querySelector('#profile-owner');
     owner.addEventListener('click', showOwnerTools);
+    // Asking for a supervisor account (#564). The owner decides those, so
+    // the owner's own account has no row; everybody else can ask here, also
+    // an account that did not tick the box when it signed up.
+    const supervisor = panel.querySelector('#profile-supervisor');
+    supervisor.addEventListener('click', () => showSupervisorRequest());
     const me = await api('/auth/me');
     if (me?.is_owner) owner.hidden = false;
+    else if (me) supervisor.hidden = false;
   }
 
   return { showProfile, showColorVision };
