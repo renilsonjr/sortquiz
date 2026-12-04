@@ -182,6 +182,7 @@ def my_employees(account: dict = Depends(current_account), conn=Depends(get_db))
     return {
         "employees": [employee_json(row) for row in rows],
         "kept_days": employee_check.RETENTION_DAYS,
+        "history_days": employee_check.HISTORY_DAYS,
         "limits": {"name": employee_check.NAME_MAX, "note": employee_check.NOTE_MAX},
     }
 
@@ -207,6 +208,38 @@ def employees_new_day(account: dict = Depends(current_account), conn=Depends(get
         raise check_refusal(error) from None
     conn.commit()
     return {"employees": [employee_json(row) for row in rows]}
+
+
+def day_json(row) -> dict:
+    return {
+        "id": str(row["id"]),
+        "closed_at": utc(row["closed_at"]),
+        "here": row["here"],
+        "total": row["total"],
+        "people": row["people"],
+    }
+
+
+@router.get("/employees/history")
+def employee_history(account: dict = Depends(current_account), conn=Depends(get_db)):
+    try:
+        rows = employee_check.history(conn, account["id"])
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    return {"days": [day_json(row) for row in rows], "kept_days": employee_check.HISTORY_DAYS}
+
+
+@router.delete("/employees/history/{day_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_employee_day(
+    day_id: str, account: dict = Depends(current_account), conn=Depends(get_db)
+):
+    wanted = _employee_id(day_id)
+    try:
+        employee_check.remove_day(conn, account["id"], wanted)
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    conn.commit()
+    return None
 
 
 def _employee_id(row_id: str) -> UUID:

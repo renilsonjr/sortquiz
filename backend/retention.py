@@ -37,4 +37,6 @@ def sweep(conn, *, clock) -> None:
     # an Employee check row names a person too: it goes ninety days after
     # the supervisor last touched it
     employee_check.purge_stale(conn, clock=clock)
+    # and a day that was closed goes thirty days after it was closed
+    employee_check.purge_history(conn, clock=clock)
     conn.commit()

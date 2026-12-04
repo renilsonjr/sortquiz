@@ -62,7 +62,8 @@ test('Employee check asks before removing a name or starting a new day', () => {
   assert.match(checks, /function confirmRemoveEmployee\(person\)/);
   assert.match(checks, /function confirmNewDay\(\)/);
   assert.match(checks, /confirmClearCars\(\)/);
-  assert.equal(checks.match(/id="ck-keep" class="primary"/g).length, 3);
+  assert.match(checks, /function confirmRemoveDay\(day\)/);
+  assert.equal(checks.match(/id="ck-keep" class="primary"/g).length, 4);
 });
 
 test('what a person typed is drawn as text, and the limits match the server', () => {
@@ -101,4 +102,22 @@ test('the two tools speak Spanish', () => {
   assert.equal(es.text('Employee check'), 'Control de empleados');
   assert.equal(es.text('{here} of {all} here', { here: 3, all: 5 }), '3 de 5 aquí');
   assert.equal(es.text('Lowest first'), 'Menor primero');
+});
+
+test('a closed day is read in History for 30 days, and never changed there', () => {
+  const history = checks.slice(checks.indexOf('// -- Employee check: the days that were closed'));
+  assert.match(history, /api\('\/supervisor\/employees\/history'\)/);
+  assert.match(history, /apiSend\('DELETE', `\/supervisor\/employees\/history\/\$\{day\.id\}`\)/);
+  // read only: the one write is removing a day
+  assert.equal(history.match(/apiSend\(/g).length, 1);
+  assert.doesNotMatch(history, /<input/);
+  assert.match(history, /<b>\$\{esc\(person\.name\)\}<\/b>/);
+  assert.match(history, /\$\{esc\(person\.note\)\}/);
+  // the screens say 30 and the server keeps 30
+  assert.match(read('../backend/auth/employee_check.py'), /^HISTORY_DAYS = 30$/m);
+  assert.ok(checks.includes("t('Today goes to History, where it stays for 30 days.')"));
+  assert.match(checks, /#emp-history'\)\.addEventListener\('click', \(\) => showEmployeeHistory\(\)\)/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('History'), 'Historial');
 });

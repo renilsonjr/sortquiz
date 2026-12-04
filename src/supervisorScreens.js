@@ -16,7 +16,7 @@ export function createSupervisorScreens(deps) {
   } = deps;
 
   const checks = createSupervisorChecks({
-    labPage, t, esc, api, apiSend, backLink, stopQuizClock, storage,
+    labPage, t, esc, language, api, apiSend, backLink, stopQuizClock, storage,
     showHome: () => showHome(),
   });
 

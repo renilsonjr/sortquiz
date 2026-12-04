@@ -3,6 +3,8 @@
 One list per supervisor. A row is a name, a tick for "here", the time in,
 the time out and a note. The supervisor adds, changes and removes rows,
 and "new day" clears the ticks, times and notes while keeping the names.
+The day that was cleared is kept as history for ``HISTORY_DAYS``, where
+the supervisor can read it and remove it.
 
 Nobody else reads it: not another supervisor, and there is no owner view.
 
@@ -23,6 +25,10 @@ NOTE_MAX = 120
 # a shift is a few dozen people; this only stops a page stuck in a loop
 ROWS_MAX = 100
 RETENTION_DAYS = 90
+# a day that was closed stays readable this long
+HISTORY_DAYS = 30
+# far more than thirty days of shifts; it only stops a page stuck in a loop
+HISTORY_MAX = 120
 HHMM = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
 COLUMNS = "id, employee_name, present, time_in, time_out, note, updated_at"
 # what a change may carry, and the column each one writes
@@ -149,8 +155,33 @@ def remove(conn, account_id, row_id: UUID) -> None:
 
 
 def new_day(conn, account_id) -> list[dict]:
-    """Keep the names; clear every tick, time and note."""
+    """Keep the names; clear every tick, time and note.
+
+    The day as it stood goes to the history first, as one row. A list with
+    nothing ticked or written is not a day worth keeping, so it is not.
+    """
     _require_supervisor(conn, account_id)
+    migrate.execute(
+        conn,
+        "INSERT INTO supervisor_employee_days (supervisor_account_id, people, here, total)"
+        " SELECT %s,"
+        "  jsonb_agg(jsonb_build_object("
+        "   'name', employee_name, 'present', present,"
+        "   'time_in', coalesce(time_in, ''), 'time_out', coalesce(time_out, ''), 'note', note)"
+        "   ORDER BY created_at, id),"
+        "  count(*) FILTER (WHERE present), count(*)"
+        " FROM supervisor_employee_checks WHERE supervisor_account_id = %s"
+        " HAVING bool_or(present OR time_in IS NOT NULL OR time_out IS NOT NULL OR note <> '')",
+        (account_id, account_id),
+    )
+    # the oldest days make room, so the history never grows without end
+    migrate.execute(
+        conn,
+        "DELETE FROM supervisor_employee_days WHERE id IN ("
+        " SELECT id FROM supervisor_employee_days WHERE supervisor_account_id = %s"
+        f" ORDER BY closed_at DESC, id OFFSET {HISTORY_MAX})",
+        (account_id,),
+    )
     migrate.execute(
         conn,
         "UPDATE supervisor_employee_checks"
@@ -159,6 +190,39 @@ def new_day(conn, account_id) -> list[dict]:
         (account_id,),
     )
     return mine(conn, account_id)
+
+
+def history(conn, account_id) -> list[dict]:
+    """The days the supervisor closed, newest first."""
+    _require_supervisor(conn, account_id)
+    return migrate.fetch_all(
+        conn,
+        "SELECT id, people, here, total, closed_at FROM supervisor_employee_days"
+        " WHERE supervisor_account_id = %s ORDER BY closed_at DESC, id",
+        (account_id,),
+    )
+
+
+def remove_day(conn, account_id, day_id: UUID) -> None:
+    _require_supervisor(conn, account_id)
+    row = migrate.fetch_one(
+        conn,
+        "DELETE FROM supervisor_employee_days"
+        " WHERE id = %s AND supervisor_account_id = %s RETURNING id",
+        (day_id, account_id),
+    )
+    if row is None:
+        raise CheckError("That day is no longer in the history.", missing=True)
+
+
+def purge_history(conn, *, clock) -> int:
+    """Delete days closed longer ago than the history is kept."""
+    result = migrate.execute(
+        conn,
+        "DELETE FROM supervisor_employee_days WHERE closed_at < %s",
+        (clock.now() - timedelta(days=HISTORY_DAYS),),
+    )
+    return getattr(result, "rowcount", 0)
 
 
 def purge_stale(conn, *, clock) -> int:

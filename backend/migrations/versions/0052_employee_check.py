@@ -18,8 +18,14 @@ The times are kept as the text the page shows, 'HH:MM' on a 24-hour
 clock. They are a note of what the supervisor saw, not a time record
 anything is computed from, and there is no date beside them.
 
-A new table, so the runtime role needs a GRANT on it (SELECT, INSERT,
-UPDATE, DELETE) before the image that writes it is deployed.
+``supervisor_employee_days`` is the history: when the supervisor starts a
+new day, the list as it stood is kept there as one row, and
+backend/retention.py removes it thirty days later.
+
+Two new tables, so the runtime role needs a GRANT on each before the image
+that writes them is deployed: SELECT, INSERT, UPDATE, DELETE on
+supervisor_employee_checks, and SELECT, INSERT, DELETE on
+supervisor_employee_days.
 """
 from typing import Sequence, Union
 
@@ -58,7 +64,28 @@ def upgrade() -> None:
         "CREATE INDEX supervisor_employee_checks_by_touch"
         " ON supervisor_employee_checks (updated_at)"
     )
+    op.execute(
+        """
+        CREATE TABLE supervisor_employee_days (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            supervisor_account_id uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            people jsonb NOT NULL,
+            here integer NOT NULL CHECK (here >= 0),
+            total integer NOT NULL CHECK (total BETWEEN 1 AND 100),
+            closed_at timestamptz NOT NULL DEFAULT now(),
+            CHECK (here <= total)
+        )
+        """
+    )
+    op.execute(
+        "CREATE INDEX supervisor_employee_days_by_supervisor"
+        " ON supervisor_employee_days (supervisor_account_id, closed_at DESC)"
+    )
+    op.execute(
+        "CREATE INDEX supervisor_employee_days_by_time ON supervisor_employee_days (closed_at)"
+    )
 
 
 def downgrade() -> None:
+    op.execute("DROP TABLE IF EXISTS supervisor_employee_days")
     op.execute("DROP TABLE IF EXISTS supervisor_employee_checks")

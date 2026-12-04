@@ -86,3 +86,10 @@ test('the pages say what Employee check keeps, who sees it and for how long', ()
   assert.match(pages.es, /Control de empleados: un nombre y lo escrito a su lado se eliminan 90 días después de la última vez que el supervisor usó esa línea\./);
   assert.match(pages.es, /Si estás en la lista de Control de empleados de un supervisor y quieres que te quite, pídeselo a ese supervisor\./);
 });
+
+test('the pages say the Employee check history is kept 30 days', () => {
+  const rule = readFileSync(new URL('../backend/auth/employee_check.py', import.meta.url), 'utf8');
+  assert.match(rule, /^HISTORY_DAYS = 30$/m);
+  assert.match(pages.en, /the day that ended is kept as history for 30 days and then removed/);
+  assert.match(pages.es, /el día que terminó se guarda como historial durante 30 días y después se elimina/);
+});

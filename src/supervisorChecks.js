@@ -6,7 +6,8 @@
 // Employee check is the list of who is here today: a tick, the time in,
 // the time out and a note beside each name. It names people, so it is kept
 // on the server under the supervisor's account (backend/auth/employee_check.py)
-// and every change is sent as it is made.
+// and every change is sent as it is made. Starting a new day keeps the
+// day that was closed in a history the supervisor can read for 30 days.
 
 export const CAR_KEY = 'sortlab-car-check';
 export const CAR_MAX_ROWS = 200;
@@ -39,7 +40,7 @@ export function readCarList(storage) {
 }
 
 export function createSupervisorChecks(deps) {
-  const { labPage, t, esc, api, apiSend, backLink, stopQuizClock, storage, showHome } = deps;
+  const { labPage, t, esc, language, api, apiSend, backLink, stopQuizClock, storage, showHome } = deps;
 
   const saveCarList = (list) => {
     try { storage?.setItem(CAR_KEY, JSON.stringify(list)); } catch { /* private mode: the list lives while the page is open */ }
@@ -198,6 +199,7 @@ export function createSupervisorChecks(deps) {
         </div>
         <div class="ck-bar">
           <span class="ck-count ck-count-first" id="emp-count" role="status"></span>
+          <button id="emp-history" class="ghost" type="button">${esc(t('History'))}</button>
           <button id="emp-new-day" class="ghost" type="button" hidden>${esc(t('New day'))}</button>
         </div>
         <p class="notice" id="emp-said" role="status" hidden></p>
@@ -256,6 +258,7 @@ export function createSupervisorChecks(deps) {
     view.querySelector('#emp-add').addEventListener('click', add);
     field.addEventListener('keydown', (event) => { if (event.key === 'Enter') add(); });
     view.querySelector('#emp-new-day').addEventListener('click', () => confirmNewDay());
+    view.querySelector('#emp-history').addEventListener('click', () => showEmployeeHistory());
 
     // Every change goes to the server as it is made. If the server says
     // no, the row goes back to what the server last agreed to.
@@ -315,7 +318,7 @@ export function createSupervisorChecks(deps) {
       <section class="lab-screen">
         <p class="lab-eyebrow">${esc(t('Employee check'))}</p>
         <h1 class="lab-title">${esc(t('Start a new day?'))}</h1>
-        <p class="lab-intro">${esc(t('The names stay. Every tick, time and note is cleared.'))} ${esc(t('It cannot be brought back.'))}</p>
+        <p class="lab-intro">${esc(t('The names stay. Every tick, time and note is cleared.'))} ${esc(t('Today goes to History, where it stays for 30 days.'))}</p>
         <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
         <button id="ck-go" class="ghost owner-danger" type="button">${esc(t('New day'))}</button>
       </section>
@@ -325,7 +328,91 @@ export function createSupervisorChecks(deps) {
       event.currentTarget.disabled = true;
       const sent = await apiSend('POST', '/supervisor/employees/new-day');
       showEmployeeCheck(sent.ok
-        ? { said: t('New day. The names are ready to tick.') }
+        ? { said: t('New day. The names are ready to tick. The day before is in History.') }
+        : { said: `${sent.reason || t('That did not work.')} ${t('Nothing was changed.')}`, bad: true });
+    });
+    return view;
+  }
+
+  // -- Employee check: the days that were closed ------------------------
+  // Read only. A day is what the list looked like when New day was
+  // pressed; the server removes it 30 days later.
+  const clockTime = (value) => {
+    if (!value) return '';
+    const [hours, minutes] = value.split(':').map(Number);
+    return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(language.locale, { hour: 'numeric', minute: '2-digit' });
+  };
+
+  function dayCard(day) {
+    return `
+        <article class="sv-card ck-day" data-day="${esc(day.id)}">
+          <div class="ck-day-head">
+            <span class="who"><b>${esc(language.dateTime(day.closed_at))}</b><small>${esc(t('{here} of {all} here', { here: day.here, all: day.total }))}</small></span>
+            <button class="ghost ck-day-remove" type="button">${esc(t('Remove'))}</button>
+          </div>
+          <ul class="ck-day-list">${(day.people ?? []).map((person) => `
+            <li class="${person.present ? 'ck-was-here' : ''}">
+              <span class="ck-day-mark" aria-hidden="true">${person.present ? '✓' : '–'}</span>
+              <span class="who"><b>${esc(person.name)}</b><small>${esc([
+                person.present ? t('Here') : t('Not ticked'),
+                person.time_in ? t('In {time}', { time: clockTime(person.time_in) }) : '',
+                person.time_out ? t('Out {time}', { time: clockTime(person.time_out) }) : '',
+              ].filter(Boolean).join(' · '))}</small>${person.note ? `<span class="sv-body">${esc(person.note)}</span>` : ''}</span>
+            </li>`).join('')}</ul>
+        </article>`;
+  }
+
+  function showEmployeeHistory({ said = '', bad = false } = {}) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('ck-back')}
+        <p class="lab-eyebrow">${esc(t('Employee check'))}</p>
+        <h1 class="lab-title tab-title">${esc(t('History'))}</h1>
+        <p class="lab-intro tab-intro">${esc(t('Each day you closed with New day. A day is removed 30 days after it was closed. Only you see these.'))}</p>
+        ${said ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(said)}</p></div>` : ''}
+        <div id="emp-days" class="sv-stack"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
+      </section>
+    `, 'home', () => showEmployeeHistory());
+    view.querySelector('#ck-back').addEventListener('click', () => showEmployeeCheck());
+    const box = view.querySelector('#emp-days');
+    let days = [];
+    (async () => {
+      const body = await api('/supervisor/employees/history');
+      if (!box.isConnected) return;
+      if (!body) {
+        box.innerHTML = `<p class="lab-intro" role="status">${esc(t('Could not load the history. Try again in a moment.'))}</p>`;
+        return;
+      }
+      days = body.days ?? [];
+      box.innerHTML = days.length === 0
+        ? `<p class="lab-intro">${esc(t('No days yet. A day is kept here when you press New day.'))}</p>`
+        : days.map(dayCard).join('');
+    })();
+    box.addEventListener('click', (event) => {
+      if (!event.target.closest('.ck-day-remove')) return;
+      const day = days.find((entry) => entry.id === event.target.closest('[data-day]')?.dataset.day);
+      if (day) confirmRemoveDay(day);
+    });
+    return view;
+  }
+
+  function confirmRemoveDay(day) {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('History'))}</p>
+        <h1 class="lab-title">${esc(t('Remove this day?'))}</h1>
+        <p class="lab-intro">${esc(language.dateTime(day.closed_at))} · ${esc(t('{here} of {all} here', { here: day.here, all: day.total }))}. ${esc(t('It cannot be brought back.'))}</p>
+        <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
+        <button id="ck-go" class="ghost owner-danger" type="button">${esc(t('Remove'))}</button>
+      </section>
+    `, 'home', () => confirmRemoveDay(day));
+    view.querySelector('#ck-keep').addEventListener('click', () => showEmployeeHistory());
+    view.querySelector('#ck-go').addEventListener('click', async (event) => {
+      event.currentTarget.disabled = true;
+      const sent = await apiSend('DELETE', `/supervisor/employees/history/${day.id}`);
+      showEmployeeHistory(sent.ok
+        ? { said: t('Day removed.') }
         : { said: `${sent.reason || t('That did not work.')} ${t('Nothing was changed.')}`, bad: true });
     });
     return view;

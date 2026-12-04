@@ -155,6 +155,90 @@ class EmployeeCheckTests(unittest.TestCase):
         # the other supervisor's day is their own
         self.assertTrue(self._list(kim)[0]["present"])
 
+    # -- history -------------------------------------------------------
+
+    def _history(self, client):
+        return client.get("/api/supervisor/employees/history").json()
+
+    def test_new_day_keeps_the_day_that_was_closed(self):
+        owner, _ = self._owner()
+        sam = self._supervisor(owner)
+        first = self._add(sam).json()
+        self._add(sam, "J. Rivera")
+        sam.put(
+            f"/api/supervisor/employees/{first['id']}",
+            json={"present": True, "time_in": "17:00", "time_out": "21:30", "note": "Left early"},
+        )
+        self.assertEqual(self._history(sam), {"days": [], "kept_days": 30})
+        sam.post("/api/supervisor/employees/new-day")
+        days = self._history(sam)["days"]
+        self.assertEqual(len(days), 1)
+        self.assertEqual((days[0]["here"], days[0]["total"]), (1, 2))
+        self.assertEqual(
+            days[0]["people"],
+            [
+                {"name": "A. Brooks", "present": True, "time_in": "17:00", "time_out": "21:30", "note": "Left early"},
+                {"name": "J. Rivera", "present": False, "time_in": "", "time_out": "", "note": ""},
+            ],
+        )
+        # a list with nothing on it is not a day: no second entry
+        sam.post("/api/supervisor/employees/new-day")
+        self.assertEqual(len(self._history(sam)["days"]), 1)
+        # renaming somebody today does not rewrite a day already closed
+        sam.put(f"/api/supervisor/employees/{first['id']}", json={"name": "Ana B."})
+        self.assertEqual(self._history(sam)["days"][0]["people"][0]["name"], "A. Brooks")
+        self.assertEqual(sam.get("/api/supervisor/employees").json()["history_days"], 30)
+
+    def test_a_day_is_removed_by_its_supervisor_only(self):
+        owner, _ = self._owner()
+        sam = self._supervisor(owner)
+        kim = self._supervisor(owner, "kim_super")
+        row = self._add(sam).json()
+        sam.put(f"/api/supervisor/employees/{row['id']}", json={"present": True})
+        sam.post("/api/supervisor/employees/new-day")
+        day = self._history(sam)["days"][0]
+        path = f"/api/supervisor/employees/history/{day['id']}"
+        self.assertEqual(self._history(kim)["days"], [])
+        self.assertEqual(kim.delete(path).status_code, 404)
+        for client in (owner, TestClient(self.app, headers=BROWSER)):
+            self.assertIn(client.get("/api/supervisor/employees/history").status_code, (401, 403))
+        self.assertEqual(sam.delete(path).status_code, 204)
+        self.assertEqual(self._history(sam)["days"], [])
+        self.assertEqual(sam.delete(path).status_code, 404)
+        self.assertEqual(sam.delete("/api/supervisor/employees/history/nope").status_code, 404)
+
+    def test_the_history_goes_after_thirty_days_and_with_the_account(self):
+        from backend import retention
+        from backend.auth import employee_check
+
+        self.assertEqual(employee_check.HISTORY_DAYS, 30)
+        owner, _ = self._owner()
+        sam = self._supervisor(owner)
+        row = self._add(sam).json()
+        for note in ("old day", "recent day"):
+            sam.put(f"/api/supervisor/employees/{row['id']}", json={"note": note})
+            sam.post("/api/supervisor/employees/new-day")
+        migrate.execute(
+            self.conn,
+            "UPDATE supervisor_employee_days SET closed_at = now() - interval '31 days'"
+            " WHERE people->0->>'note' = 'old day'",
+        )
+        self.conn.commit()
+
+        class Now:
+            def now(self):
+                return datetime.now(timezone.utc)
+
+        retention.sweep(self.conn, clock=Now())
+        self.assertEqual(
+            [day["people"][0]["note"] for day in self._history(sam)["days"]], ["recent day"]
+        )
+        account = migrate.fetch_one(self.conn, "SELECT id FROM accounts WHERE username = 'sam_super'")
+        migrate.execute(self.conn, "DELETE FROM accounts WHERE id = %s", (account["id"],))
+        self.conn.commit()
+        left = migrate.fetch_one(self.conn, "SELECT count(*) AS n FROM supervisor_employee_days")
+        self.assertEqual(left["n"], 0)
+
     def test_one_supervisor_never_sees_or_touches_anothers(self):
         owner, _ = self._owner()
         sam = self._supervisor(owner)
