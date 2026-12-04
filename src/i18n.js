@@ -827,6 +827,9 @@ const ES = {
   'Who is being tested?': '¿A quién se evalúa?',
   'Type who is being tested first.': 'Primero escribe a quién se evalúa.',
   'Practice tests': 'Pruebas de Práctica',
+  'Flash tests': 'Pruebas Flash',
+  '5 questions, 15 seconds each. Each one drills a common missort.': '5 preguntas, 15 segundos cada una. Cada prueba repasa un error de clasificación frecuente.',
+  'Flash tests and Practice tests': 'Pruebas Flash y de Práctica',
   'Today’s results': 'Resultados de hoy',
   'Nobody tested yet today.': 'Hoy todavía no se ha evaluado a nadie.',
   'All results': 'Todos los resultados',
@@ -934,6 +937,11 @@ const SERVICE_ES = {
 };
 
 const DECK_ES = {
+  // the Flash tests a supervisor gives (#567)
+  'flash-five': ['Flash 1', 'Cinco que suelen clasificarse mal: Texas, California, Nueva York, Nueva Jersey e Illinois en aéreo de 2 días'],
+  'flash-texas': ['Texas', 'Dónde Texas cambia de banda, en terrestre y en 3 días'],
+  'flash-ca-2day': ['California y aéreo 2 días', 'Los dos rangos de California, y OH, MI e IL en aéreo de 2 días'],
+  'flash-mixed': ['Flash mixto', 'Uno de Texas, uno de California, uno de aéreo 2 días, y Nueva Jersey 078 9 y 079 9'],
   'level-basic': ['Básico', 'Rutas terrestres y la excepción de Nueva Jersey'],
   'level-medium': ['Intermedio', 'Rutas terrestres, aéreas de 2 días y de 3 días, más algunas aéreas de 1 día'],
   'level-hard': ['Difícil', 'Toda la tabla, diferencias entre servicios y excepciones'],
@@ -1034,6 +1042,8 @@ export function createLanguage(storage) {
         'Common Missorts · Set 1 · Twilight': 'Errores comunes · Serie 1 · Twilight',
         'Common Missorts · Set 2 · Twilight': 'Errores comunes · Serie 2 · Twilight',
         'Common Missorts · Mixed · Twilight': 'Errores comunes · Mixto · Twilight',
+        'California and 2 Day · Twilight': 'California y aéreo 2 días · Twilight',
+        'Flash mix · Twilight': 'Flash mixto · Twilight',
         'Basic · Twilight': 'Básico · Twilight',
         'Medium · Twilight': 'Intermedio · Twilight',
         'Hard · Twilight': 'Difícil · Twilight',

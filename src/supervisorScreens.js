@@ -7,7 +7,7 @@
 export function createSupervisorScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, api, apiSend, backLink, account,
-    stopQuizClock, testRows, startTest, clockText, missedMarkup,
+    stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
     showRanked, showHandler, showVersus,
   } = deps;
 
@@ -61,6 +61,11 @@ export function createSupervisorScreens(deps) {
           <input id="sv-tested" type="text" autocomplete="off" maxlength="40" value="${esc(testedName)}"></label>
         <p class="notice" id="sv-tested-said" role="status" hidden></p>
         <section class="home-stripe">
+          <p class="lab-eyebrow">${esc(t('Flash tests'))}</p>
+          <p class="lab-intro">${esc(t('5 questions, 15 seconds each. Each one drills a common missort.'))}</p>
+          <div class="decks decks-card">${flashTestRows()}</div>
+        </section>
+        <section class="home-stripe">
           <p class="lab-eyebrow">${esc(t('Practice tests'))}</p>
           <div class="decks decks-card">${testRows()}</div>
         </section>
@@ -99,10 +104,10 @@ export function createSupervisorScreens(deps) {
   // A test just ended. The result is sent once, here, and the screen is
   // drawn with what the server said; redrawing it (a language change) must
   // never send it again, which is why sending and drawing are two functions.
-  async function finishTest(summary, testKey) {
+  async function finishTest(summary, testKey, kind = 'practice') {
     const payload = {
       tested_name: summary.name,
-      kind: 'practice',
+      kind,
       test_key: testKey,
       test_label: summary.deck ?? testKey,
       correct: summary.correct,
@@ -245,7 +250,7 @@ export function createSupervisorScreens(deps) {
         <section class="home-stripe">
           <p class="lab-eyebrow">${esc(t('Your tools'))}</p>
           <div class="sv-two">
-            <button id="sv-go-tests" class="sv-tile" type="button"><b>${esc(t('Give a test'))}</b><small>${esc(t('Practice tests'))}</small></button>
+            <button id="sv-go-tests" class="sv-tile" type="button"><b>${esc(t('Give a test'))}</b><small>${esc(t('Flash tests and Practice tests'))}</small></button>
             <button id="sv-go-social" class="sv-tile" type="button"><b>${esc(t('Sort Social'))}</b><small>${esc(t('Being built'))}</small></button>
           </div>
         </section>

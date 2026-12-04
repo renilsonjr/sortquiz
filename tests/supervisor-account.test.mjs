@@ -147,14 +147,14 @@ test('a test does not start without a name, and runs as an ordinary Practice run
   assert.match(tests, /if \(!name\) \{[\s\S]*?t\('Type who is being tested first\.'\)[\s\S]*?return;\s*\}\s*testedName = name;\s*startTest\(button\.dataset\.deck, name\);/);
   // the same decks as Practice, minus the ones nobody can play
   assert.match(app, /const quizzes = DECKS\.filter\(\(deck\) => !deck\.questionCount && deck\.verified\);/);
-  assert.match(app, /run = createRun\(\{ name, cards: selectLevelCards\(deck\) \}\);\s*run\.supervised = true;\s*showCard\(\);/);
+  assert.match(app, /run = createRun\(\{ name, cards: flash \? selectFlashCards\(flash\) : selectLevelCards\(deck\) \}\);\s*run\.supervised = true;\s*showCard\(\);/);
 });
 
 test('the result goes to the server once, and not into this phone\'s Shift log', () => {
   const show = app.slice(app.indexOf('function showResults()'), app.indexOf('function missedMarkup'));
   // decided before the Shift log is touched
   assert.ok(show.indexOf('if (run.supervised)') < show.indexOf('log.append(summary)'));
-  assert.match(show, /if \(run\.supervised\) return supervisorScreens\(\)\.finishTest\(summary, activeDeck \? activeDeck\.id : 'practice'\);/);
+  assert.match(show, /if \(run\.supervised\) return supervisorScreens\(\)\.finishTest\(summary, activeDeck \? activeDeck\.id : 'practice', /);
   // one function sends, another draws: a redraw never sends again
   const finish = screens.slice(screens.indexOf('async function finishTest'), screens.indexOf('function showTestResult'));
   assert.equal((finish.match(/apiSend\('POST', '\/supervisor\/results', payload\)/g) ?? []).length, 1);

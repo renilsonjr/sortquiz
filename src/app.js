@@ -8,6 +8,7 @@ import { createShiftLog } from './shiftLog.js';
 import { saveWorkbook } from './exportFile.js';
 import { CHART, searchChart } from './study.js?v=chart-destination-20261108-r2';
 import { selectLevelCards } from './levels.js?v=sort-change-20261116-r1';
+import { FLASH_TESTS, flashById, flashRows, selectFlashCards } from './flash.js';
 import { createLanguage } from './i18n.js?v=chart-destination-20261108-r2';
 import { logout, manualHref } from './auth.js';
 import { createOwnerScreens } from './ownerScreens.js';
@@ -396,6 +397,8 @@ const ICONS = {
   // phone draws those with whatever font it falls back to, so that list
   // looked different on every device while sitting beside these. Same grid,
   // same stroke, so Settings reads as part of the app.
+  // a Flash test (#567): a bolt
+  flash: '<svg viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></svg>',
   // a supervisor's test results (#566): a list with a tick
   results: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/></svg>',
   // the supervisors' notice board (#565): a sheet with lines on it
@@ -1029,6 +1032,7 @@ function supervisorScreens() {
       account: () => session,
       stopQuizClock: () => { stopTick(); clock = null; },
       testRows: supervisedTestRows,
+      flashTestRows: supervisedFlashRows,
       startTest: startSupervisedTest,
       clockText, missedMarkup,
       showRanked: () => showRanked(),
@@ -3313,7 +3317,7 @@ function showResults() {
   // A test a supervisor gave (#566) is kept on the server under the
   // supervisor's account, not in this phone's Shift log: the log is the
   // device's own practice, and the person tested is somebody else.
-  if (run.supervised) return supervisorScreens().finishTest(summary, activeDeck ? activeDeck.id : 'practice');
+  if (run.supervised) return supervisorScreens().finishTest(summary, activeDeck ? activeDeck.id : 'practice', activeDeck?.kind === 'flash' ? 'flash' : 'practice');
   const saved = log.append(summary);
   // The cards behind the missed answers, kept so the results screen can
   // offer them again. Taken from the run itself: the log keeps what was
@@ -3361,13 +3365,29 @@ function supervisedTestRows() {
   ].join('');
 }
 
+// The Flash tests (#567), one row each: the name, what it drills, and the
+// chart rows it may ask, so the supervisor sees what the test covers before
+// handing the phone over. A row off Ground names its service.
+function supervisedFlashRows() {
+  return FLASH_TESTS.map((test) => {
+    const meta = t('{count} questions · {seconds}s each', { count: test.questionCount, seconds: CARD_SECONDS });
+    return `<button class="lab-choice lab-choice-quiz" type="button" data-deck="${test.id}">
+      <span class="lab-choice-icon" aria-hidden="true">${ICONS.flash}</span>
+      <span><strong>${esc(language.deckName(test))}</strong><small>${esc(language.deckBlurb(test))}</small><small class="lab-choice-meta sr-only">${esc(meta)}</small><span class="sv-zips">${
+        flashRows(test).map((card) => `<span class="sv-zip">${esc(card.state)} ${esc(card.code)}${card.svc === 'GND' ? '' : ` · ${esc(serviceName(card.svc))}`}</span>`).join('')}</span></span><span class="deck-count" aria-hidden="true">${esc(test.questionCount)}</span><span class="lab-arrow" aria-hidden="true">→</span>
+    </button>`;
+  }).join('');
+}
+
 // An ordinary Practice run under the name the supervisor typed, marked so
-// its result goes to the server instead of this phone's Shift log.
+// its result goes to the server instead of this phone's Shift log. A Flash
+// test is the same run on its own five cards.
 function startSupervisedTest(deckId, name) {
-  const deck = deckById(deckId);
+  const flash = flashById(deckId);
+  const deck = flash ?? deckById(deckId);
   if (!deck) return;
   activeDeck = deck;
-  run = createRun({ name, cards: selectLevelCards(deck) });
+  run = createRun({ name, cards: flash ? selectFlashCards(flash) : selectLevelCards(deck) });
   run.supervised = true;
   showCard();
 }

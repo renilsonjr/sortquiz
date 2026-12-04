@@ -98,6 +98,18 @@ class TestResultTests(unittest.TestCase):
         # nothing about who recorded it on the supervisor's own list
         self.assertNotIn("supervisor", body["results"][0])
 
+    def test_a_flash_test_is_kept_as_one(self):
+        owner, _ = self._owner()
+        sam = self._supervisor(owner)
+        res = self._record(
+            sam, kind="flash", test_key="flash-five", test_label="Flash 1 · Twilight",
+            correct=4, total=5, total_ms=38000,
+        )
+        self.assertEqual(res.status_code, 201, res.text)
+        self.assertEqual(res.json()["kind"], "flash")
+        found = sam.get("/api/supervisor/results").json()["results"][0]
+        self.assertEqual((found["kind"], found["test_label"]), ("flash", "Flash 1 · Twilight"))
+
     def test_one_supervisor_never_sees_anothers(self):
         owner, _ = self._owner()
         sam = self._supervisor(owner)
