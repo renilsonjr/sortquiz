@@ -75,3 +75,14 @@ test('the pages say what Sort Social keeps, and that a private post is still sto
   assert.match(pages.es, /«Solo yo la veo» solo se le muestra a quien la escribió, pero aun así se guarda en nuestro servidor\./);
   assert.match(pages.es, /Publicaciones y respuestas de Sort Social: hasta que quien las escribió las elimine, el dueño las quite o esa persona elimine su cuenta\./);
 });
+
+test('the pages say what Employee check keeps, who sees it and for how long', () => {
+  const rule = readFileSync(new URL('../backend/auth/employee_check.py', import.meta.url), 'utf8');
+  assert.match(rule, /^RETENTION_DAYS = 90$/m);
+  assert.match(pages.en, /Employee check:<\/strong>[^<]*the name the supervisor types[^<]*only that supervisor can see it/);
+  assert.match(pages.en, /Employee check: a name and what is written beside it are removed 90 days after the supervisor last used that line\./);
+  assert.match(pages.en, /If you are on a supervisor’s Employee check list and want to be taken off it, ask that supervisor\./);
+  assert.match(pages.es, /Control de empleados:<\/strong>[^<]*el nombre que el supervisor escribe[^<]*solo ese supervisor puede verla/);
+  assert.match(pages.es, /Control de empleados: un nombre y lo escrito a su lado se eliminan 90 días después de la última vez que el supervisor usó esa línea\./);
+  assert.match(pages.es, /Si estás en la lista de Control de empleados de un supervisor y quieres que te quite, pídeselo a ese supervisor\./);
+});

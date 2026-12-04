@@ -1,0 +1,335 @@
+// Two small tools on a supervisor's Home.
+//
+// Car check is a sheet of numbers the supervisor types and puts in order.
+// It names nobody, so it stays on the phone.
+//
+// Employee check is the list of who is here today: a tick, the time in,
+// the time out and a note beside each name. It names people, so it is kept
+// on the server under the supervisor's account (backend/auth/employee_check.py)
+// and every change is sent as it is made.
+
+export const CAR_KEY = 'sortlab-car-check';
+export const CAR_MAX_ROWS = 200;
+export const CAR_MAX_DIGITS = 12;
+
+// Digits only, and not longer than a cell can show.
+export const cleanNumber = (value) => String(value ?? '').replace(/\D/g, '').slice(0, CAR_MAX_DIGITS);
+
+// Order by value without turning the text into a Number, so 007 stays 007
+// on the sheet and a long number loses no digits.
+export function compareNumbers(a, b) {
+  const x = a.replace(/^0+(?=\d)/, '');
+  const y = b.replace(/^0+(?=\d)/, '');
+  if (x.length !== y.length) return x.length - y.length;
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+export function sortNumbers(list, direction) {
+  const sorted = [...list].sort(compareNumbers);
+  return direction === 'down' ? sorted.reverse() : sorted;
+}
+
+export function readCarList(storage) {
+  try {
+    const found = JSON.parse(storage?.getItem(CAR_KEY) ?? '[]');
+    return Array.isArray(found) ? found.map(cleanNumber).filter(Boolean).slice(0, CAR_MAX_ROWS) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function createSupervisorChecks(deps) {
+  const { labPage, t, esc, api, apiSend, backLink, stopQuizClock, storage, showHome } = deps;
+
+  const saveCarList = (list) => {
+    try { storage?.setItem(CAR_KEY, JSON.stringify(list)); } catch { /* private mode: the list lives while the page is open */ }
+  };
+
+  // -- Car check -------------------------------------------------------
+  function showCarCheck() {
+    stopQuizClock();
+    let list = readCarList(storage);
+    let order = '';
+    const view = labPage(`
+      <section class="lab-screen ck-car">
+        ${backLink('ck-back')}
+        <p class="lab-eyebrow">${esc(t('Supervisor'))}</p>
+        <h1 class="lab-title tab-title">${esc(t('Car check'))}</h1>
+        <p class="lab-intro tab-intro">${esc(t('Type the numbers as you see them. Then put them in order.'))}</p>
+        <div class="ck-add">
+          <label class="sr-only" for="car-new">${esc(t('Add a number'))}</label>
+          <input id="car-new" type="text" inputmode="numeric" autocomplete="off" maxlength="${CAR_MAX_DIGITS}" placeholder="${esc(t('Add a number'))}">
+          <button id="car-add" class="primary sv-post-btn" type="button">${esc(t('Add'))}</button>
+        </div>
+        <div class="ck-bar">
+          <button id="car-up" class="ghost" type="button" aria-pressed="false"><span aria-hidden="true">↑</span> ${esc(t('Lowest first'))}</button>
+          <button id="car-down" class="ghost" type="button" aria-pressed="false"><span aria-hidden="true">↓</span> ${esc(t('Highest first'))}</button>
+          <span class="ck-count" id="car-count" role="status"></span>
+        </div>
+        <div class="ck-sheet">
+          <div class="ck-sheet-head" aria-hidden="true"><span>#</span><span>${esc(t('Number'))}</span><span></span></div>
+          <div id="car-rows"></div>
+        </div>
+        <p class="sv-meta">${esc(t('This list stays on this phone.'))}</p>
+        <div class="ck-bar ck-bar-end"><button id="car-clear" class="ghost owner-danger" type="button">${esc(t('Clear the list'))}</button></div>
+      </section>
+    `, 'home', showCarCheck);
+    const rows = view.querySelector('#car-rows');
+    const field = view.querySelector('#car-new');
+    const paintOrder = () => {
+      view.querySelector('#car-up').setAttribute('aria-pressed', String(order === 'up'));
+      view.querySelector('#car-down').setAttribute('aria-pressed', String(order === 'down'));
+    };
+    const draw = () => {
+      rows.innerHTML = list.length === 0
+        ? `<p class="ck-empty">${esc(t('No numbers yet.'))}</p>`
+        : list.map((number, index) => `
+          <div class="ck-line">
+            <span class="ck-n">${index + 1}</span>
+            <input class="ck-cell" type="text" inputmode="numeric" autocomplete="off" maxlength="${CAR_MAX_DIGITS}" value="${esc(number)}" data-index="${index}" aria-label="${esc(t('Number {n}', { n: index + 1 }))}">
+            <button class="ck-x" type="button" data-remove="${index}" aria-label="${esc(t('Remove {name}', { name: number }))}">×</button>
+          </div>`).join('');
+      view.querySelector('#car-count').textContent = list.length === 1 ? t('1 number') : t('{n} numbers', { n: list.length });
+      view.querySelector('#car-clear').hidden = list.length === 0;
+      paintOrder();
+    };
+    const add = () => {
+      const number = cleanNumber(field.value);
+      field.value = '';
+      field.focus();
+      if (!number || list.length >= CAR_MAX_ROWS) return;
+      list.push(number);
+      order = '';
+      saveCarList(list);
+      draw();
+    };
+    const sort = (direction) => {
+      list = sortNumbers(list, direction);
+      order = direction;
+      saveCarList(list);
+      draw();
+    };
+    view.querySelector('#ck-back').addEventListener('click', showHome);
+    view.querySelector('#car-add').addEventListener('click', add);
+    field.addEventListener('keydown', (event) => { if (event.key === 'Enter') add(); });
+    field.addEventListener('input', () => { field.value = cleanNumber(field.value); });
+    view.querySelector('#car-up').addEventListener('click', () => sort('up'));
+    view.querySelector('#car-down').addEventListener('click', () => sort('down'));
+    view.querySelector('#car-clear').addEventListener('click', () => confirmClearCars());
+    // a cell is fixed in place; the list is no longer known to be in order
+    rows.addEventListener('input', (event) => {
+      const index = event.target.dataset.index;
+      if (index === undefined) return;
+      event.target.value = cleanNumber(event.target.value);
+      list[Number(index)] = event.target.value;
+      order = '';
+      paintOrder();
+      saveCarList(list.filter(Boolean));
+    });
+    // a cell left empty is a row removed
+    rows.addEventListener('change', () => {
+      if (list.every(Boolean)) return;
+      list = list.filter(Boolean);
+      saveCarList(list);
+      draw();
+    });
+    rows.addEventListener('click', (event) => {
+      const index = event.target.closest('[data-remove]')?.dataset.remove;
+      if (index === undefined) return;
+      list.splice(Number(index), 1);
+      saveCarList(list);
+      draw();
+    });
+    draw();
+    return view;
+  }
+
+  function confirmClearCars() {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Car check'))}</p>
+        <h1 class="lab-title">${esc(t('Clear the list?'))}</h1>
+        <p class="lab-intro">${esc(t('Every number on it is removed.'))} ${esc(t('It cannot be brought back.'))}</p>
+        <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
+        <button id="ck-go" class="ghost owner-danger" type="button">${esc(t('Clear the list'))}</button>
+      </section>
+    `, 'home', confirmClearCars);
+    view.querySelector('#ck-keep').addEventListener('click', showCarCheck);
+    view.querySelector('#ck-go').addEventListener('click', () => { saveCarList([]); showCarCheck(); });
+    return view;
+  }
+
+  // -- Employee check ----------------------------------------------------
+  const timeNow = () => {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  };
+
+  function employeeLine(person) {
+    return `
+          <div class="ck-line${person.present ? ' ck-here' : ''}" data-row="${esc(person.id)}">
+            <div class="ck-top">
+              <label class="ck-tick"><input type="checkbox" data-field="present" ${person.present ? 'checked' : ''} aria-label="${esc(t('{name} is here', { name: person.name }))}"><i aria-hidden="true">✓</i></label>
+              <input class="ck-cell ck-name" type="text" data-field="name" maxlength="40" autocomplete="off" value="${esc(person.name)}" aria-label="${esc(t('Name'))}">
+              <input class="ck-cell" type="time" data-field="time_in" value="${esc(person.time_in)}" aria-label="${esc(t('Time in for {name}', { name: person.name }))}">
+              <input class="ck-cell" type="time" data-field="time_out" value="${esc(person.time_out)}" aria-label="${esc(t('Time out for {name}', { name: person.name }))}">
+            </div>
+            <div class="ck-note">
+              <span aria-hidden="true">✎</span>
+              <input class="ck-cell" type="text" data-field="note" maxlength="120" autocomplete="off" value="${esc(person.note)}" placeholder="${esc(t('Note'))}" aria-label="${esc(t('Note for {name}', { name: person.name }))}">
+              <button class="ck-x" type="button" data-remove aria-label="${esc(t('Remove {name}', { name: person.name }))}">×</button>
+            </div>
+          </div>`;
+  }
+
+  function showEmployeeCheck({ said = '', bad = false } = {}) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen ck-emp">
+        ${backLink('ck-back')}
+        <p class="lab-eyebrow">${esc(t('Supervisor'))}</p>
+        <h1 class="lab-title tab-title">${esc(t('Employee check'))}</h1>
+        <p class="lab-intro tab-intro">${esc(t('Tick each person as they arrive.'))}</p>
+        ${said ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(said)}</p></div>` : ''}
+        <div class="ck-add">
+          <label class="sr-only" for="emp-new">${esc(t('Add a name'))}</label>
+          <input id="emp-new" type="text" autocomplete="off" maxlength="40" placeholder="${esc(t('Add a name'))}">
+          <button id="emp-add" class="primary sv-post-btn" type="button">${esc(t('Add'))}</button>
+        </div>
+        <div class="ck-bar">
+          <span class="ck-count ck-count-first" id="emp-count" role="status"></span>
+          <button id="emp-new-day" class="ghost" type="button" hidden>${esc(t('New day'))}</button>
+        </div>
+        <p class="notice" id="emp-said" role="status" hidden></p>
+        <div class="ck-sheet">
+          <div class="ck-sheet-head" aria-hidden="true"><span></span><span>${esc(t('Name'))}</span><span>${esc(t('In'))}</span><span>${esc(t('Out'))}</span><span class="ck-wide">${esc(t('Note'))}</span><span class="ck-wide"></span></div>
+          <div id="emp-rows"><p class="ck-empty" role="status">${esc(t('Loading…'))}</p></div>
+        </div>
+        <p class="sv-meta" id="emp-kept"></p>
+      </section>
+    `, 'home', () => showEmployeeCheck());
+    const rows = view.querySelector('#emp-rows');
+    const field = view.querySelector('#emp-new');
+    const note = view.querySelector('#emp-said');
+    let people = [];
+    const tell = (text) => { note.hidden = !text; note.textContent = text; };
+    const refused = (result) => `${result.reason || t('That did not work.')} ${t('Nothing was changed.')}`;
+    const count = () => {
+      view.querySelector('#emp-count').textContent = people.length === 0
+        ? ''
+        : t('{here} of {all} here', { here: people.filter((person) => person.present).length, all: people.length });
+      view.querySelector('#emp-new-day').hidden = people.length === 0;
+    };
+    const draw = () => {
+      rows.innerHTML = people.length === 0
+        ? `<p class="ck-empty">${esc(t('No names yet. Add the first one above.'))}</p>`
+        : people.map(employeeLine).join('');
+      count();
+    };
+
+    view.querySelector('#ck-back').addEventListener('click', showHome);
+    (async () => {
+      const body = await api('/supervisor/employees');
+      if (!rows.isConnected) return;
+      if (!body) {
+        rows.innerHTML = `<p class="ck-empty" role="status">${esc(t('Could not load the list. Try again in a moment.'))}</p>`;
+        return;
+      }
+      people = body.employees ?? [];
+      view.querySelector('#emp-kept').textContent = t('Saved to your account. Only you see this list. A name you do not use for {days} days is removed.', { days: body.kept_days ?? 90 });
+      draw();
+    })();
+
+    const add = async () => {
+      const name = field.value.trim();
+      if (!name) { field.focus(); return; }
+      view.querySelector('#emp-add').disabled = true;
+      const result = await apiSend('POST', '/supervisor/employees', { name });
+      view.querySelector('#emp-add').disabled = false;
+      if (!result.ok || !result.data) { tell(refused(result)); return; }
+      tell('');
+      field.value = '';
+      people.push(result.data);
+      draw();
+      field.focus();
+    };
+    view.querySelector('#emp-add').addEventListener('click', add);
+    field.addEventListener('keydown', (event) => { if (event.key === 'Enter') add(); });
+    view.querySelector('#emp-new-day').addEventListener('click', () => confirmNewDay());
+
+    // Every change goes to the server as it is made. If the server says
+    // no, the row goes back to what the server last agreed to.
+    rows.addEventListener('change', async (event) => {
+      const line = event.target.closest('[data-row]');
+      const name = event.target.dataset.field;
+      if (!line || !name) return;
+      const person = people.find((entry) => entry.id === line.dataset.row);
+      if (!person) return;
+      const change = { [name]: name === 'present' ? event.target.checked : event.target.value };
+      // arriving fills the time in, unless one is already written
+      if (name === 'present' && event.target.checked && !person.time_in) change.time_in = timeNow();
+      const result = await apiSend('PUT', `/supervisor/employees/${person.id}`, change);
+      if (!rows.isConnected) return;
+      if (result.ok && result.data) {
+        Object.assign(person, result.data);
+        tell('');
+      } else {
+        tell(refused(result));
+      }
+      // only this row is drawn again, so a field being typed in another
+      // row keeps its cursor
+      line.outerHTML = employeeLine(person);
+      count();
+    });
+    rows.addEventListener('click', (event) => {
+      if (!event.target.closest('[data-remove]')) return;
+      const person = people.find((entry) => entry.id === event.target.closest('[data-row]')?.dataset.row);
+      if (person) confirmRemoveEmployee(person);
+    });
+    return view;
+  }
+
+  function confirmRemoveEmployee(person) {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Employee check'))}</p>
+        <h1 class="lab-title">${esc(t('Remove {name} from the list?', { name: person.name }))}</h1>
+        <p class="lab-intro">${esc(t('The name, the times and the note are removed.'))} ${esc(t('It cannot be brought back.'))}</p>
+        <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
+        <button id="ck-go" class="ghost owner-danger" type="button">${esc(t('Remove'))}</button>
+      </section>
+    `, 'home', () => confirmRemoveEmployee(person));
+    view.querySelector('#ck-keep').addEventListener('click', () => showEmployeeCheck());
+    view.querySelector('#ck-go').addEventListener('click', async (event) => {
+      event.currentTarget.disabled = true;
+      const sent = await apiSend('DELETE', `/supervisor/employees/${person.id}`);
+      showEmployeeCheck(sent.ok
+        ? { said: t('{name} was removed from the list.', { name: person.name }) }
+        : { said: `${sent.reason || t('That did not work.')} ${t('Nothing was changed.')}`, bad: true });
+    });
+    return view;
+  }
+
+  function confirmNewDay() {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Employee check'))}</p>
+        <h1 class="lab-title">${esc(t('Start a new day?'))}</h1>
+        <p class="lab-intro">${esc(t('The names stay. Every tick, time and note is cleared.'))} ${esc(t('It cannot be brought back.'))}</p>
+        <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
+        <button id="ck-go" class="ghost owner-danger" type="button">${esc(t('New day'))}</button>
+      </section>
+    `, 'home', confirmNewDay);
+    view.querySelector('#ck-keep').addEventListener('click', () => showEmployeeCheck());
+    view.querySelector('#ck-go').addEventListener('click', async (event) => {
+      event.currentTarget.disabled = true;
+      const sent = await apiSend('POST', '/supervisor/employees/new-day');
+      showEmployeeCheck(sent.ok
+        ? { said: t('New day. The names are ready to tick.') }
+        : { said: `${sent.reason || t('That did not work.')} ${t('Nothing was changed.')}`, bad: true });
+    });
+    return view;
+  }
+
+  return { showCarCheck, showEmployeeCheck };
+}

@@ -1,0 +1,104 @@
+// Car check and Employee check, two tools on a supervisor's Home.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createLanguage } from '../src/i18n.js';
+import {
+  CAR_KEY, CAR_MAX_DIGITS, cleanNumber, compareNumbers, sortNumbers, readCarList,
+} from '../src/supervisorChecks.js';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const checks = read('../src/supervisorChecks.js');
+const screens = read('../src/supervisorScreens.js');
+const app = read('../src/app.js');
+const page = read('../index.html');
+
+test('Car check orders by value, lowest first or highest first', () => {
+  const list = ['418', '102', '377', '56', '290', '134'];
+  assert.deepEqual(sortNumbers(list, 'up'), ['56', '102', '134', '290', '377', '418']);
+  assert.deepEqual(sortNumbers(list, 'down'), ['418', '377', '290', '134', '102', '56']);
+  // the list given is not changed
+  assert.equal(list[0], '418');
+});
+
+test('Car check keeps a number as it was typed', () => {
+  // 9 comes before 10: by value, not by the first character
+  assert.deepEqual(sortNumbers(['10', '9', '100'], 'up'), ['9', '10', '100']);
+  // leading zeros are kept on the sheet and ignored for the order
+  assert.deepEqual(sortNumbers(['0100', '007', '12'], 'up'), ['007', '12', '0100']);
+  // longer than a Number holds exactly
+  assert.ok(compareNumbers('900000000001', '900000000002') < 0);
+  assert.equal(compareNumbers('42', '42'), 0);
+  assert.equal(cleanNumber(' 4a1-8 '), '418');
+  assert.equal(cleanNumber('1'.repeat(40)).length, CAR_MAX_DIGITS);
+});
+
+test('Car check stays on the phone, and a broken store is an empty list', () => {
+  const store = (value) => ({ getItem: (key) => (key === CAR_KEY ? value : null) });
+  assert.deepEqual(readCarList(store('["418","x","10 2"]')), ['418', '102']);
+  assert.deepEqual(readCarList(store('not json')), []);
+  assert.deepEqual(readCarList(store('{"a":1}')), []);
+  assert.deepEqual(readCarList(null), []);
+  // nothing about cars goes to the server
+  const car = checks.slice(checks.indexOf('function showCarCheck'), checks.indexOf('// -- Employee check'));
+  assert.doesNotMatch(car, /api\(|apiSend\(/);
+  assert.ok(car.includes("t('This list stays on this phone.')"));
+});
+
+test('Employee check sends every change to the server', () => {
+  assert.match(checks, /api\('\/supervisor\/employees'\)/);
+  assert.match(checks, /apiSend\('POST', '\/supervisor\/employees', \{ name \}\)/);
+  assert.match(checks, /apiSend\('PUT', `\/supervisor\/employees\/\$\{person\.id\}`, change\)/);
+  assert.match(checks, /apiSend\('DELETE', `\/supervisor\/employees\/\$\{person\.id\}`\)/);
+  assert.match(checks, /apiSend\('POST', '\/supervisor\/employees\/new-day'\)/);
+  // arriving fills the time in only when none is written
+  assert.match(checks, /name === 'present' && event\.target\.checked && !person\.time_in\) change\.time_in = timeNow\(\)/);
+  // names are never kept on the phone
+  const emp = checks.slice(checks.indexOf('// -- Employee check'));
+  assert.doesNotMatch(emp, /storage|localStorage/);
+});
+
+test('Employee check asks before removing a name or starting a new day', () => {
+  assert.match(checks, /function confirmRemoveEmployee\(person\)/);
+  assert.match(checks, /function confirmNewDay\(\)/);
+  assert.match(checks, /confirmClearCars\(\)/);
+  assert.equal(checks.match(/id="ck-keep" class="primary"/g).length, 3);
+});
+
+test('what a person typed is drawn as text, and the limits match the server', () => {
+  for (const raw of ['${person.name}', '${person.note}', '${number}"']) {
+    assert.ok(!checks.includes(`value="${raw}`), `unescaped ${raw}`);
+  }
+  assert.match(checks, /value="\$\{esc\(person\.name\)\}"/);
+  assert.match(checks, /value="\$\{esc\(person\.note\)\}"/);
+  const rule = read('../backend/auth/employee_check.py');
+  assert.match(rule, /^NAME_MAX = 40$/m);
+  assert.match(rule, /^NOTE_MAX = 120$/m);
+  assert.match(checks, /data-field="name" maxlength="40"/);
+  assert.match(checks, /data-field="note" maxlength="120"/);
+});
+
+test('both tools open from the supervisor Home and go back to it', () => {
+  assert.match(screens, /import \{ createSupervisorChecks \} from '\.\/supervisorChecks\.js'/);
+  assert.match(screens, /#sv-go-cars'\)\.addEventListener\('click', \(\) => checks\.showCarCheck\(\)\)/);
+  assert.match(screens, /#sv-go-employees'\)\.addEventListener\('click', \(\) => checks\.showEmployeeCheck\(\)\)/);
+  assert.match(checks, /#ck-back'\)\.addEventListener\('click', showHome\)/);
+  assert.match(app, /storage: typeof localStorage === 'undefined' \? null : localStorage/);
+  assert.match(page, /<link rel="modulepreload" href="src\/supervisorChecks\.js">/);
+});
+
+test('the sheet styles sit before the Handler block, and the wide layout puts the note on the line', () => {
+  const at = page.indexOf('.ck-sheet {');
+  assert.ok(at > 0 && at < page.indexOf('Handler, the conveyor mini-game (#395)'));
+  assert.match(page, /\.ck-emp \.ck-top, \.ck-emp \.ck-note \{ display: contents; \}/);
+  assert.match(page, /\.ck-bar button\[aria-pressed="true"\] \{ border-color: var\(--gold-ring\); color: var\(--gold-ring\); \}/);
+});
+
+test('the two tools speak Spanish', () => {
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('Car check'), 'Control de carros');
+  assert.equal(es.text('Employee check'), 'Control de empleados');
+  assert.equal(es.text('{here} of {all} here', { here: 3, all: 5 }), '3 de 5 aquí');
+  assert.equal(es.text('Lowest first'), 'Menor primero');
+});

@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from backend.auth import notices, social, test_results
+from backend.auth import employee_check, notices, social, test_results
 from backend.routers.deps import current_account, get_db, require_recent_reauth, utc
 from backend.text_input import PlainText
 
@@ -131,6 +131,122 @@ def remove_result(
         test_results.remove(conn, account["id"], wanted)
     except test_results.ResultError as error:
         raise result_refusal(error) from None
+    conn.commit()
+    return None
+
+
+# Employee check: the supervisor's own list of who is here. The rule lives
+# in backend/auth/employee_check.py. Every route acts on the session's own
+# account, and nobody else reads the list.
+class EmployeeRequest(BaseModel):
+    name: PlainText
+
+
+class EmployeeChange(BaseModel):
+    # only the fields that are sent are changed; a time sent as null or ""
+    # clears it
+    name: PlainText | None = None
+    present: bool | None = None
+    time_in: PlainText | None = None
+    time_out: PlainText | None = None
+    note: PlainText | None = None
+
+
+def employee_json(row) -> dict:
+    return {
+        "id": str(row["id"]),
+        "name": row["employee_name"],
+        "present": row["present"],
+        "time_in": row["time_in"] or "",
+        "time_out": row["time_out"] or "",
+        "note": row["note"],
+    }
+
+
+def check_refusal(error: employee_check.CheckError) -> HTTPException:
+    if error.forbidden:
+        code = status.HTTP_403_FORBIDDEN
+    elif error.missing:
+        code = status.HTTP_404_NOT_FOUND
+    else:
+        code = status.HTTP_422_UNPROCESSABLE_CONTENT
+    return HTTPException(status_code=code, detail=error.reason)
+
+
+@router.get("/employees")
+def my_employees(account: dict = Depends(current_account), conn=Depends(get_db)):
+    try:
+        rows = employee_check.mine(conn, account["id"])
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    return {
+        "employees": [employee_json(row) for row in rows],
+        "kept_days": employee_check.RETENTION_DAYS,
+        "limits": {"name": employee_check.NAME_MAX, "note": employee_check.NOTE_MAX},
+    }
+
+
+@router.post("/employees", status_code=status.HTTP_201_CREATED)
+def add_employee(
+    payload: EmployeeRequest, account: dict = Depends(current_account), conn=Depends(get_db)
+):
+    try:
+        row = employee_check.add(conn, account["id"], name=payload.name)
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    conn.commit()
+    return employee_json(row)
+
+
+# declared before the {row_id} routes so "new-day" is never read as an id
+@router.post("/employees/new-day")
+def employees_new_day(account: dict = Depends(current_account), conn=Depends(get_db)):
+    try:
+        rows = employee_check.new_day(conn, account["id"])
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    conn.commit()
+    return {"employees": [employee_json(row) for row in rows]}
+
+
+def _employee_id(row_id: str) -> UUID:
+    try:
+        return UUID(row_id)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found") from None
+
+
+@router.put("/employees/{row_id}")
+def change_employee(
+    row_id: str,
+    payload: EmployeeChange,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    wanted = _employee_id(row_id)
+    # a name or a tick sent as null is not a change; a time sent as null is
+    changes = {
+        field: getattr(payload, field)
+        for field in payload.model_fields_set
+        if getattr(payload, field) is not None or field in ("time_in", "time_out")
+    }
+    try:
+        row = employee_check.change(conn, account["id"], wanted, changes)
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    conn.commit()
+    return employee_json(row)
+
+
+@router.delete("/employees/{row_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_employee(
+    row_id: str, account: dict = Depends(current_account), conn=Depends(get_db)
+):
+    wanted = _employee_id(row_id)
+    try:
+        employee_check.remove(conn, account["id"], wanted)
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
     conn.commit()
     return None
 
