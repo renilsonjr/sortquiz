@@ -42,21 +42,27 @@ def _generate_unique_tag(conn) -> str:
             return tag
 
 
-def register_account(conn, username: str) -> tuple[UUID, str]:
+def register_account(
+    conn, username: str, *, supervisor_request: bool = False
+) -> tuple[UUID, str]:
     """Create a new account with a generated login ID.
 
     Returns (account_id, login_id). The login ID is shown only once.
+
+    ``supervisor_request`` records that the person ticked "I am a
+    supervisor" (#564). It is a request and nothing more: the account is a
+    regular player account until the owner approves it.
     """
     username_lower = username.lower()
     tag = _generate_unique_tag(conn)
     row = migrate.fetch_one(
         conn,
         """
-        INSERT INTO accounts (username, username_lower, tag)
-        VALUES (%s, %s, %s)
+        INSERT INTO accounts (username, username_lower, tag, supervisor_status)
+        VALUES (%s, %s, %s, %s)
         RETURNING id
         """,
-        (username, username_lower, tag),
+        (username, username_lower, tag, "requested" if supervisor_request else None),
     )
     account_id = row["id"]
 
@@ -176,7 +182,8 @@ def get_account_by_session(conn, raw_token: str) -> dict | None:
         return None
     return migrate.fetch_one(
         conn,
-        "SELECT id, username, tag, is_owner, avatar, created_at FROM accounts"
+        "SELECT id, username, tag, is_owner, avatar, created_at, supervisor_status"
+        " FROM accounts"
         " WHERE id = %s AND deleted_at IS NULL",
         (session["account_id"],),
     )

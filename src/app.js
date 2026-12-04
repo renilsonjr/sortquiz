@@ -11,6 +11,7 @@ import { selectLevelCards } from './levels.js?v=sort-change-20261116-r1';
 import { createLanguage } from './i18n.js?v=chart-destination-20261108-r2';
 import { logout, manualHref } from './auth.js';
 import { createOwnerScreens } from './ownerScreens.js';
+import { createSupervisorScreens } from './supervisorScreens.js';
 import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
 import { weakSpotRound } from './weakSpots.js';
@@ -359,6 +360,10 @@ const ICONS = {
   home: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15V15H9v6.5H4.5A1.5 1.5 0 0 1 3 20z"/></svg>',
   practice: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>',
   ranked: '<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6"/><path d="M12 14v4M8.5 20.5h7"/></svg>',
+  // the supervisor's three tabs (#564), drawn like the rest of the dock
+  tests: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9z"/><path d="m8.5 13 2.2 2.2 4.8-4.8"/></svg>',
+  social: '<svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H12l-4.5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.8" cy="13.8" r=".9"/></svg>',
   profile: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
   // Versus: two marks facing each other across a gap. A pair of crossed
   // lines was the first idea and reads as "close" at 19px.
@@ -437,7 +442,31 @@ const ICONS = {
   prizeHolder: '<svg viewBox="0 0 24 24"><path d="M3.5 18.5h17M4 8l4 3.5L12 5l4 6.5L20 8l-1.5 8h-13z"/></svg>',
 };
 
+// An approved supervisor (#564). The flag comes with the session, from the
+// login answer or from /me, so it follows the owner's decision at the next
+// sign-in or reload, not in the middle of a screen.
+function isSupervisor() {
+  return session?.supervisor === true;
+}
+
+// A supervisor's dock keeps five tabs: Quiz Cup, Handler and Versus live
+// behind Play, and Practice behind Tests. A screen still names the tab it
+// was written for; this says which of the supervisor's tabs that is.
+const SUPERVISOR_TAB = { ranked: 'play', handler: 'play', versus: 'play', practice: 'tests' };
+function dockTab(active) {
+  return isSupervisor() ? SUPERVISOR_TAB[active] ?? active : active;
+}
+
 function navTabs() {
+  if (isSupervisor()) {
+    return [
+      ['home', ICONS.home, t('Home')],
+      ['tests', ICONS.tests, t('Tests')],
+      ['social', ICONS.social, t('Social')],
+      ['play', ICONS.play, t('Play')],
+      ['profile', ICONS.profile, t('Profile')],
+    ];
+  }
   const tabs = [
     ['home', ICONS.home, t('Home')],
     ['practice', ICONS.practice, t('Practice')],
@@ -484,7 +513,7 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
       <main class="lab-main">${content}</main>
       ${attemptLive ? '' : `<nav class="lab-nav${navTabs().length > 4 ? ' lab-nav-tight' : ''}" style="grid-template-columns: repeat(${navTabs().length}, 1fr)" aria-label="${esc(t('Main navigation'))}">
         ${navTabs().map(([id, icon, label]) => `
-        <button type="button" data-nav="${id}" ${active === id ? 'aria-current="page"' : ''}><i aria-hidden="true">${icon}</i>${esc(label)}</button>`).join('')}
+        <button type="button" data-nav="${id}" ${dockTab(active) === id ? 'aria-current="page"' : ''}><i aria-hidden="true">${icon}</i>${esc(label)}</button>`).join('')}
       </nav>`}
     </div>
   `);
@@ -503,7 +532,10 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
     // The active tab is not skipped: a screen inside a tab (a tie-break
     // invite, the leaderboard) carries its tab's mark, and pressing the tab
     // is how a player expects to get back to its first screen.
-    if (button.dataset.nav === 'practice') showPractice();
+    // Tests opens the Practice tests until it gets its own screen (#566)
+    if (button.dataset.nav === 'practice' || button.dataset.nav === 'tests') showPractice();
+    else if (button.dataset.nav === 'play') supervisorScreens().showPlay();
+    else if (button.dataset.nav === 'social') supervisorScreens().showSocial();
     else if (button.dataset.nav === 'handler') showHandler();
     else if (button.dataset.nav === 'ranked') showRanked();
     else if (button.dataset.nav === 'versus') showVersus();
@@ -985,6 +1017,20 @@ function profile() {
 
 // The owner's screens live in src/ownerScreens.js; this file hands them the
 // page shell and the ways to reach the server, and keeps the one way in.
+let supervisorModule = null;
+function supervisorScreens() {
+  if (!supervisorModule) {
+    supervisorModule = createSupervisorScreens({
+      labPage, t, esc, ICONS,
+      stopQuizClock: () => { stopTick(); clock = null; },
+      showRanked: () => showRanked(),
+      showHandler: () => showHandler(),
+      showVersus: () => showVersus(),
+    });
+  }
+  return supervisorModule;
+}
+
 let ownerScreens = null;
 function showOwnerTools() {
   if (!ownerScreens) {

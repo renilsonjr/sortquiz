@@ -36,8 +36,10 @@ async function api(method, path, body) {
   return { ok: response.ok, status: response.status, data };
 }
 
-export async function registerAccount(username) {
-  return api('POST', '/auth/register', { username });
+export async function registerAccount(username, supervisor = false) {
+  // `supervisor` is the "I am a supervisor" box (#564). It only records a
+  // request: the account is a regular one until the owner approves it.
+  return api('POST', '/auth/register', supervisor ? { username, supervisor: true } : { username });
 }
 
 export async function loginWithId(username, loginId) {
@@ -107,6 +109,10 @@ const FORGOT_ES = {
   // row, which reads worse than the all-English screen it replaced.
   'Choose a username':
     'Elige un nombre de usuario',
+  'I am a supervisor':
+    'Soy supervisor',
+  'Supervisor accounts are approved by the app owner. Until then your account works as a regular player account.':
+    'Las cuentas de supervisor las aprueba el dueño de la app. Hasta entonces tu cuenta funciona como una cuenta de jugador normal.',
   'Create account':
     'Crear cuenta',
   'Cancel':
@@ -287,13 +293,24 @@ export function createAuthPanel(container, onContinueAsGuest, onLoggedIn) {
         <span>${forgotText('Choose a username')}</span>
         <input id="register-username-input" type="text" autocomplete="off" placeholder="alice_1">
       </label>
+      <label class="check-row" for="register-supervisor">
+        <input id="register-supervisor" type="checkbox" aria-describedby="register-supervisor-note">
+        <span class="check-box" aria-hidden="true"></span>
+        <span class="check-label">${forgotText('I am a supervisor')}</span>
+      </label>
+      <p class="auth-note" id="register-supervisor-note" hidden>${forgotText('Supervisor accounts are approved by the app owner. Until then your account works as a regular player account.')}</p>
       <button id="register-submit" class="primary">${forgotText('Create account')}</button>
       <button id="register-cancel" class="ghost">${forgotText('Cancel')}</button>
     `;
     form.querySelector('#register-username-input').focus();
+    // the sentence about approval appears only for the person it concerns
+    const supervisorBox = form.querySelector('#register-supervisor');
+    supervisorBox.addEventListener('change', () => {
+      form.querySelector('#register-supervisor-note').hidden = !supervisorBox.checked;
+    });
     form.querySelector('#register-submit').addEventListener('click', async () => {
       const username = form.querySelector('#register-username-input').value;
-      const result = await registerAccount(username);
+      const result = await registerAccount(username, supervisorBox.checked);
       if (result.ok) {
         // This is the only time a Quiz Code is ever shown, and the screen
         // was the least finished in the app (#333): the code could only be

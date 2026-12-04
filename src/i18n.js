@@ -774,6 +774,32 @@ const ES = {
   'Next Day Air': 'Aéreo 1 día',
   '2 Day Air': 'Aéreo 2 días',
   '3 Day Select': 'Select 3 días',
+  // The supervisor account (#564). 'Supervisor', 'Social' and 'Sort Social'
+  // read the same in Spanish and are not repeated here.
+  'Tests': 'Pruebas',
+  'Play': 'Jugar',
+  'You can play like everyone else. Supervisors earn points and badges, but do not compete for the hats.': 'Puedes jugar como todos. Los supervisores ganan puntos e insignias, pero no compiten por las gorras.',
+  '15 questions for points.': '15 preguntas por puntos.',
+  'A duel against one other player.': 'Un duelo contra otro jugador.',
+  'Sort Social is being built. Nothing can be posted yet.': 'Sort Social está en construcción. Todavía no se puede publicar nada.',
+  'Supervisors': 'Supervisores',
+  'Who gives tests with a supervisor account.': 'Quién aplica pruebas con una cuenta de supervisor.',
+  '1 request waiting.': '1 solicitud en espera.',
+  'requests waiting.': 'solicitudes en espera.',
+  'Could not load the supervisors': 'No se pudieron cargar los supervisores',
+  'These accounts ticked “I am a supervisor” when they signed up. Approve only people you know. Until you approve, the account is a regular player account.': 'Estas cuentas marcaron “Soy supervisor” al registrarse. Aprueba solo a personas que conoces. Hasta que apruebes, la cuenta es una cuenta de jugador normal.',
+  'Requests': 'Solicitudes',
+  'Nobody is waiting.': 'Nadie está esperando.',
+  'No supervisors yet.': 'Todavía no hay supervisores.',
+  'Decline': 'Rechazar',
+  'Remove': 'Quitar',
+  '{name} is now a supervisor.': '{name} ahora es supervisor.',
+  'Declined: {name}.': 'Rechazada: {name}.',
+  'Remove {name} as supervisor?': '¿Quitar a {name} como supervisor?',
+  'They go back to a regular player account and lose the supervisor tabs. Their points, badge and history do not change.': 'Vuelve a ser una cuenta de jugador normal y pierde las pestañas de supervisor. Sus puntos, su insignia y su historial no cambian.',
+  'Keep as supervisor': 'Mantener como supervisor',
+  'Remove supervisor': 'Quitar supervisor',
+  'Removed: {name}.': 'Quitado: {name}.',
   // Handler, the conveyor mini-game (#395). 'Score' and 'Hard' already have
   // entries above and mean the same thing here, so they are not repeated.
   // 'Handler' stays 'Handler': it is the job title, not a description.

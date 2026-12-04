@@ -96,6 +96,8 @@ def _record_successful_attempt(keys: tuple[str, str]) -> None:
 class RegisterRequest(BaseModel):
     # the accounts table's own rule: 3-24 letters, digits or underscores
     username: str = Field(pattern=r"^[A-Za-z0-9_]{3,24}$")
+    # "I am a supervisor" (#564): only a request, decided by the owner later
+    supervisor: bool = False
 
 
 class RegisterResponse(BaseModel):
@@ -117,6 +119,9 @@ class LoginResponse(BaseModel):
     tag: str
     # carried here so the profile can draw it without a second request (#272)
     avatar: str | None = None
+    # so the page can draw the supervisor's dock straight after signing in,
+    # without waiting for /me (#564)
+    supervisor: bool = False
 
 
 class AdminRegenerateRequest(BaseModel):
@@ -132,6 +137,10 @@ class AccountResponse(BaseModel):
     username: str
     tag: str
     is_owner: bool
+    # an approved supervisor gets the supervisor's dock; a request that is
+    # still waiting changes nothing but a line on the profile (#564)
+    supervisor: bool = False
+    supervisor_requested: bool = False
     # the key of the icon this player chose, or None if they never did (#272)
     avatar: str | None = None
 
@@ -172,7 +181,9 @@ def register(request: Request, payload: RegisterRequest):
         )
     with deps.db_connection() as conn:
         try:
-            account_id, login_id = register_account(conn, payload.username)
+            account_id, login_id = register_account(
+                conn, payload.username, supervisor_request=payload.supervisor
+            )
         except migrate.IntegrityError:
             # the unique key on username_lower decides, so a race between two
             # sign-ups for one name also ends here, never in a server error
@@ -238,6 +249,7 @@ def login(request: Request, response: Response, payload: LoginRequest):
         "username": account["username"],
         "tag": account["tag"],
         "avatar": account["avatar"],
+        "supervisor": account["supervisor_status"] == "approved",
     }
 
 
@@ -263,6 +275,8 @@ def me(account: dict = Depends(current_account)):
         "username": account["username"],
         "tag": account["tag"],
         "is_owner": account["is_owner"],
+        "supervisor": account["supervisor_status"] == "approved",
+        "supervisor_requested": account["supervisor_status"] == "requested",
         "avatar": account["avatar"],
     }
 
