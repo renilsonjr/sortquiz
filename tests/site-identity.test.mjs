@@ -71,6 +71,6 @@ test('the app calls itself Sort Quiz on the sign-in screen and in the header', (
   // The wordmark is wrapped in its own span since #341, so that a narrow
   // phone can hide it and keep the four 44px header targets. The name is
   // unchanged; only what CSS can reach is.
-  assert.match(app, /<span class="lab-mark">RJ<\/span> <span class="lab-wordmark">Sort Quiz<\/span><\/div>/);
+  assert.match(app, /<span class="lab-mark">RJ<\/span> <span class="lab-wordmark">Sort Quiz<\/span><\/(div|button)>/);
   for (const source of [auth, app, html]) assert.doesNotMatch(source, /Sort Lab/);
 });

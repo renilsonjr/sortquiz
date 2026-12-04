@@ -465,7 +465,13 @@ function labPage(content, active = 'home', rerender = showStart) {
     <div class="lab-shell">
       <header class="lab-top">
         <div class="lab-top-row">
-          <div class="lab-brand"><span class="lab-mark">RJ</span> <span class="lab-wordmark">Sort Quiz</span></div>
+          ${/* The brand is the way Home from every screen, for a guest too.
+                While a scored attempt is live it is plain text, like the dock
+                that is not drawn (#427): a way out under a thumb is a way to
+                lose the attempt. */ ''}
+          ${attemptLive
+            ? '<div class="lab-brand"><span class="lab-mark">RJ</span> <span class="lab-wordmark">Sort Quiz</span></div>'
+            : `<button type="button" class="lab-brand" id="brand-home" aria-label="Sort Quiz · ${esc(t('Home'))}"><span class="lab-mark" aria-hidden="true">RJ</span> <span class="lab-wordmark">Sort Quiz</span></button>`}
           <div class="lab-top-actions">${languageButtons()}${soundButton()}${themeButton()}</div>
         </div>
         ${active === 'profile' ? `
@@ -486,6 +492,7 @@ function labPage(content, active = 'home', rerender = showStart) {
   wireThemeButton(view);
   wireSoundButton(view);
   view.querySelector('#top-settings')?.addEventListener('click', () => showProfile('settings'));
+  view.querySelector('#brand-home')?.addEventListener('click', () => showStart());
   view.querySelectorAll('[data-nav]').forEach((button) => button.addEventListener('click', () => {
     // The active tab is not skipped: a screen inside a tab (a tie-break
     // invite, the leaderboard) carries its tab's mark, and pressing the tab
@@ -526,6 +533,9 @@ function holdHandlerDock(view, live) {
   } else if (handlerDock && !shell.querySelector('.lab-nav')) {
     shell.append(handlerDock);
   }
+  // The brand goes Home, so it is switched off for the same minute.
+  const brand = shell.querySelector('#brand-home');
+  if (brand) brand.disabled = live;
   view.classList?.toggle('hd-live', live);
   app.classList.toggle('hd-live', live);
 }
