@@ -75,6 +75,8 @@ def eligible_accounts(conn, season_id) -> list[UUID]:
         FROM accounts a
         JOIN participant_links pl ON pl.account_id = a.id
         WHERE a.deleted_at IS NULL
+          -- supervisors play outside the hats (#564)
+          AND a.supervisor_status IS DISTINCT FROM 'approved'
           AND EXISTS (
             SELECT 1 FROM attempts at
             WHERE at.account_id = a.id
@@ -99,6 +101,7 @@ _BOARD_SQL = """
     {approval_join}
     LEFT JOIN balances b ON b.account_id = a.id
     WHERE a.deleted_at IS NULL
+      {approval_where}
       AND EXISTS (
         SELECT 1 FROM attempts at
         WHERE at.account_id = a.id
@@ -112,9 +115,12 @@ _BOARD_SQL = """
     ORDER BY points DESC, a.username ASC
 """
 _OFFICIAL_SQL = _BOARD_SQL.format(
-    approval_join="JOIN participant_links pl ON pl.account_id = a.id"
+    approval_join="JOIN participant_links pl ON pl.account_id = a.id",
+    # supervisors play outside the hats (#564); both approvals refuse to
+    # stack, and this keeps the board right even if they ever race
+    approval_where="AND a.supervisor_status IS DISTINCT FROM 'approved'",
 )
-_PRE_SEASON_SQL = _BOARD_SQL.format(approval_join="")
+_PRE_SEASON_SQL = _BOARD_SQL.format(approval_join="", approval_where="")
 
 
 def standings(conn, season_id) -> list[Standing]:

@@ -9,7 +9,7 @@ import { createLanguage } from '../src/i18n.js';
 // tools. This reads every literal key out of app.js, and out of the owner's
 // and the player's screens since they moved to files of their own, and asks
 // the real dictionary for it.
-const source = ['../src/app.js', '../src/ownerScreens.js', '../src/profileScreens.js', '../src/rules.js']
+const source = ['../src/app.js', '../src/ownerScreens.js', '../src/profileScreens.js', '../src/rules.js', '../src/supervisorScreens.js']
   .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
   .join('\n');
 
@@ -37,7 +37,8 @@ function literalKeys() {
 // 'Versus' is the 1 vs 1 mode's name and reads the same in Spanish.
 // 'Quiz Cup' is the points mode's name since 2026-12-04 (it was 'Ranked',
 // 'Clasificatorio' in Spanish); the owner's name for it, kept in both languages.
-const SAME = new Set(['Twilight', 'Ranked ID', 'Quiz Code', 'Handler', 'Versus', 'Quiz Cup']);
+// 'Supervisor', 'Social' and 'Sort Social' are the same word in Spanish (#564).
+const SAME = new Set(['Twilight', 'Ranked ID', 'Quiz Code', 'Handler', 'Versus', 'Quiz Cup', 'Supervisor', 'Social', 'Sort Social']);
 
 test('every sentence the screens show has a Spanish entry', () => {
   const es = createLanguage(null);

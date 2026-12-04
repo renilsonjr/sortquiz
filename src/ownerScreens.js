@@ -59,6 +59,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Accounts'))}</strong><small>${esc(t('Remove an account that should not exist.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-supervisors" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.tests}</span>
+          <span><strong>${esc(t('Supervisors'))}</strong><small id="owner-supervisors-count">${esc(t('Who gives tests with a supervisor account.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-launch" class="lab-choice lab-choice-quiz" type="button" hidden>
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.ranked}</span>
           <span><strong>${esc(t('Start the official season'))}</strong><small>${esc(t('Once, when the Pre-Season ends.'))}</small></span>
@@ -67,6 +72,15 @@ export function createOwnerScreens(deps) {
       </section>
     `, 'profile', showOwnerTools);
     view.querySelector('#owner-accounts').addEventListener('click', () => showOwnerAccounts());
+    view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
+    // a request waits until the owner looks, so the row says when one is there
+    api('/ranked/owner/supervisors').then((body) => {
+      const n = body?.requests?.length ?? 0;
+      if (n > 0) {
+        view.querySelector('#owner-supervisors-count').textContent =
+          n === 1 ? t('1 request waiting.') : `${n} ${t('requests waiting.')}`;
+      }
+    });
     // The launch is used once. The row exists only while the Pre-Season is
     // still running, so the day after the launch there is no button left to
     // press by mistake, and no disabled row explaining a power nobody has
@@ -198,6 +212,96 @@ export function createOwnerScreens(deps) {
       const result = await apiSendOwner('DELETE', `/ranked/owner/approvals/${accountId}`);
       showOwnerEligibility(
         result.ok ? `${t('Withdrawn')}: ${username}.` : (result.reason || t('That did not work. Nothing has been changed.')),
+        !result.ok,
+      );
+    });
+    return view;
+  }
+
+  // Supervisors (#564). Anybody can tick "I am a supervisor" when signing
+  // up, so the request is worth nothing until the owner, who knows the
+  // people, says yes. Approving and declining are one press each; removing
+  // a supervisor takes something away from somebody, so it asks first.
+  function showOwnerSupervisors(message = null, bad = false) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('sup-back')}
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Supervisors'))}</h1>
+        ${message ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(message)}</p></div>` : ''}
+        <div id="sup-panel"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
+      </section>
+    `, 'profile', () => showOwnerSupervisors(message, bad));
+    view.querySelector('#sup-back').addEventListener('click', showOwnerTools);
+    fillSupervisors(view.querySelector('#sup-panel'));
+    return view;
+  }
+
+  async function fillSupervisors(panel) {
+    const body = await api('/ranked/owner/supervisors');
+    if (!body) {
+      panel.innerHTML = `<div class="board-notice board-notice-bad"><h2>${esc(t('Could not load the supervisors'))}</h2><p>${esc(t('Nothing has been changed. Try again in a moment.'))}</p></div>`;
+      return;
+    }
+    const requests = body.requests ?? [];
+    const current = body.supervisors ?? [];
+    const who = (row) => `
+            <span class="approved-who">
+              <b>${esc(row.username)}</b>
+              <small>#${esc(row.tag)}</small>
+            </span>`;
+    panel.innerHTML = `
+      <p class="lab-intro">${esc(t('These accounts ticked “I am a supervisor” when they signed up. Approve only people you know. Until you approve, the account is a regular player account.'))}</p>
+      <h2 class="lab-eyebrow owner-count">${requests.length ? `${esc(t('Requests'))} (${requests.length})` : esc(t('Requests'))}</h2>
+      ${requests.length === 0
+        ? `<p class="lab-intro">${esc(t('Nobody is waiting.'))}</p>`
+        : `<ul class="approved">${requests.map((row) => `
+          <li>${who(row)}
+            <span class="sup-acts">
+              <button class="ghost sup-approve" type="button" data-account="${esc(row.account_id)}" data-name="${esc(row.username)}">${esc(t('Approve'))}</button>
+              <button class="ghost sup-decline" type="button" data-account="${esc(row.account_id)}" data-name="${esc(row.username)}">${esc(t('Decline'))}</button>
+            </span>
+          </li>`).join('')}</ul>`}
+      <h2 class="lab-eyebrow owner-count">${current.length ? `${esc(t('Supervisors'))} (${current.length})` : esc(t('Supervisors'))}</h2>
+      ${current.length === 0
+        ? `<p class="lab-intro">${esc(t('No supervisors yet.'))}</p>`
+        : `<ul class="approved">${current.map((row) => `
+          <li>${who(row)}
+            <button class="ghost sup-remove" type="button" data-account="${esc(row.account_id)}" data-name="${esc(row.username)}">${esc(t('Remove'))}</button>
+          </li>`).join('')}</ul>`}
+    `;
+    const decide = (button, verb, done) => button.addEventListener('click', async () => {
+      panel.querySelectorAll('button').forEach((other) => { other.disabled = true; });
+      const result = await apiSendOwner('POST', `/ranked/owner/supervisors/${button.dataset.account}/${verb}`);
+      showOwnerSupervisors(
+        result.ok ? t(done, { name: button.dataset.name }) : (result.reason || t('That did not work. Nothing has been changed.')),
+        !result.ok,
+      );
+    });
+    panel.querySelectorAll('.sup-approve').forEach((button) => decide(button, 'approve', '{name} is now a supervisor.'));
+    panel.querySelectorAll('.sup-decline').forEach((button) => decide(button, 'decline', 'Declined: {name}.'));
+    panel.querySelectorAll('.sup-remove').forEach((button) => {
+      button.addEventListener('click', () => confirmRemoveSupervisor(button.dataset.account, button.dataset.name));
+    });
+  }
+
+  function confirmRemoveSupervisor(accountId, username) {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Remove {name} as supervisor?', { name: username }))}</h1>
+        <p class="lab-intro">${esc(t('They go back to a regular player account and lose the supervisor tabs. Their points, badge and history do not change.'))}</p>
+        <button id="sup-keep" class="primary">${esc(t('Keep as supervisor'))}</button>
+        <button id="sup-go" class="ghost owner-danger">${esc(t('Remove supervisor'))}</button>
+      </section>
+    `, 'profile', () => confirmRemoveSupervisor(accountId, username));
+    view.querySelector('#sup-keep').addEventListener('click', () => showOwnerSupervisors());
+    view.querySelector('#sup-go').addEventListener('click', async () => {
+      view.querySelector('#sup-go').disabled = true;
+      const result = await apiSendOwner('DELETE', `/ranked/owner/supervisors/${accountId}`);
+      showOwnerSupervisors(
+        result.ok ? t('Removed: {name}.', { name: username }) : (result.reason || t('That did not work. Nothing has been changed.')),
         !result.ok,
       );
     });

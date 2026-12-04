@@ -164,12 +164,18 @@ def approve(
         )
     target = migrate.fetch_one(
         conn,
-        "SELECT id, username, tag FROM accounts"
-        " WHERE id = %s AND deleted_at IS NULL",
+        "SELECT id, username, tag, supervisor_status FROM accounts"
+        " WHERE id = %s AND deleted_at IS NULL FOR UPDATE",
         (account_id,),
     )
     if target is None:
         raise EligibilityError("No such account.")
+    if target["supervisor_status"] == "approved":
+        # owner decision 2026-12-04 (#564): supervisors play for points and
+        # badges, outside the hats
+        raise EligibilityError(
+            "That account is a supervisor, and supervisors do not compete for the hats."
+        )
     _refuse_a_second_account_for_this_sorter(conn, reference, account_id)
     existing = migrate.fetch_one(
         conn,

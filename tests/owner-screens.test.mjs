@@ -68,7 +68,8 @@ test('#431 the label style is left to labels', () => {
 });
 
 test('#432 the owner headings wear the eyebrow', () => {
-  assert.equal((owner.match(/<h2 class="lab-eyebrow owner-count">/g) ?? []).length, 3);
+  // three, plus the two lists on the Supervisors screen (#564)
+  assert.equal((owner.match(/<h2 class="lab-eyebrow owner-count">/g) ?? []).length, 5);
   for (const heading of ['Approve a sorter', 'Nothing waiting', 'Who is in front of you?']) {
     assert.match(owner, new RegExp(`<h2 class="lab-eyebrow">\\$\\{esc\\(t\\('${heading.replace('?', '\\?')}'\\)\\)\\}</h2>`),
       `${heading} is not an eyebrow`);

@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createLanguage } from '../src/i18n.js';
+
+// The supervisor account, first slice (#564): a box at sign-up that only
+// asks, the owner's list that decides, and a dock of five for whoever was
+// approved. These read the source, like the rest of the screen tests.
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const app = read('../src/app.js');
+const auth = read('../src/auth.js');
+const owner = read('../src/ownerScreens.js');
+const screens = read('../src/supervisorScreens.js');
+
+test('sign-up has the box, and it only sends a request when ticked', () => {
+  assert.match(auth, /<input id="register-supervisor" type="checkbox"/);
+  assert.match(auth, /registerAccount\(username, supervisorBox\.checked\)/);
+  // an unticked box sends exactly what sign-up always sent
+  assert.match(auth, /supervisor \? \{ username, supervisor: true \} : \{ username \}/);
+  // the sentence about approval is hidden until the box is ticked
+  assert.match(auth, /id="register-supervisor-note" hidden>/);
+});
+
+test('the sign-up words have Spanish, like the rest of that form', () => {
+  assert.match(auth, /'I am a supervisor':\s*\n\s*'Soy supervisor'/);
+  assert.match(auth, /'Supervisor accounts are approved by the app owner\.[^']*':\s*\n\s*'Las cuentas de supervisor/);
+});
+
+test('an approved supervisor gets five tabs: Home, Tests, Social, Play, Profile', () => {
+  const block = app.match(/if \(isSupervisor\(\)\) \{\s*return \[([\s\S]*?)\];/)[1];
+  const ids = [...block.matchAll(/\['(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ['home', 'tests', 'social', 'play', 'profile']);
+  // the flag is the session's own, never a guess from the screen
+  assert.match(app, /function isSupervisor\(\) \{\s*return session\?\.supervisor === true;/);
+});
+
+test('a screen written for Quiz Cup, Handler or Versus lights Play; Practice lights Tests', () => {
+  const map = app.match(/const SUPERVISOR_TAB = (\{[^}]*\});/)[1];
+  assert.deepEqual(new Function(`return ${map}`)(), {
+    ranked: 'play', handler: 'play', versus: 'play', practice: 'tests',
+  });
+  assert.match(app, /\$\{dockTab\(active\) === id \? 'aria-current="page"' : ''\}/);
+});
+
+test('the three new tabs go somewhere', () => {
+  assert.match(app, /button\.dataset\.nav === 'tests'\) showPractice\(\)/);
+  assert.match(app, /button\.dataset\.nav === 'play'\) supervisorScreens\(\)\.showPlay\(\)/);
+  assert.match(app, /button\.dataset\.nav === 'social'\) supervisorScreens\(\)\.showSocial\(\)/);
+});
+
+test('Play offers Quiz Cup, Handler and Versus, and says the hats are out', () => {
+  for (const id of ['play-cup', 'play-handler', 'play-versus']) {
+    assert.match(screens, new RegExp(`<button id="${id}" class="lab-choice lab-choice-quiz"`));
+  }
+  assert.match(screens, /do not compete for the hats/);
+  assert.doesNotMatch(screens, /t\('Ranked'\)/, 'players see Quiz Cup, not Ranked');
+});
+
+test('the owner decides: approve, decline, and remove only after asking', () => {
+  assert.match(owner, /<button id="owner-supervisors" class="lab-choice"/);
+  assert.match(owner, /decide\(button, 'approve', '\{name\} is now a supervisor\.'\)/);
+  assert.match(owner, /decide\(button, 'decline', 'Declined: \{name\}\.'\)/);
+  // removing goes through a question whose easy answer is to keep
+  assert.match(owner, /<button id="sup-keep" class="primary">/);
+  assert.match(owner, /<button id="sup-go" class="ghost owner-danger">/);
+  assert.match(owner, /apiSendOwner\('DELETE', `\/ranked\/owner\/supervisors\/\$\{accountId\}`\)/);
+});
+
+test('the sentences with a name in them come out whole in Spanish', () => {
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('{name} is now a supervisor.', { name: 'maria_t' }), 'maria_t ahora es supervisor.');
+  assert.equal(es.text('Remove {name} as supervisor?', { name: 'maria_t' }), '¿Quitar a maria_t como supervisor?');
+});

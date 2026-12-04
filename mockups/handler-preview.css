@@ -557,6 +557,9 @@
      sheet) and would have BEATEN it for `.owner-form h2`, which is one
      class plus an element. */
   .owner-count { margin-top: 4px; }
+  /* Supervisor requests (#564): two decisions side by side on one row. */
+  .sup-acts { display: flex; gap: 6px; flex: none; }
+  .sup-acts button { margin: 0; }
   /* Withdrawing is the one destructive thing on that screen, so it is the
      quieter button and keeping the approval is the easy one. */
   .owner-danger { color: var(--bad); border-color: #d8b6b6; }

@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from backend.auth import eligibility, recovery, recovery_messages
+from backend.auth import eligibility, recovery, recovery_messages, supervisors
 from backend.auth import deletion as account_deletion
 from backend.auth.deletion_list import DeletionListUnavailable
 from backend.auth.username_filter import is_blocked
@@ -110,6 +110,110 @@ def withdraw_approval(
             else status.HTTP_404_NOT_FOUND
         )
         raise HTTPException(status_code=code, detail=error.reason) from None
+    conn.commit()
+    return None
+
+
+# Supervisors (#564): who asked at sign-up, who is one now. The rule lives
+# in backend/auth/supervisors.py. Name and tag only, as everywhere on the
+# owner's screens.
+def _supervisor_row(row) -> dict:
+    return {
+        "account_id": str(row["account_id"]),
+        "username": row["username"],
+        "tag": row["tag"],
+        "created_at": utc(row["created_at"]),
+    }
+
+
+def _supervisor_refusal(error: supervisors.SupervisorError) -> HTTPException:
+    if error.forbidden:
+        code = status.HTTP_403_FORBIDDEN
+    elif error.missing:
+        code = status.HTTP_404_NOT_FOUND
+    else:
+        code = status.HTTP_422_UNPROCESSABLE_CONTENT
+    return HTTPException(status_code=code, detail=error.reason)
+
+
+def _account_uuid(account_id: str) -> UUID:
+    try:
+        return UUID(account_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Not found"
+        ) from None
+
+
+@router.get("/owner/supervisors")
+def list_supervisors(account: dict = Depends(current_account), conn=Depends(get_db)):
+    try:
+        found = supervisors.listing(conn, account["id"])
+    except supervisors.SupervisorError as error:
+        raise _supervisor_refusal(error) from None
+    return {
+        "requests": [_supervisor_row(row) for row in found["requests"]],
+        "supervisors": [_supervisor_row(row) for row in found["supervisors"]],
+    }
+
+
+@router.post("/owner/supervisors/{account_id}/approve")
+def approve_supervisor(
+    request: Request,
+    account_id: str,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    require_owner(account)
+    require_recent_reauth(request, conn)
+    try:
+        approved = supervisors.approve(conn, account["id"], _account_uuid(account_id))
+    except supervisors.SupervisorError as error:
+        raise _supervisor_refusal(error) from None
+    conn.commit()
+    return {
+        "account_id": str(approved["account_id"]),
+        "username": approved["username"],
+        "tag": approved["tag"],
+    }
+
+
+@router.post(
+    "/owner/supervisors/{account_id}/decline", status_code=status.HTTP_204_NO_CONTENT
+)
+def decline_supervisor(
+    request: Request,
+    account_id: str,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    require_owner(account)
+    require_recent_reauth(request, conn)
+    try:
+        supervisors.clear(
+            conn, account["id"], _account_uuid(account_id), expected=supervisors.REQUESTED
+        )
+    except supervisors.SupervisorError as error:
+        raise _supervisor_refusal(error) from None
+    conn.commit()
+    return None
+
+
+@router.delete("/owner/supervisors/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_supervisor(
+    request: Request,
+    account_id: str,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    require_owner(account)
+    require_recent_reauth(request, conn)
+    try:
+        supervisors.clear(
+            conn, account["id"], _account_uuid(account_id), expected=supervisors.APPROVED
+        )
+    except supervisors.SupervisorError as error:
+        raise _supervisor_refusal(error) from None
     conn.commit()
     return None
 
