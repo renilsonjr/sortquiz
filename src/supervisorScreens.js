@@ -4,13 +4,21 @@
 // Play (#564) puts Quiz Cup, Handler and Versus behind one tab so the dock
 // keeps five. Home (#565) is a welcome and the notice board the owner
 // writes. Tests (#566, #567) is where a supervisor gives a test. Social
-// (#568) is the feed supervisors and the owner share.
+// (#568) is the feed supervisors and the owner share. Car check and
+// Employee check, two tools on Home, live in supervisorChecks.js.
+import { createSupervisorChecks } from './supervisorChecks.js';
+
 export function createSupervisorScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji,
     stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
-    showRanked, showHandler, showVersus,
+    showRanked, showHandler, showVersus, storage,
   } = deps;
+
+  const checks = createSupervisorChecks({
+    labPage, t, esc, language, api, apiSend, backLink, stopQuizClock, storage,
+    showHome: () => showHome(),
+  });
 
   // Who is being tested, kept while the page is open so the supervisor
   // types it once for a person who takes two tests. Never stored on the
@@ -253,6 +261,8 @@ export function createSupervisorScreens(deps) {
           <div class="sv-two">
             <button id="sv-go-tests" class="sv-tile" type="button"><b>${esc(t('Give a test'))}</b><small>${esc(t('Flash tests and Practice tests'))}</small></button>
             <button id="sv-go-social" class="sv-tile" type="button"><b>${esc(t('Sort Social'))}</b><small>${esc(t('Posts from supervisors'))}</small></button>
+            <button id="sv-go-cars" class="sv-tile" type="button"><b>${esc(t('Car check'))}</b><small>${esc(t('List numbers and put them in order'))}</small></button>
+            <button id="sv-go-employees" class="sv-tile" type="button"><b>${esc(t('Employee check'))}</b><small>${esc(t('Who is here, times in and out, notes'))}</small></button>
           </div>
         </section>
         <aside class="lab-disclaimer" aria-label="${esc(t('Independent practice'))}">
@@ -262,6 +272,8 @@ export function createSupervisorScreens(deps) {
     `, 'home', showHome);
     view.querySelector('#sv-go-tests').addEventListener('click', () => showTests());
     view.querySelector('#sv-go-social').addEventListener('click', () => showSocial());
+    view.querySelector('#sv-go-cars').addEventListener('click', () => checks.showCarCheck());
+    view.querySelector('#sv-go-employees').addEventListener('click', () => checks.showEmployeeCheck());
     fillNotices(view.querySelector('#sv-notices'));
     return view;
   }

@@ -1038,6 +1038,8 @@ function supervisorScreens() {
       showRanked: () => showRanked(),
       showHandler: () => showHandler(),
       showVersus: () => showVersus(),
+      // Car check keeps its numbers on the phone
+      storage: typeof localStorage === 'undefined' ? null : localStorage,
     });
   }
   return supervisorModule;

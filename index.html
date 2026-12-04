@@ -35,6 +35,7 @@
 <link rel="modulepreload" href="src/levels.js?v=sort-change-20261116-r1">
 <link rel="modulepreload" href="src/ownerScreens.js">
 <link rel="modulepreload" href="src/profileScreens.js">
+<link rel="modulepreload" href="src/supervisorChecks.js">
 <link rel="modulepreload" href="src/supervisorScreens.js">
 <link rel="modulepreload" href="src/profileWeek.js">
 <link rel="modulepreload" href="src/questions.js?v=chart-destination-20261108-r2">
@@ -654,6 +655,55 @@
   /* A Flash test's row (#567) shows the chart rows it asks, as small chips. */
   .sv-zips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
   .sv-zip { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* Car check and Employee check: two sheets on a supervisor's Home. A
+     cell is an input with the app's field look taken off, so the sheet
+     reads as rows and columns. */
+  .ck-add { display: flex; gap: 8px; }
+  .ck-add input { flex: 1; min-width: 0; margin: 0; }
+  .ck-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ck-bar-end { justify-content: flex-end; }
+  .ck-bar button { flex: none; width: auto; margin: 0; padding: 9px 14px; font-size: 13px; }
+  .ck-bar button[aria-pressed="true"] { border-color: var(--gold-ring); color: var(--gold-ring); }
+  .ck-count { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ck-count-first { margin-left: 0; margin-right: auto; }
+  .ck-sheet { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+  .ck-sheet-head { display: grid; align-items: center; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+  .ck-sheet-head span { padding: 8px 10px; }
+  .ck-empty { margin: 0; padding: 16px; color: var(--muted); font-size: 14px; }
+  .ck-line + .ck-line { border-top: 1px solid var(--line); }
+  .ck-car .ck-sheet-head, .ck-car .ck-line { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+  .ck-n { display: grid; align-self: stretch; place-items: center; border-right: 1px solid var(--line); color: var(--muted); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ck-sheet input.ck-cell { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 10px; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--ink); font: inherit; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .ck-sheet input.ck-cell:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: -3px; border-radius: 8px; }
+  .ck-car .ck-sheet input.ck-cell { font-size: 17px; font-weight: 800; }
+  .ck-x { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+  .ck-x:active { transform: scale(.96); }
+  .ck-emp .ck-sheet-head, .ck-top { display: grid; grid-template-columns: 44px 1fr 86px 86px; align-items: center; }
+  .ck-emp .ck-sheet-head .ck-wide { display: none; }
+  .ck-here { background: color-mix(in srgb, var(--good, #2e9e55) 9%, transparent); }
+  .ck-sheet input.ck-name { font-weight: 900; }
+  .ck-sheet input[type="time"] { padding: 10px 0; border-left: 1px solid var(--line); font-size: 13.5px; text-align: center; }
+  .ck-sheet input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+  .ck-tick { position: relative; display: grid; place-items: center; height: 44px; cursor: pointer; }
+  .ck-tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .ck-tick i { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 8px; color: transparent; font-size: 15px; font-style: normal; font-weight: 900; }
+  .ck-tick input:checked + i { border-color: var(--good, #2e9e55); background: var(--good, #2e9e55); color: #10301c; }
+  .ck-tick input:focus-visible + i { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  .ck-note { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; border-top: 1px dashed var(--line); }
+  .ck-note > span { color: var(--muted); font-size: 13px; text-align: center; }
+  .ck-sheet .ck-note input.ck-cell { font-size: 13.5px; }
+  /* a day in the Employee check history: read only */
+  .ck-day-head { display: flex; align-items: center; gap: 10px; }
+  .ck-day-head .who, .ck-day-list .who { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+  .ck-day-head .who small, .ck-day-list .who small { color: var(--muted); font-size: 12px; }
+  .ck-day-head button { flex: none; width: auto; margin: 0; padding: 9px 14px; font-size: 13px; }
+  .ck-day-list { display: flex; flex-direction: column; margin: 6px 0 0; padding: 0; list-style: none; }
+  .ck-day-list li { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .ck-day-list .who b { font-weight: 900; overflow-wrap: anywhere; }
+  .ck-day-list .sv-body { margin-top: 2px; font-size: 13.5px; }
+  .ck-day-mark { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 8px; color: var(--muted); font-size: 14px; font-weight: 900; }
+  .ck-was-here .ck-day-mark { border-color: var(--good, #2e9e55); background: var(--good, #2e9e55); color: #10301c; }
+
   /* Sort Social (#568): the box to write in, the two-way switch for who
      sees a post, and a post with what was said under it. */
   .sv-compose { display: flex; flex-direction: column; gap: 8px; }
@@ -2976,6 +3026,13 @@
      route code and the answers at opposite ends of the eye's travel.
      --------------------------------------------------------------------- */
   @media (min-width: 900px) {
+    /* Employee check: with room, the note sits on the same line as the
+       name and the times. */
+    .ck-emp .ck-sheet-head, .ck-emp .ck-line { display: grid; grid-template-columns: 44px 1.1fr 96px 96px 1.6fr 44px; align-items: center; }
+    .ck-emp .ck-top, .ck-emp .ck-note { display: contents; }
+    .ck-emp .ck-note > span { display: none; }
+    .ck-emp .ck-sheet-head .ck-wide { display: block; }
+    .ck-emp .ck-sheet .ck-note input.ck-cell { border-left: 1px solid var(--line); font-size: 14.5px; }
     /* The shell fills the window: the sidebar is chrome and belongs against
        the edge, like every app with one. The reading width is held further
        in, on the content itself (--desk-col below), so a wide monitor buys

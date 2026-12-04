@@ -6,7 +6,7 @@ above all of them rather than inside one router.
 
 How often this runs is not decided here: see backend/sweep_interval.py.
 """
-from backend.auth import deletion, recovery_messages, sessions, test_results
+from backend.auth import deletion, employee_check, recovery_messages, sessions, test_results
 from backend.support import retention as support_retention
 
 
@@ -34,4 +34,9 @@ def sweep(conn, *, clock) -> None:
     # a supervisor's test result names a person who has no account here: it
     # goes ninety days after the test (#566)
     test_results.purge_old(conn, clock=clock)
+    # an Employee check row names a person too: it goes ninety days after
+    # the supervisor last touched it
+    employee_check.purge_stale(conn, clock=clock)
+    # and a day that was closed goes thirty days after it was closed
+    employee_check.purge_history(conn, clock=clock)
     conn.commit()
