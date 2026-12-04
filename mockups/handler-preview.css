@@ -2541,7 +2541,17 @@
      text; only the pointer, the focus ring and the 44px target are new. */
   button.lab-brand { min-height: 44px; margin: 0; padding: 0; background: none; color: inherit; border-radius: 10px; -webkit-tap-highlight-color: transparent; transition: opacity .12s ease; }
   button.lab-brand:active { opacity: .65; }
-  button.lab-brand:disabled { cursor: default; opacity: 1; }
+  /* In a Practice quiz the header has no room for the name: the mark alone. */
+  .quiz-top-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .quiz-brand { min-width: 44px; }
+  .quiz-brand .lab-mark { transform: none; }
+  /* The question the brand asks before it takes a player out of a match. */
+  dialog.leave-ask { width: min(calc(100% - 32px), 380px); margin: auto; padding: 20px; border: 1px solid var(--glass-border); border-radius: 22px; background: var(--panel); color: var(--ink); box-shadow: 0 18px 50px #35271e40; }
+  dialog.leave-ask[open] { display: flex; flex-direction: column; gap: 10px; }
+  dialog.leave-ask::backdrop { background: #1a120c99; }
+  dialog.leave-ask h2 { margin: 0; font-size: 19px; text-wrap: balance; }
+  dialog.leave-ask p { margin: 0 0 6px; color: var(--muted); }
+  dialog.leave-ask button { width: 100%; min-height: 48px; }
   button.lab-brand:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
   /* ---------------------------------------------------------------------

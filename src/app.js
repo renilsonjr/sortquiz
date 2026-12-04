@@ -190,6 +190,7 @@ function unmountHandler() {
 }
 
 function render(node) {
+  closeLeaveAsk();
   if (!node.querySelector?.('[data-handler-root]')) unmountHandler();
   document.documentElement.lang = language.code;
   // #427: the dock goes while a scored attempt is live, the way it already
@@ -454,7 +455,7 @@ function navTabs() {
   return tabs;
 }
 
-function labPage(content, active = 'home', rerender = showStart) {
+function labPage(content, active = 'home', rerender = showStart, { onBrand = null } = {}) {
   // #427: while a scored attempt is live the dock is not drawn at all. Not
   // hidden: never built, so it is not in the tab order or the screen reader
   // either, and no CSS has to beat `.lab-nav { display: grid !important }`.
@@ -466,10 +467,10 @@ function labPage(content, active = 'home', rerender = showStart) {
       <header class="lab-top">
         <div class="lab-top-row">
           ${/* The brand is the way Home from every screen, for a guest too.
-                While a scored attempt is live it is plain text, like the dock
-                that is not drawn (#427): a way out under a thumb is a way to
-                lose the attempt. */ ''}
-          ${attemptLive
+                While a match is live it does not leave by itself: the screen
+                hands in `onBrand`, which asks first. A live screen that hands
+                in nothing (a tie-break) keeps the brand as plain text. */ ''}
+          ${attemptLive && !onBrand
             ? '<div class="lab-brand"><span class="lab-mark">RJ</span> <span class="lab-wordmark">Sort Quiz</span></div>'
             : `<button type="button" class="lab-brand" id="brand-home" aria-label="Sort Quiz · ${esc(t('Home'))}"><span class="lab-mark" aria-hidden="true">RJ</span> <span class="lab-wordmark">Sort Quiz</span></button>`}
           <div class="lab-top-actions">${languageButtons()}${soundButton()}${themeButton()}</div>
@@ -492,7 +493,12 @@ function labPage(content, active = 'home', rerender = showStart) {
   wireThemeButton(view);
   wireSoundButton(view);
   view.querySelector('#top-settings')?.addEventListener('click', () => showProfile('settings'));
-  view.querySelector('#brand-home')?.addEventListener('click', () => showStart());
+  view.querySelector('#brand-home')?.addEventListener('click', () => {
+    if (onBrand) onBrand();
+    // A Handler round is live inside a page that was built before it began.
+    else if (app.classList.contains('hd-live')) askLeaveHandlerRound();
+    else showStart();
+  });
   view.querySelectorAll('[data-nav]').forEach((button) => button.addEventListener('click', () => {
     // The active tab is not skipped: a screen inside a tab (a tie-break
     // invite, the leaderboard) carries its tab's mark, and pressing the tab
@@ -505,6 +511,51 @@ function labPage(content, active = 'home', rerender = showStart) {
     else showStart();
   }));
   return view;
+}
+
+// The question asked before the brand takes a player out of a live match.
+// A native modal dialog: the match stays on the page behind it (a Handler
+// round or a duel cannot be put back once its screen is replaced), the page
+// behind is inert, and Escape means "keep playing". The match's clock does
+// not stop while this is open, and the dialog says nothing that hides that.
+function askLeave({ title, body, onLeave }) {
+  closeLeaveAsk();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'leave-ask';
+  dialog.setAttribute('aria-labelledby', 'leave-ask-title');
+  dialog.innerHTML = `
+    <h2 id="leave-ask-title">${esc(title)}</h2>
+    <p>${esc(body)}</p>
+    <button type="button" class="primary" data-leave-stay>${esc(t('Keep playing'))}</button>
+    <button type="button" class="ghost owner-danger" data-leave-go>${esc(t('Leave and go Home'))}</button>`;
+  // The quiz screens answer on 1-4 and the Handler on the arrow keys, from
+  // listeners on the document. A key pressed in here is not an answer.
+  dialog.addEventListener('keydown', (event) => event.stopPropagation());
+  dialog.addEventListener('close', () => { if (leaveAsk === dialog) closeLeaveAsk(); });
+  dialog.querySelector('[data-leave-stay]').addEventListener('click', () => dialog.close());
+  dialog.querySelector('[data-leave-go]').addEventListener('click', async (event) => {
+    event.currentTarget.disabled = true;
+    await onLeave();
+    closeLeaveAsk();
+  });
+  leaveAsk = dialog;
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
+let leaveAsk = null;
+function closeLeaveAsk() {
+  leaveAsk?.remove();
+  leaveAsk = null;
+}
+
+function askLeaveHandlerRound() {
+  askLeave({
+    title: t('Leave this round?'),
+    body: t('Nothing from this round is scored or saved.'),
+    onLeave: () => showStart(),
+  });
 }
 
 function stopTick() {
@@ -533,9 +584,6 @@ function holdHandlerDock(view, live) {
   } else if (handlerDock && !shell.querySelector('.lab-nav')) {
     shell.append(handlerDock);
   }
-  // The brand goes Home, so it is switched off for the same minute.
-  const brand = shell.querySelector('#brand-home');
-  if (brand) brand.disabled = live;
   view.classList?.toggle('hd-live', live);
   app.classList.toggle('hd-live', live);
 }
@@ -593,6 +641,8 @@ function versus() {
       playCorrectSfx, playIncorrectSfx,
       mountHandlerDuel,
       progressRow,
+      askLeave,
+      goHome: showStart,
     });
   }
   return versusScreens;
@@ -1633,7 +1683,9 @@ async function startRankedAttempt(mode) {
 // looking at any more, and drawing its answer would undo what replaced it.
 let rankedScreen = 0;
 
+const leftForHome = new WeakSet();
 async function playRankedAttempt(attempt, mode, tally) {
+  if (leftForHome.has(attempt)) return;
   stopTick();
   clock = null;
   const mine = ++rankedScreen;
@@ -1672,7 +1724,9 @@ async function playRankedAttempt(attempt, mode, tally) {
       ${progressRow(15, tally.marks ?? [], q.seq - 1, { streak: mode !== 'promotion' })}
       <div id="rq-question"></div>
     </section>
-  `, 'ranked', () => playRankedAttempt(attempt, mode, tally));
+  `, 'ranked', () => playRankedAttempt(attempt, mode, tally), {
+    onBrand: () => showQuitConfirm(attempt, mode, q.seq, tally, { home: true }),
+  });
   // What this attempt is playing for rides above the label.
   const stake = mode === 'promotion'
     ? `${t('Promotion')} · ${tally.correctCount} ${t('of')} ${q.seq - 1} ${t('right so far')}`
@@ -1836,7 +1890,14 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
         ) : ''}
       <button id="rq-next" class="primary" type="button">${esc(t(promoLost ? 'Result' : (response.finished ? 'Finish' : 'Next')))}</button>
     </section>
-  `, 'ranked', () => showRankedFeedback(attempt, mode, q, chosen, response, tally));
+  `, 'ranked', () => showRankedFeedback(attempt, mode, q, chosen, response, tally), {
+    // After the last answer there is nothing left to quit: the one button
+    // on the screen goes to the result, and the brand stays plain text.
+    onBrand: response.finished ? null : () => showQuitConfirm(attempt, mode, q.seq, tally, {
+      home: true,
+      stay: () => showRankedFeedback(attempt, mode, q, chosen, response, tally),
+    }),
+  });
   view.querySelector('#rq-next').addEventListener('click', async () => {
     view.querySelector('#rq-next').disabled = true;
     if (response.finished) {
@@ -1888,7 +1949,7 @@ function rqChip(belt) {
 // Quit (built to the screens approved in #17). Quitting costs the partial
 // score plus 10, applied before the cap -- the same penalty whatever mode
 // this attempt is, since promotion's own penalty math already includes it.
-function showQuitConfirm(attempt, mode, seq, tally) {
+function showQuitConfirm(attempt, mode, seq, tally, { home = false, stay = null } = {}) {
   const view = labPage(`
     ${/* #426: the attempt is still running behind this question, and
           "Continue quiz" goes back to it, so this screen keeps the beat. */ ''}
@@ -1898,12 +1959,20 @@ function showQuitConfirm(attempt, mode, seq, tally) {
       <button id="qc-stay" class="primary">${esc(t('Continue quiz'))}</button>
       <button id="qc-quit" class="ghost owner-danger">${esc(t('Quit quiz'))}</button>
     </section>
-  `, 'ranked', () => showQuitConfirm(attempt, mode, seq, tally));
-  view.querySelector('#qc-stay').addEventListener('click', () => playRankedAttempt(attempt, mode, tally));
+  `, 'ranked', () => showQuitConfirm(attempt, mode, seq, tally, { home, stay }));
+  view.querySelector('#qc-stay').addEventListener('click', () => (stay ? stay() : playRankedAttempt(attempt, mode, tally)));
   view.querySelector('#qc-quit').addEventListener('click', async () => {
     view.querySelector('#qc-quit').disabled = true;
     const quit = await attempt.quit();
     attempt.stop();
+    // Asked from the brand, the player was on the way Home: the points
+    // taken are the ones this screen has just named, and History keeps them.
+    // The question's own countdown is still running behind this screen.
+    // When it reaches zero it asks the server about an attempt that is now
+    // over and lands on the result -- seen in the browser: Home, and a few
+    // seconds later the result on top of it. The attempt is marked as left
+    // so that late read goes nowhere.
+    if (home) { leftForHome.add(attempt); showStart(); return; }
     showRankedResult(mode, quit.data?.result, tally, { quit: true, attemptId: attempt.attemptId });
   });
   return view;
@@ -2933,7 +3002,7 @@ function leaveRun() {
 
 function quizHeader(cardNumber, total, withTimer = false) {
   return `<div class="quiz-top">
-    <div class="quiz-topline"><span class="progress">${activeDeck ? esc(activeDeck.sort) : 'Twilight'}</span>${languageButtons()}</div>
+    <div class="quiz-topline"><span class="quiz-top-start">${/* The mark opens the same stop panel Cancel does: it asks, and "Main page" is the way Home. */ ''}<button type="button" class="lab-brand quiz-brand" id="quiz-brand" aria-label="Sort Quiz · ${esc(t('Home'))}"><span class="lab-mark" aria-hidden="true">RJ</span></button><span class="progress">${activeDeck ? esc(activeDeck.sort) : 'Twilight'}</span></span>${languageButtons()}</div>
     <div class="quiz-actions">
       <span id="quiz-count" class="quiz-step" tabindex="-1">${esc(t('Question {current} of {total}', { current: cardNumber, total }))}</span>
       ${withTimer ? `<div id="ring" class="quiz-timer" role="timer" aria-label="${esc(t('Time to choose'))}: ${run.seconds}" aria-live="off"><span id="ringNum">${run.seconds}</span></div>` : '<span aria-hidden="true"></span>'}
@@ -2973,6 +3042,7 @@ function wireStopPanel(view, { canStop = () => true, pause = () => {}, resume = 
       }
     }
   });
+  view.querySelector('#quiz-brand')?.addEventListener('click', () => view.querySelector('#cancel').click());
   view.querySelector('#cancel').addEventListener('click', () => {
     if (!view.isConnected || bailOpen || !canStop()) return;
     bailOpen = true;
