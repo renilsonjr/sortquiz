@@ -2537,6 +2537,13 @@
   .home-winners:not([hidden]) { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
   .home-winners-line { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
 
+  /* The brand is a button that goes Home. It keeps the look it had as plain
+     text; only the pointer, the focus ring and the 44px target are new. */
+  button.lab-brand { min-height: 44px; margin: 0; padding: 0; background: none; color: inherit; border-radius: 10px; -webkit-tap-highlight-color: transparent; transition: opacity .12s ease; }
+  button.lab-brand:active { opacity: .65; }
+  button.lab-brand:disabled { cursor: default; opacity: 1; }
+  button.lab-brand:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
   /* ---------------------------------------------------------------------
      Handler, the conveyor mini-game (#395).
 
