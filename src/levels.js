@@ -43,7 +43,7 @@ export const LEVEL_DECKS = [
   {
     id: 'level-basic', name: 'Basic', sort: 'Twilight',
     blurb: 'Ground routes and the New Jersey exception',
-    verified: true, questionCount: 15,
+    verified: true, questionCount: 10,
     cards: [...basicMain, ...basicNj],
   },
   {

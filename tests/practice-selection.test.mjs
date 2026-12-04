@@ -21,7 +21,7 @@ const streams = [
   ['near-one', () => () => 1 - Number.EPSILON],
 ];
 const runSizes = [
-  ['level-basic', 15], ['level-medium', 20], ['level-hard', 30],
+  ['level-basic', 10], ['level-medium', 20], ['level-hard', 30],
   ['common-twilight-1', 14], ['common-twilight-2', 14], ['mixed-missorts', 16],
   ['new-york', 10], ['next-day-air', 10], ['two-day-air', 10], ['three-day-select', 10],
 ];
