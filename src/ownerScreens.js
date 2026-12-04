@@ -69,6 +69,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Notice board'))}</strong><small>${esc(t('What supervisors read on their Home.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-test-results" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.results}</span>
+          <span><strong>${esc(t('Test results'))}</strong><small>${esc(t('The tests every supervisor gave.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-launch" class="lab-choice lab-choice-quiz" type="button" hidden>
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.ranked}</span>
           <span><strong>${esc(t('Start the official season'))}</strong><small>${esc(t('Once, when the Pre-Season ends.'))}</small></span>
@@ -79,6 +84,7 @@ export function createOwnerScreens(deps) {
     view.querySelector('#owner-accounts').addEventListener('click', () => showOwnerAccounts());
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
     view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
+    view.querySelector('#owner-test-results').addEventListener('click', () => showOwnerTestResults());
     // a request waits until the owner looks, so the row says when one is there
     api('/ranked/owner/supervisors').then((body) => {
       const n = body?.requests?.length ?? 0;
@@ -455,6 +461,41 @@ export function createOwnerScreens(deps) {
       );
     });
     return view;
+  }
+
+  // Every supervisor's test results (#566). To read only: a result is
+  // recorded, and removed, by the supervisor who gave the test, and the
+  // server removes each one a fixed number of days after the test.
+  function showOwnerTestResults() {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('results-back')}
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Test results'))}</h1>
+        <div id="results-panel"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
+      </section>
+    `, 'profile', showOwnerTestResults);
+    view.querySelector('#results-back').addEventListener('click', showOwnerTools);
+    fillOwnerTestResults(view.querySelector('#results-panel'));
+    return view;
+  }
+
+  async function fillOwnerTestResults(panel) {
+    const body = await api('/ranked/owner/test-results');
+    if (!body) {
+      panel.innerHTML = `<div class="board-notice board-notice-bad"><p>${esc(t('Could not load the results. Try again in a moment.'))}</p></div>`;
+      return;
+    }
+    const results = body.results ?? [];
+    const kept = `<p class="lab-intro">${esc(t('The name is what the supervisor typed for the person tested. A result is removed {days} days after the test. These tests give no points.', { days: body.kept_days }))}</p>`;
+    panel.innerHTML = results.length === 0
+      ? `${kept}<p class="lab-intro">${esc(t('No results yet.'))}</p>`
+      : `${kept}<ul class="sv-log">${results.map((result) => `
+          <li>
+            <span class="who"><b>${esc(result.tested_name)}</b><small>${esc(language.deckLabel(result.test_label))} · ${esc(language.dateTime(result.created_at))} · ${esc(t('by {name}', { name: result.supervisor }))}</small></span>
+            <span class="sv-score">${result.correct}/${result.total}</span>
+          </li>`).join('')}</ul>`;
   }
 
   // Accounts (#271). The owner removes an account that should not exist: a

@@ -569,6 +569,14 @@
   .sv-body { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
   .sv-meta { color: var(--muted); font-size: 12px; }
   .sv-card-acts { flex-wrap: wrap; margin-top: 6px; }
+  /* A list of test results (#566): who, which test and when, the score. */
+  .sv-log { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .sv-log li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); }
+  .sv-log .who { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+  .sv-log .who b { font-weight: 900; overflow-wrap: anywhere; }
+  .sv-log .who small { color: var(--muted); font-size: 12px; }
+  .sv-log button { flex: none; margin: 0; }
+  .sv-score { flex: none; font-size: 18px; font-weight: 900; font-variant-numeric: tabular-nums; }
   .sv-role-line { margin: 0; }
   .sv-role { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--gold-ring); border-radius: 999px; color: var(--gold-ring); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
   .sv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
