@@ -18,6 +18,7 @@ export function createVersusScreens(deps) {
     beltButton, questionLabel, rqChip, beltHero, backLink,
     playCorrectSfx, playIncorrectSfx, mountHandlerDuel,
     progressRow,
+    askLeave, goHome,
   } = deps;
 
   // This player's answers in each duel, by question, for the progress
@@ -299,6 +300,19 @@ export function createVersusScreens(deps) {
     });
   }
 
+  // The brand at the top, during a duel: it asks, because leaving is a
+  // loss, and then it forfeits and goes Home.
+  function brandLeaves(matchId) {
+    return () => askLeave({
+      title: t('Leave this duel?'),
+      body: t('Leaving counts as a loss.'),
+      onLeave: async () => {
+        await client.forfeit(matchId);
+        goHome();
+      },
+    });
+  }
+
   // ------------------------------------------------------------- the match
 
   async function openMatch(matchId) {
@@ -348,7 +362,7 @@ export function createVersusScreens(deps) {
         </div>
         <div id="vs-review" hidden></div>
       </section>
-    `, 'versus', () => playQuiz(state));
+    `, 'versus', () => playQuiz(state), { onBrand: brandLeaves(state.id) });
     paintTug(view, state);
     followMatch(view, state.id);
     wireLeave(view, state.id);
@@ -435,7 +449,10 @@ export function createVersusScreens(deps) {
         <h1 class="lab-title">${esc(t('You are done'))}</h1>
         <p class="lab-intro" role="status">${esc(t('Waiting for {name} to finish.', { name: state.opponent.username }))}</p>
       </section>
-    `, 'versus', () => showWaiting(state));
+    `, 'versus', () => showWaiting(state), {
+      // This player has already finished: nothing is abandoned by leaving.
+      onBrand: () => goHome(),
+    });
     paintTug(view, state);
     followMatch(view, state.id);
     return view;
@@ -449,7 +466,7 @@ export function createVersusScreens(deps) {
         <div data-handler-root></div>
         ${leaveButton()}
       </section>
-    `, 'versus', () => playHandler(state));
+    `, 'versus', () => playHandler(state), { onBrand: brandLeaves(state.id) });
     paintTug(view, state);
     followMatch(view, state.id);
     wireLeave(view, state.id);
