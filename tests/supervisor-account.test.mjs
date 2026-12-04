@@ -92,3 +92,50 @@ test('an account that already exists can ask from Settings, and take the request
   assert.equal(es.text('Ask to be a supervisor'), 'Pedir ser supervisor');
   assert.equal(es.text('Cancel my request'), 'Cancelar mi solicitud');
 });
+
+// The supervisor's Home and the notice board (#565).
+test('a supervisor opens on their own Home: a welcome and the notice board', () => {
+  // Home is decided in one place, before the player's Home is drawn
+  assert.match(app, /if \(isSupervisor\(\)\) return supervisorScreens\(\)\.showHome\(\);/);
+  const home = screens.slice(screens.indexOf('function showHome'), screens.indexOf('async function fillNotices'));
+  assert.match(home, /t\('Welcome, \{name\}', \{ name: account\(\)\?\.username \?\? '' \}\)/);
+  assert.match(home, /t\('Notice board'\)/);
+  // no balance and no leaderboard on this screen
+  assert.doesNotMatch(home, /home-ident|home-podium|home-board-open|Your balance|leaderboard/i);
+  assert.match(home, /id="sv-go-tests"/);
+  assert.match(home, /id="sv-go-social"/);
+});
+
+test('the board is asked for each time Home opens, and drawn as the owner typed it', () => {
+  assert.match(screens, /const body = await api\('\/supervisor\/notices'\);/);
+  // every word of a notice goes through esc(): the owner's text is never markup
+  assert.match(screens, /<b>\$\{esc\(notice\.title\)\}<\/b>/);
+  assert.match(screens, /<p class="sv-body">\$\{esc\(notice\.body\)\}<\/p>/);
+  assert.match(screens, /notice\.pinned \? `<span class="sv-pin">\$\{esc\(t\('Pinned'\)\)\}<\/span>` : ''/);
+  assert.match(screens, /t\('No notices yet\.'\)/);
+  const html = read('../index.html');
+  // line breaks the owner typed are kept
+  assert.match(html, /\.sv-body \{[^}]*white-space: pre-line;/);
+  // gold words on the cream day field take the readable gold
+  assert.match(html, /\.sv-pin \{[^}]*color: var\(--gold-ring\);/);
+  assert.match(html, /\.sv-role \{[^}]*color: var\(--gold-ring\);/);
+});
+
+test('the owner writes, edits, pins and removes a notice', () => {
+  assert.match(owner, /<button id="owner-notices" class="lab-choice"/);
+  assert.match(owner, /apiSendOwner\('POST', '\/ranked\/owner\/notices', payload\)/);
+  assert.match(owner, /apiSendOwner\('PUT', `\/ranked\/owner\/notices\/\$\{notice\.id\}`, payload\)/);
+  // pinning sends the notice back whole, with only the pin turned
+  assert.match(owner, /title: notice\.title, body: notice\.body, pinned: !notice\.pinned,/);
+  // removing asks first, and the easy button keeps the notice
+  assert.match(owner, /<button id="notice-keep" class="primary"/);
+  assert.match(owner, /<button id="notice-go" class="ghost owner-danger"/);
+  assert.match(owner, /apiSendOwner\('DELETE', `\/ranked\/owner\/notices\/\$\{notice\.id\}`\)/);
+  // the form holds what the server holds
+  assert.match(owner, /id="notice-title" type="text" autocomplete="off" maxlength="80"/);
+  assert.match(owner, /id="notice-body" rows="7" maxlength="1000"/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('Welcome, {name}', { name: 'maria_t' }), 'Te damos la bienvenida, maria_t');
+  assert.equal(es.text('Notice board'), 'Tablón de avisos');
+});

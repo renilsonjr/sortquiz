@@ -24,6 +24,7 @@ from backend.ranked import engine as ranked_engine
 from backend.routers import (
     auth, handler as handler_router, ranked, ranked_owner, ranked_season,
     ranked_support, recovery_messages as recovery_messages_router,
+    supervisor as supervisor_router,
     versus as versus_router,
 )
 
@@ -155,6 +156,7 @@ def create_app() -> FastAPI:
     application.include_router(ranked_support.router)
     application.include_router(handler_router.router)
     application.include_router(versus_router.router)
+    application.include_router(supervisor_router.router)
 
     @application.exception_handler(TokenUnavailable)
     @application.exception_handler(PoolTimeout)

@@ -396,6 +396,8 @@ const ICONS = {
   // phone draws those with whatever font it falls back to, so that list
   // looked different on every device while sitting beside these. Same grid,
   // same stroke, so Settings reads as part of the app.
+  // the supervisors' notice board (#565): a sheet with lines on it
+  notice: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>',
   owner: '<svg viewBox="0 0 24 24"><path d="M12 3 4.5 6.2v5.4c0 4.3 3 8.3 7.5 9.4 4.5-1.1 7.5-5.1 7.5-9.4V6.2z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>',
   support: '<svg viewBox="0 0 24 24"><path d="M20.5 15.5a2 2 0 0 1-2 2H9l-4.5 3.5v-3.5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.6 8.6a2.6 2.6 0 1 1 3.3 3.1c-.6.2-1 .8-1 1.5"/><path d="M11.9 16.1h.01"/></svg>',
   logOut: '<svg viewBox="0 0 24 24"><path d="M14.5 3.5H18A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5h-3.5"/><path d="M9 16.5 3.5 12 9 7.5M3.5 12H15"/></svg>',
@@ -1021,8 +1023,10 @@ let supervisorModule = null;
 function supervisorScreens() {
   if (!supervisorModule) {
     supervisorModule = createSupervisorScreens({
-      labPage, t, esc, ICONS,
+      labPage, t, esc, ICONS, language, api,
+      account: () => session,
       stopQuizClock: () => { stopTick(); clock = null; },
+      showTests: () => showPractice(),
       showRanked: () => showRanked(),
       showHandler: () => showHandler(),
       showVersus: () => showVersus(),
@@ -2407,6 +2411,9 @@ function showStart() {
   resumeTick = null;
   stopTick();
   clock = null;
+  // A supervisor's Home is a different screen (#565): no balance and no
+  // leaderboard, a welcome and the notice board the owner writes.
+  if (isSupervisor()) return supervisorScreens().showHome();
   const entries = log.all();
 
   // Home in stripes: Ranked first, then the player's climb, then the two ways

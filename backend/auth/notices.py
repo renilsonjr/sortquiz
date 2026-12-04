@@ -1,0 +1,102 @@
+"""The supervisors' notice board (#565).
+
+The owner writes notices at any time: the week's hours, a reminder for the
+building. Approved supervisors read them on their Home. A notice is shown
+as the owner typed it, in the language the owner typed it in; nothing is
+translated. A notice can be pinned, and pinned ones are read first.
+
+Players never see the board: the read is refused for an account that is
+neither an approved supervisor nor the owner.
+"""
+from uuid import UUID
+
+from backend.auth import supervisors
+from backend.auth.owner import is_active_owner
+from backend.db import migrate
+
+TITLE_MAX = 80
+BODY_MAX = 1000
+# a board, not an archive: the owner removes what is old
+MAX_NOTICES = 30
+
+
+class NoticeError(Exception):
+    """A refusal with a reason the owner may be shown."""
+
+    def __init__(self, reason: str, *, forbidden: bool = False, missing: bool = False):
+        super().__init__(reason)
+        self.reason = reason
+        self.forbidden = forbidden
+        self.missing = missing
+
+
+def _require_owner(conn, account_id) -> None:
+    if not is_active_owner(conn, account_id):
+        raise NoticeError("Only the owner may write notices.", forbidden=True)
+
+
+def _clean(title: str, body: str) -> tuple[str, str]:
+    title = " ".join(title.split())
+    # line breaks are the owner's layout (a list of hours); the spaces at
+    # the ends of lines and the blank lines around the text are not
+    body = "\n".join(line.rstrip() for line in body.replace("\r\n", "\n").split("\n")).strip()
+    if not title:
+        raise NoticeError("A notice needs a title.")
+    if len(title) > TITLE_MAX:
+        raise NoticeError(f"The title can have up to {TITLE_MAX} characters.")
+    if len(body) > BODY_MAX:
+        raise NoticeError(f"The text can have up to {BODY_MAX} characters.")
+    return title, body
+
+
+_COLUMNS = "id, title, body, pinned, created_at, updated_at"
+
+
+def board(conn, account_id) -> list[dict]:
+    """Every notice, pinned first, then newest first."""
+    if not (supervisors.is_supervisor(conn, account_id) or is_active_owner(conn, account_id)):
+        raise NoticeError("The notice board is for supervisors.", forbidden=True)
+    return migrate.fetch_all(
+        conn,
+        f"SELECT {_COLUMNS} FROM supervisor_notices"
+        " ORDER BY pinned DESC, created_at DESC, id",
+    )
+
+
+def write(conn, owner_account_id, *, title: str, body: str, pinned: bool) -> dict:
+    _require_owner(conn, owner_account_id)
+    title, body = _clean(title, body)
+    count = migrate.fetch_one(conn, "SELECT count(*) AS n FROM supervisor_notices")["n"]
+    if count >= MAX_NOTICES:
+        raise NoticeError(
+            f"The board holds up to {MAX_NOTICES} notices. Remove an old one first."
+        )
+    return migrate.fetch_one(
+        conn,
+        "INSERT INTO supervisor_notices (title, body, pinned) VALUES (%s, %s, %s)"
+        f" RETURNING {_COLUMNS}",
+        (title, body, pinned),
+    )
+
+
+def edit(conn, owner_account_id, notice_id: UUID, *, title: str, body: str, pinned: bool) -> dict:
+    _require_owner(conn, owner_account_id)
+    title, body = _clean(title, body)
+    row = migrate.fetch_one(
+        conn,
+        "UPDATE supervisor_notices SET title = %s, body = %s, pinned = %s, updated_at = now()"
+        f" WHERE id = %s RETURNING {_COLUMNS}",
+        (title, body, pinned, notice_id),
+    )
+    if row is None:
+        raise NoticeError("That notice is no longer on the board.", missing=True)
+    return row
+
+
+def remove(conn, owner_account_id, notice_id: UUID) -> None:
+    _require_owner(conn, owner_account_id)
+    row = migrate.fetch_one(
+        conn, "DELETE FROM supervisor_notices WHERE id = %s RETURNING id", (notice_id,)
+    )
+    if row is None:
+        raise NoticeError("That notice is no longer on the board.", missing=True)

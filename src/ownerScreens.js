@@ -64,6 +64,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Supervisors'))}</strong><small id="owner-supervisors-count">${esc(t('Who gives tests with a supervisor account.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-notices" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.notice}</span>
+          <span><strong>${esc(t('Notice board'))}</strong><small>${esc(t('What supervisors read on their Home.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-launch" class="lab-choice lab-choice-quiz" type="button" hidden>
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.ranked}</span>
           <span><strong>${esc(t('Start the official season'))}</strong><small>${esc(t('Once, when the Pre-Season ends.'))}</small></span>
@@ -73,6 +78,7 @@ export function createOwnerScreens(deps) {
     `, 'profile', showOwnerTools);
     view.querySelector('#owner-accounts').addEventListener('click', () => showOwnerAccounts());
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
+    view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
     // a request waits until the owner looks, so the row says when one is there
     api('/ranked/owner/supervisors').then((body) => {
       const n = body?.requests?.length ?? 0;
@@ -302,6 +308,149 @@ export function createOwnerScreens(deps) {
       const result = await apiSendOwner('DELETE', `/ranked/owner/supervisors/${accountId}`);
       showOwnerSupervisors(
         result.ok ? t('Removed: {name}.', { name: username }) : (result.reason || t('That did not work. Nothing has been changed.')),
+        !result.ok,
+      );
+    });
+    return view;
+  }
+
+  // The supervisors' notice board (#565). The owner writes at any time: the
+  // week's hours, a reminder for the building. Supervisors read it on their
+  // Home, as typed. Pinned notices are read first, then the newest.
+  function showOwnerNotices(message = null, bad = false) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('notice-back')}
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Notice board'))}</h1>
+        ${message ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(message)}</p></div>` : ''}
+        <p class="lab-intro">${esc(t('Supervisors see these on their Home, exactly as you write them. Players do not see them.'))}</p>
+        <button id="notice-new" class="primary" type="button">${esc(t('Write a notice'))}</button>
+        <div id="notice-panel" class="sv-stack"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
+      </section>
+    `, 'profile', () => showOwnerNotices(message, bad));
+    view.querySelector('#notice-back').addEventListener('click', showOwnerTools);
+    view.querySelector('#notice-new').addEventListener('click', () => showNoticeForm());
+    fillOwnerNotices(view.querySelector('#notice-panel'));
+    return view;
+  }
+
+  async function fillOwnerNotices(panel) {
+    const body = await api('/supervisor/notices');
+    if (!body) {
+      panel.innerHTML = `<div class="board-notice board-notice-bad"><p>${esc(t('Could not load the notices. Try again in a moment.'))}</p></div>`;
+      return;
+    }
+    const notices = body.notices ?? [];
+    if (notices.length === 0) {
+      panel.innerHTML = `<p class="lab-intro">${esc(t('No notices yet.'))}</p>`;
+      return;
+    }
+    panel.innerHTML = notices.map((notice, index) => `
+      <article class="sv-card">
+        <div class="sv-notice-head"><b>${esc(notice.title)}</b>${notice.pinned ? `<span class="sv-pin">${esc(t('Pinned'))}</span>` : ''}</div>
+        ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
+        <span class="sv-meta">${esc(t('Posted {date}', { date: language.date(notice.created_at) }))}</span>
+        <span class="sup-acts sv-card-acts">
+          <button class="ghost notice-edit" type="button" data-index="${index}">${esc(t('Edit'))}</button>
+          <button class="ghost notice-pin" type="button" data-index="${index}">${esc(t(notice.pinned ? 'Unpin' : 'Pin'))}</button>
+          <button class="ghost notice-remove" type="button" data-index="${index}">${esc(t('Remove'))}</button>
+        </span>
+      </article>`).join('');
+    const picked = (button) => notices[Number(button.dataset.index)];
+    panel.querySelectorAll('.notice-edit').forEach((button) => {
+      button.addEventListener('click', () => showNoticeForm(picked(button)));
+    });
+    panel.querySelectorAll('.notice-remove').forEach((button) => {
+      button.addEventListener('click', () => confirmRemoveNotice(picked(button)));
+    });
+    panel.querySelectorAll('.notice-pin').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const notice = picked(button);
+        panel.querySelectorAll('button').forEach((other) => { other.disabled = true; });
+        const result = await apiSendOwner('PUT', `/ranked/owner/notices/${notice.id}`, {
+          title: notice.title, body: notice.body, pinned: !notice.pinned,
+        });
+        showOwnerNotices(
+          result.ok ? t(notice.pinned ? 'Unpinned.' : 'Pinned to the top.') : (result.reason || t('That did not work. Nothing has been changed.')),
+          !result.ok,
+        );
+      });
+    });
+  }
+
+  // One form for a new notice and for editing one. What was typed stays on
+  // the screen when the server refuses, so nothing has to be written twice.
+  function showNoticeForm(notice = null) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
+        <h1 class="lab-title">${esc(t(notice ? 'Edit the notice' : 'Write a notice'))}</h1>
+        <label class="field"><span>${esc(t('Title'))}</span>
+          <input id="notice-title" type="text" autocomplete="off" maxlength="80" value="${esc(notice?.title ?? '')}"></label>
+        <label class="field"><span>${esc(t('Text'))}</span>
+          <textarea id="notice-body" rows="7" maxlength="1000">${esc(notice?.body ?? '')}</textarea></label>
+        <label class="check-row" for="notice-pinned">
+          <input id="notice-pinned" type="checkbox"${notice?.pinned ? ' checked' : ''}>
+          <span class="check-box" aria-hidden="true"></span>
+          <span class="check-label">${esc(t('Pin to the top'))}</span>
+        </label>
+        <p class="notice" id="notice-said" role="status" hidden></p>
+        <button id="notice-save" class="primary" type="button">${esc(t(notice ? 'Save the notice' : 'Post the notice'))}</button>
+        <button id="notice-cancel" class="ghost" type="button">${esc(t('Cancel'))}</button>
+      </section>
+    `, 'profile', () => showNoticeForm(notice));
+    const said = view.querySelector('#notice-said');
+    const save = view.querySelector('#notice-save');
+    view.querySelector('#notice-cancel').addEventListener('click', () => showOwnerNotices());
+    save.addEventListener('click', async () => {
+      const payload = {
+        title: view.querySelector('#notice-title').value,
+        body: view.querySelector('#notice-body').value,
+        pinned: view.querySelector('#notice-pinned').checked,
+      };
+      if (!payload.title.trim()) {
+        said.hidden = false;
+        said.textContent = t('A notice needs a title.');
+        return;
+      }
+      save.disabled = true;
+      const result = notice
+        ? await apiSendOwner('PUT', `/ranked/owner/notices/${notice.id}`, payload)
+        : await apiSendOwner('POST', '/ranked/owner/notices', payload);
+      if (result.ok) {
+        showOwnerNotices(t(notice ? 'Notice saved.' : 'Notice posted.'));
+        return;
+      }
+      said.hidden = false;
+      said.textContent = result.reason || t('That did not work. Nothing has been changed.');
+      save.disabled = false;
+    });
+    return view;
+  }
+
+  function confirmRemoveNotice(notice) {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
+        <h1 class="lab-title">${esc(t('Remove this notice?'))}</h1>
+        <article class="sv-card">
+          <div class="sv-notice-head"><b>${esc(notice.title)}</b></div>
+          ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
+        </article>
+        <p class="lab-intro">${esc(t('Supervisors stop seeing it right away. It cannot be brought back.'))}</p>
+        <button id="notice-keep" class="primary" type="button">${esc(t('Keep the notice'))}</button>
+        <button id="notice-go" class="ghost owner-danger" type="button">${esc(t('Remove the notice'))}</button>
+      </section>
+    `, 'profile', () => confirmRemoveNotice(notice));
+    view.querySelector('#notice-keep').addEventListener('click', () => showOwnerNotices());
+    view.querySelector('#notice-go').addEventListener('click', async () => {
+      view.querySelector('#notice-go').disabled = true;
+      const result = await apiSendOwner('DELETE', `/ranked/owner/notices/${notice.id}`);
+      showOwnerNotices(
+        result.ok ? t('Notice removed.') : (result.reason || t('That did not work. Nothing has been changed.')),
         !result.ok,
       );
     });
