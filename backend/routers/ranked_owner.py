@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from backend.auth import eligibility, notices, recovery, recovery_messages, supervisors
+from backend.auth import eligibility, notices, recovery, recovery_messages, supervisors, test_results
 from backend.auth import deletion as account_deletion
 from backend.auth.deletion_list import DeletionListUnavailable
 from backend.auth.username_filter import is_blocked
@@ -19,7 +19,7 @@ from backend.routers.deps import current_account, get_db, require_owner, require
 from backend.ranked import seasons
 from backend.ranked import tiebreaks as ranked_tiebreaks
 from backend.ranked import flags as ranked_flags
-from backend.routers.supervisor import notice_json, notice_refusal
+from backend.routers.supervisor import notice_json, notice_refusal, result_json, result_refusal
 from backend.text_input import PlainText
 
 router = APIRouter(prefix="/api/ranked", tags=["ranked"])
@@ -296,6 +296,17 @@ def remove_notice(
         raise notice_refusal(error) from None
     conn.commit()
     return None
+
+
+# Every supervisor's test results (#566), for the owner to read. Nothing
+# to write here: a result is recorded by the supervisor who gave the test.
+@router.get("/owner/test-results")
+def all_test_results(account: dict = Depends(current_account), conn=Depends(get_db)):
+    try:
+        rows = test_results.everyone(conn, account["id"])
+    except test_results.ResultError as error:
+        raise result_refusal(error) from None
+    return {"results": [result_json(row) for row in rows], "kept_days": test_results.RETENTION_DAYS}
 
 
 # Deleting an account that should not exist (#271): tests, duplicates,

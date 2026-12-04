@@ -43,7 +43,7 @@ test('a screen written for Quiz Cup, Handler or Versus lights Play; Practice lig
 });
 
 test('the three new tabs go somewhere', () => {
-  assert.match(app, /button\.dataset\.nav === 'tests'\) showPractice\(\)/);
+  assert.match(app, /button\.dataset\.nav === 'tests'\) supervisorScreens\(\)\.showTests\(\)/);
   assert.match(app, /button\.dataset\.nav === 'play'\) supervisorScreens\(\)\.showPlay\(\)/);
   assert.match(app, /button\.dataset\.nav === 'social'\) supervisorScreens\(\)\.showSocial\(\)/);
 });
@@ -138,4 +138,55 @@ test('the owner writes, edits, pins and removes a notice', () => {
   es.set('es');
   assert.equal(es.text('Welcome, {name}', { name: 'maria_t' }), 'Te damos la bienvenida, maria_t');
   assert.equal(es.text('Notice board'), 'Tablón de avisos');
+});
+
+// The Tests tab and the results kept on the server (#566).
+test('a test does not start without a name, and runs as an ordinary Practice run', () => {
+  const tests = screens.slice(screens.indexOf('function showTests'), screens.indexOf('async function finishTest'));
+  assert.match(tests, /<input id="sv-tested" type="text" autocomplete="off" maxlength="40"/);
+  assert.match(tests, /if \(!name\) \{[\s\S]*?t\('Type who is being tested first\.'\)[\s\S]*?return;\s*\}\s*testedName = name;\s*startTest\(button\.dataset\.deck, name\);/);
+  // the same decks as Practice, minus the ones nobody can play
+  assert.match(app, /const quizzes = DECKS\.filter\(\(deck\) => !deck\.questionCount && deck\.verified\);/);
+  assert.match(app, /run = createRun\(\{ name, cards: flash \? selectFlashCards\(flash\) : selectLevelCards\(deck\) \}\);\s*run\.supervised = true;\s*showCard\(\);/);
+});
+
+test('the result goes to the server once, and not into this phone\'s Shift log', () => {
+  const show = app.slice(app.indexOf('function showResults()'), app.indexOf('function missedMarkup'));
+  // decided before the Shift log is touched
+  assert.ok(show.indexOf('if (run.supervised)') < show.indexOf('log.append(summary)'));
+  assert.match(show, /if \(run\.supervised\) return supervisorScreens\(\)\.finishTest\(summary, activeDeck \? activeDeck\.id : 'practice', /);
+  // one function sends, another draws: a redraw never sends again
+  const finish = screens.slice(screens.indexOf('async function finishTest'), screens.indexOf('function showTestResult'));
+  assert.equal((finish.match(/apiSend\('POST', '\/supervisor\/results', payload\)/g) ?? []).length, 1);
+  const draw = screens.slice(screens.indexOf('function showTestResult'), screens.indexOf('function showAllResults'));
+  assert.match(draw, /`, 'tests', \(\) => showTestResult\(summary, payload, state, reason\)\);/);
+  // a failed save says so and can be tried again
+  assert.match(draw, /state === 'failed' \? `[\s\S]*?t\('This result was not saved\.'\)[\s\S]*?id="sv-save-again"/);
+  // the name typed is never kept on the phone
+  assert.doesNotMatch(screens, /localStorage|sessionStorage/);
+});
+
+test('stopping a supervised test goes back to the Tests tab', () => {
+  assert.match(app, /const supervised = run\.supervised === true;/);
+  assert.match(app, /if \(supervised\) supervisorScreens\(\)\.showTests\(\);\s*else showDeckPicker\(sorterName\);/);
+});
+
+test('the supervisor lists and removes their own results; the owner reads everyone\'s', () => {
+  assert.match(screens, /api\('\/supervisor\/results'\)/);
+  assert.match(screens, /apiSend\('DELETE', `\/supervisor\/results\/\$\{result\.id\}`\)/);
+  assert.match(screens, /<button id="sv-result-keep" class="primary"/);
+  // the typed name is always escaped
+  assert.match(screens, /<b>\$\{esc\(result\.tested_name\)\}<\/b>/);
+  assert.match(owner, /<button id="owner-test-results" class="lab-choice"/);
+  assert.match(owner, /api\('\/ranked\/owner\/test-results'\)/);
+  assert.match(owner, /<b>\$\{esc\(result\.tested_name\)\}<\/b>/);
+  // the owner only reads: nothing on that screen writes
+  const ownerResults = owner.slice(owner.indexOf('function showOwnerTestResults'), owner.indexOf('// Accounts (#271)'));
+  assert.doesNotMatch(ownerResults, /apiSend/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(
+    es.text('A result is removed {days} days after the test. Only you and the app owner can see these.', { days: 90 }),
+    'Un resultado se elimina 90 días después de la prueba. Solo tú y el dueño de la app pueden verlos.',
+  );
 });

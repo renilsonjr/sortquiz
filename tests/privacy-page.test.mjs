@@ -54,3 +54,24 @@ test('the backup period counts the provider\'s margin, in both languages', () =>
   assert.match(pages.en, /Backups: kept 7 days\. [^<]*3 more days[^<]*10 days at most\./);
   assert.match(pages.es, /Copias de seguridad: se guardan 7 días\. [^<]*3 días más[^<]*10 días como máximo\./);
 });
+
+test('the pages say what a supervisor\'s test keeps, and for how long (#566)', () => {
+  // the number on the page is the number the server deletes by
+  const rule = read('backend/auth/test_results.py');
+  assert.match(rule, /^RETENTION_DAYS = 90$/m);
+  assert.match(pages.en, /Tests a supervisor gives:<\/strong>[^<]*the name the supervisor types for that person/);
+  assert.match(pages.en, /Results of tests a supervisor gives: removed 90 days after the test\./);
+  assert.match(pages.en, /If a supervisor tested you and you want that result removed, ask that supervisor\./);
+  assert.match(pages.es, /Pruebas que aplica un supervisor:<\/strong>[^<]*el nombre que el supervisor escribe para esa persona/);
+  assert.match(pages.es, /Resultados de las pruebas que aplica un supervisor: se eliminan 90 días después de la prueba\./);
+  assert.match(pages.es, /Si un supervisor te evaluó y quieres que se quite ese resultado, pídeselo a ese supervisor\./);
+});
+
+test('the pages say what Sort Social keeps, and that a private post is still stored (#568)', () => {
+  assert.match(pages.en, /Sort Social:<\/strong>[^<]*posts, replies and likes/);
+  assert.match(pages.en, /“Only I can see” is shown only to the person who wrote it, but it is still stored on our server\./);
+  assert.match(pages.en, /Sort Social posts and replies: until the person who wrote them deletes them, the owner removes them, or that person deletes their account\./);
+  assert.match(pages.es, /Sort Social:<\/strong>[^<]*publicaciones, respuestas y «me gusta»/);
+  assert.match(pages.es, /«Solo yo la veo» solo se le muestra a quien la escribió, pero aun así se guarda en nuestro servidor\./);
+  assert.match(pages.es, /Publicaciones y respuestas de Sort Social: hasta que quien las escribió las elimine, el dueño las quite o esa persona elimine su cuenta\./);
+});

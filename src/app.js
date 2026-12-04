@@ -8,6 +8,7 @@ import { createShiftLog } from './shiftLog.js';
 import { saveWorkbook } from './exportFile.js';
 import { CHART, searchChart } from './study.js?v=chart-destination-20261108-r2';
 import { selectLevelCards } from './levels.js?v=sort-change-20261116-r1';
+import { FLASH_TESTS, flashById, flashRows, selectFlashCards } from './flash.js';
 import { createLanguage } from './i18n.js?v=chart-destination-20261108-r2';
 import { logout, manualHref } from './auth.js';
 import { createOwnerScreens } from './ownerScreens.js';
@@ -396,6 +397,10 @@ const ICONS = {
   // phone draws those with whatever font it falls back to, so that list
   // looked different on every device while sitting beside these. Same grid,
   // same stroke, so Settings reads as part of the app.
+  // a Flash test (#567): a bolt
+  flash: '<svg viewBox="0 0 24 24"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></svg>',
+  // a supervisor's test results (#566): a list with a tick
+  results: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 1.8-2M3.5 12l1 1 1.8-2M3.5 18l1 1 1.8-2"/></svg>',
   // the supervisors' notice board (#565): a sheet with lines on it
   notice: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>',
   owner: '<svg viewBox="0 0 24 24"><path d="M12 3 4.5 6.2v5.4c0 4.3 3 8.3 7.5 9.4 4.5-1.1 7.5-5.1 7.5-9.4V6.2z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>',
@@ -534,8 +539,8 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
     // The active tab is not skipped: a screen inside a tab (a tie-break
     // invite, the leaderboard) carries its tab's mark, and pressing the tab
     // is how a player expects to get back to its first screen.
-    // Tests opens the Practice tests until it gets its own screen (#566)
-    if (button.dataset.nav === 'practice' || button.dataset.nav === 'tests') showPractice();
+    if (button.dataset.nav === 'practice') showPractice();
+    else if (button.dataset.nav === 'tests') supervisorScreens().showTests();
     else if (button.dataset.nav === 'play') supervisorScreens().showPlay();
     else if (button.dataset.nav === 'social') supervisorScreens().showSocial();
     else if (button.dataset.nav === 'handler') showHandler();
@@ -1023,10 +1028,13 @@ let supervisorModule = null;
 function supervisorScreens() {
   if (!supervisorModule) {
     supervisorModule = createSupervisorScreens({
-      labPage, t, esc, ICONS, language, api,
+      labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, avatarEmoji,
       account: () => session,
       stopQuizClock: () => { stopTick(); clock = null; },
-      showTests: () => showPractice(),
+      testRows: supervisedTestRows,
+      flashTestRows: supervisedFlashRows,
+      startTest: startSupervisedTest,
+      clockText, missedMarkup,
       showRanked: () => showRanked(),
       showHandler: () => showHandler(),
       showVersus: () => showVersus(),
@@ -1043,6 +1051,8 @@ function showOwnerTools() {
       api, apiSend, apiSendOwner, clearReadCache,
       stopQuizClock: () => { stopTick(); clock = null; },
       showSettings: () => showProfile('settings'),
+      // the owner has no Social tab, so Sort Social opens from Owner tools
+      showSocial: (back) => supervisorScreens().showSocial({ back }),
     });
   }
   return ownerScreens.showOwnerTools();
@@ -3078,6 +3088,8 @@ function stopPanelHtml() {
 function wireStopPanel(view, { canStop = () => true, pause = () => {}, resume = () => {} } = {}) {
   const bail = view.querySelector('#bail');
   const sorterName = run.name;
+  // a test a supervisor is giving goes back to the supervisor's list (#566)
+  const supervised = run.supervised === true;
   bail.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -3113,7 +3125,8 @@ function wireStopPanel(view, { canStop = () => true, pause = () => {}, resume = 
   view.querySelector('#bail-picker').addEventListener('click', () => {
     if (!view.isConnected) return;
     leaveRun();
-    showDeckPicker(sorterName);
+    if (supervised) supervisorScreens().showTests();
+    else showDeckPicker(sorterName);
   });
   view.querySelector('#bail-main').addEventListener('click', () => {
     if (!view.isConnected) return;
@@ -3303,6 +3316,10 @@ function showResults() {
   clock = null;
 
   const summary = { ...summarize(run, Date.now()), deck: activeDeck ? deckLabel(activeDeck) : null };
+  // A test a supervisor gave (#566) is kept on the server under the
+  // supervisor's account, not in this phone's Shift log: the log is the
+  // device's own practice, and the person tested is somebody else.
+  if (run.supervised) return supervisorScreens().finishTest(summary, activeDeck ? activeDeck.id : 'practice', activeDeck?.kind === 'flash' ? 'flash' : 'practice');
   const saved = log.append(summary);
   // The cards behind the missed answers, kept so the results screen can
   // offer them again. Taken from the run itself: the log keeps what was
@@ -3311,6 +3328,70 @@ function showResults() {
   const missedIds = new Set(summary.missed.map((response) => response.id));
   const missedCards = run.cards.map((entry) => entry.card).filter((card) => missedIds.has(card.id));
   renderResults(summary, saved, missedCards);
+}
+
+// What was missed, card by card, or the line that says nothing was. Drawn
+// by the Practice results and by the result of a test a supervisor gave.
+function missedMarkup(summary) {
+  return summary.missed.length === 0 ? `<p class="clean">${esc(t('No missorts.'))}</p>` : `
+        <h2>${esc(t('Missed'))}</h2>
+        <p class="lab-intro">${esc(t('Check the service and the range before choosing a belt.'))}</p>
+        <ul class="missed">
+          ${summary.missed.map((r) => `
+            <li>
+              <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
+              <div class="mans${r.outcome === 'timeout' ? ' timeout' : ''}">${esc(r.outcome === 'timeout' ? t('ran out of time') : t('said {answer}', { answer: r.answered }))} &rarr; <strong>${esc(r.correctBelt)}</strong></div>
+              <div class="why">${esc(language.explanation(r))}</div>
+            </li>
+          `).join('')}
+        </ul>
+      `;
+}
+
+// The Practice tests as a supervisor gives them (#566): the same decks and
+// the same rows as the Practice tab, without the ones not yet checked
+// against the chart, which nobody can play.
+function supervisedTestRows() {
+  const levels = DECKS.filter((deck) => deck.questionCount);
+  const quizzes = DECKS.filter((deck) => !deck.questionCount && deck.verified);
+  return [
+    ...levels.map((deck, index) => deckRow(deck, {
+      index,
+      count: deck.questionCount,
+      meta: t('{count} questions · {seconds}s each', { count: deck.questionCount, seconds: CARD_SECONDS }),
+    })),
+    ...quizzes.map((deck) => deckRow(deck, {
+      count: deck.practiceRunSize ?? deck.cards.length,
+      meta: t('{count} cards · {seconds}s each', { count: deck.practiceRunSize ?? deck.cards.length, seconds: CARD_SECONDS }),
+    })),
+  ].join('');
+}
+
+// The Flash tests (#567), one row each: the name, what it drills, and the
+// chart rows it may ask, so the supervisor sees what the test covers before
+// handing the phone over. A row off Ground names its service.
+function supervisedFlashRows() {
+  return FLASH_TESTS.map((test) => {
+    const meta = t('{count} questions · {seconds}s each', { count: test.questionCount, seconds: CARD_SECONDS });
+    return `<button class="lab-choice lab-choice-quiz" type="button" data-deck="${test.id}">
+      <span class="lab-choice-icon" aria-hidden="true">${ICONS.flash}</span>
+      <span><strong>${esc(language.deckName(test))}</strong><small>${esc(language.deckBlurb(test))}</small><small class="lab-choice-meta sr-only">${esc(meta)}</small><span class="sv-zips">${
+        flashRows(test).map((card) => `<span class="sv-zip">${esc(card.state)} ${esc(card.code)}${card.svc === 'GND' ? '' : ` · ${esc(serviceName(card.svc))}`}</span>`).join('')}</span></span><span class="deck-count" aria-hidden="true">${esc(test.questionCount)}</span><span class="lab-arrow" aria-hidden="true">→</span>
+    </button>`;
+  }).join('');
+}
+
+// An ordinary Practice run under the name the supervisor typed, marked so
+// its result goes to the server instead of this phone's Shift log. A Flash
+// test is the same run on its own five cards.
+function startSupervisedTest(deckId, name) {
+  const flash = flashById(deckId);
+  const deck = flash ?? deckById(deckId);
+  if (!deck) return;
+  activeDeck = deck;
+  run = createRun({ name, cards: flash ? selectFlashCards(flash) : selectLevelCards(deck) });
+  run.supervised = true;
+  showCard();
 }
 
 function renderResults(summary, saved, missedCards = []) {
@@ -3340,19 +3421,7 @@ function renderResults(summary, saved, missedCards = []) {
             : t('Practice the {n} you missed', { n: missedCards.length }))} <span aria-hidden="true">→</span></button>
           <p class="home-climb-note">${esc(t('Only those. Practice never costs points.'))}</p>
         </div>` : ''}
-      ${summary.missed.length === 0 ? `<p class="clean">${esc(t('No missorts.'))}</p>` : `
-        <h2>${esc(t('Missed'))}</h2>
-        <p class="lab-intro">${esc(t('Check the service and the range before choosing a belt.'))}</p>
-        <ul class="missed">
-          ${summary.missed.map((r) => `
-            <li>
-              <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
-              <div class="mans${r.outcome === 'timeout' ? ' timeout' : ''}">${esc(r.outcome === 'timeout' ? t('ran out of time') : t('said {answer}', { answer: r.answered }))} &rarr; <strong>${esc(r.correctBelt)}</strong></div>
-              <div class="why">${esc(language.explanation(r))}</div>
-            </li>
-          `).join('')}
-        </ul>
-      `}
+      ${missedMarkup(summary)}
       <button id="again" class="${missedCards.length ? 'ghost' : 'primary'}">${esc(t('Back to main page'))}</button>
       <button id="viewlog" class="ghost">${esc(t('Shift log'))}</button>
     </section>

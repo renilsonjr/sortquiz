@@ -65,7 +65,9 @@ test('the results offer the missed cards again, and only when there are some', (
   const results = body(app, 'renderResults');
   assert.match(results, /\$\{missedCards\.length \? `\s*<div class="retry-missed">/);
   // Straight under the score, before the list it refers to.
-  assert.ok(results.indexOf('id="retry-missed"') < results.indexOf('<ul class="missed">'));
+  // (the list is drawn by missedMarkup, shared with a supervisor's test result)
+  assert.ok(results.indexOf('id="retry-missed"') < results.indexOf('${missedMarkup(summary)}'));
+  assert.match(body(app, 'missedMarkup'), /<ul class="missed">/);
   // One card is "the one", not "the 1".
   assert.match(results, /missedCards\.length === 1\s*\? t\('Practice the one you missed'\)\s*: t\('Practice the \{n\} you missed', \{ n: missedCards\.length \}\)/);
   // It starts an ordinary run on exactly those cards.

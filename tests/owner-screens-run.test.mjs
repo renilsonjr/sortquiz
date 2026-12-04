@@ -67,6 +67,7 @@ async function walk(serverAnswers) {
     clearReadCache() {},
     stopQuizClock() {},
     showSettings() {},
+    showSocial() {},
   });
   screens.showOwnerTools();
   await pressEverything();
