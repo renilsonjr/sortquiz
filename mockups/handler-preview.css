@@ -557,6 +557,26 @@
      sheet) and would have BEATEN it for `.owner-form h2`, which is one
      class plus an element. */
   .owner-count { margin-top: 4px; }
+  /* The supervisors' notice board (#565): the cards on a supervisor's Home
+     and on the owner's screen. The radius is the card scale's own (22). A
+     notice keeps the line breaks the owner typed. Gold words take
+     --gold-ring, which is the readable gold on the cream day field. */
+  .sv-stack { display: flex; flex-direction: column; gap: 10px; }
+  .sv-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--glass-border, var(--line)); border-radius: 22px; background: var(--panel); }
+  .sv-notice-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .sv-notice-head b { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+  .sv-pin { flex: none; color: var(--gold-ring); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+  .sv-body { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+  .sv-meta { color: var(--muted); font-size: 12px; }
+  .sv-card-acts { flex-wrap: wrap; margin-top: 6px; }
+  .sv-role-line { margin: 0; }
+  .sv-role { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--gold-ring); border-radius: 999px; color: var(--gold-ring); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+  .sv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sv-tile { display: flex; flex-direction: column; gap: 4px; min-height: 76px; margin: 0; padding: 16px; border: 1px solid var(--glass-border, var(--line)); border-radius: 22px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .sv-tile b { font-size: 16px; font-weight: 900; }
+  .sv-tile small { color: var(--muted); font-size: 12px; }
+  .sv-tile:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  .sv-tile:active { transform: scale(.96); }
   /* Supervisor requests (#564): two decisions side by side on one row. */
   .sup-acts { display: flex; gap: 6px; flex: none; }
   .sup-acts button { margin: 0; }

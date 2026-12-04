@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from backend.auth import eligibility, recovery, recovery_messages, supervisors
+from backend.auth import eligibility, notices, recovery, recovery_messages, supervisors
 from backend.auth import deletion as account_deletion
 from backend.auth.deletion_list import DeletionListUnavailable
 from backend.auth.username_filter import is_blocked
@@ -19,6 +19,7 @@ from backend.routers.deps import current_account, get_db, require_owner, require
 from backend.ranked import seasons
 from backend.ranked import tiebreaks as ranked_tiebreaks
 from backend.ranked import flags as ranked_flags
+from backend.routers.supervisor import notice_json, notice_refusal
 from backend.text_input import PlainText
 
 router = APIRouter(prefix="/api/ranked", tags=["ranked"])
@@ -214,6 +215,85 @@ def remove_supervisor(
         )
     except supervisors.SupervisorError as error:
         raise _supervisor_refusal(error) from None
+    conn.commit()
+    return None
+
+
+# The supervisors' notice board (#565). The owner writes, edits, pins and
+# removes; the read is GET /api/supervisor/notices, shared with supervisors.
+# The rule lives in backend/auth/notices.py.
+class NoticeRequest(BaseModel):
+    title: PlainText
+    body: PlainText = ""
+    pinned: bool = False
+
+
+def _notice_uuid(notice_id: str) -> UUID:
+    try:
+        return UUID(notice_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Not found"
+        ) from None
+
+
+@router.post("/owner/notices", status_code=status.HTTP_201_CREATED)
+def write_notice(
+    request: Request,
+    payload: NoticeRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    require_owner(account)
+    require_recent_reauth(request, conn)
+    try:
+        row = notices.write(
+            conn, account["id"], title=payload.title, body=payload.body, pinned=payload.pinned
+        )
+    except notices.NoticeError as error:
+        raise notice_refusal(error) from None
+    conn.commit()
+    return notice_json(row)
+
+
+@router.put("/owner/notices/{notice_id}")
+def edit_notice(
+    request: Request,
+    notice_id: str,
+    payload: NoticeRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    require_owner(account)
+    require_recent_reauth(request, conn)
+    try:
+        row = notices.edit(
+            conn,
+            account["id"],
+            _notice_uuid(notice_id),
+            title=payload.title,
+            body=payload.body,
+            pinned=payload.pinned,
+        )
+    except notices.NoticeError as error:
+        raise notice_refusal(error) from None
+    conn.commit()
+    return notice_json(row)
+
+
+@router.delete("/owner/notices/{notice_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_notice(
+    request: Request,
+    notice_id: str,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    require_owner(account)
+    require_recent_reauth(request, conn)
+    try:
+        notices.remove(conn, account["id"], _notice_uuid(notice_id))
+    except notices.NoticeError as error:
+        raise notice_refusal(error) from None
     conn.commit()
     return None
 
