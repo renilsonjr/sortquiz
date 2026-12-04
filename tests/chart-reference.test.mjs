@@ -109,7 +109,9 @@ test('Mixed replaces the ambiguous Illinois span and keeps 16-question runs', ()
 });
 
 test('existing deck run lengths are retained', () => {
-  const counts = [15, 20, 30, 14, 14, 16, 10, 10, 10, 10];
+  // Basic went from 15 to 10 on the owner's word, 2026-12-04. Medium and
+  // Hard keep 20 and 30: the length is part of what makes them harder.
+  const counts = [10, 20, 30, 14, 14, 16, 10, 10, 10, 10];
   assert.deepEqual(DECKS.map(deck => selectLevelCards(deck, () => 0.5).length), counts);
 });
 
