@@ -654,6 +654,32 @@
   /* A Flash test's row (#567) shows the chart rows it asks, as small chips. */
   .sv-zips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
   .sv-zip { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* Sort Social (#568): the box to write in, the two-way switch for who
+     sees a post, and a post with what was said under it. */
+  .sv-compose { display: flex; flex-direction: column; gap: 8px; }
+  .sv-compose textarea { margin: 0; }
+  .sv-compose-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .sv-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+  .sv-seg-btn { min-height: 38px; margin: 0; padding: 6px 14px; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 900; }
+  .sv-seg-btn[aria-pressed="true"] { background: var(--gold); color: #2a1c0a; }
+  .sv-seg-btn:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  .sv-post-btn { width: auto; min-width: 96px; margin: 0; padding: 12px 20px; }
+  .sv-post-head { display: flex; align-items: center; gap: 10px; }
+  .sv-post-head .who, .sv-thread .who { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+  .sv-post-head .who b, .sv-thread .who b { font-weight: 900; overflow-wrap: anywhere; }
+  .sv-post-head .who small, .sv-thread .who small { color: var(--muted); font-size: 12px; }
+  .sv-face { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border: 1px solid var(--glass-border, var(--line)); border-radius: 50%; background: var(--glass-surface-sub, var(--panel)); font-size: 18px; font-weight: 900; line-height: 1; }
+  .sv-post-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .sv-post-acts button, .sv-thread button, .sv-reply-row button { flex: none; width: auto; margin: 0; padding: 9px 14px; font-size: 13px; }
+  .sv-like[aria-pressed="true"] { border-color: var(--gold-ring); color: var(--gold-ring); }
+  .sv-replies { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .sv-replies[hidden] { display: none; }
+  .sv-thread { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .sv-thread li { display: flex; align-items: flex-start; gap: 10px; }
+  .sv-thread .sv-face { width: 30px; height: 30px; font-size: 15px; }
+  .sv-thread .sv-body { margin-top: 2px; font-size: 14px; }
+  .sv-reply-row { display: flex; align-items: center; gap: 8px; }
+  .sv-reply-text { flex: 1; min-width: 0; margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; }
   .sv-role-line { margin: 0; }
   .sv-role { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--gold-ring); border-radius: 999px; color: var(--gold-ring); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
   .sv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

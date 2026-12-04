@@ -1028,7 +1028,7 @@ let supervisorModule = null;
 function supervisorScreens() {
   if (!supervisorModule) {
     supervisorModule = createSupervisorScreens({
-      labPage, t, esc, ICONS, language, api, apiSend, backLink,
+      labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, avatarEmoji,
       account: () => session,
       stopQuizClock: () => { stopTick(); clock = null; },
       testRows: supervisedTestRows,
@@ -1051,6 +1051,8 @@ function showOwnerTools() {
       api, apiSend, apiSendOwner, clearReadCache,
       stopQuizClock: () => { stopTick(); clock = null; },
       showSettings: () => showProfile('settings'),
+      // the owner has no Social tab, so Sort Social opens from Owner tools
+      showSocial: (back) => supervisorScreens().showSocial({ back }),
     });
   }
   return ownerScreens.showOwnerTools();

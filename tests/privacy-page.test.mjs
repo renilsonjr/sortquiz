@@ -66,3 +66,12 @@ test('the pages say what a supervisor\'s test keeps, and for how long (#566)', (
   assert.match(pages.es, /Resultados de las pruebas que aplica un supervisor: se eliminan 90 días después de la prueba\./);
   assert.match(pages.es, /Si un supervisor te evaluó y quieres que se quite ese resultado, pídeselo a ese supervisor\./);
 });
+
+test('the pages say what Sort Social keeps, and that a private post is still stored (#568)', () => {
+  assert.match(pages.en, /Sort Social:<\/strong>[^<]*posts, replies and likes/);
+  assert.match(pages.en, /“Only I can see” is shown only to the person who wrote it, but it is still stored on our server\./);
+  assert.match(pages.en, /Sort Social posts and replies: until the person who wrote them deletes them, the owner removes them, or that person deletes their account\./);
+  assert.match(pages.es, /Sort Social:<\/strong>[^<]*publicaciones, respuestas y «me gusta»/);
+  assert.match(pages.es, /«Solo yo la veo» solo se le muestra a quien la escribió, pero aun así se guarda en nuestro servidor\./);
+  assert.match(pages.es, /Publicaciones y respuestas de Sort Social: hasta que quien las escribió las elimine, el dueño las quite o esa persona elimine su cuenta\./);
+});

@@ -10,7 +10,7 @@ export function createOwnerScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, backLink,
     api, apiSend, apiSendOwner, clearReadCache,
-    stopQuizClock, showSettings,
+    stopQuizClock, showSettings, showSocial,
   } = deps;
 
   // Owner tools (#11), built to the screens approved on 2026-11-15.
@@ -69,6 +69,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Notice board'))}</strong><small>${esc(t('What supervisors read on their Home.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-social" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.social}</span>
+          <span><strong>Sort Social</strong><small>${esc(t('What supervisors post, and where you answer them.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-test-results" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.results}</span>
           <span><strong>${esc(t('Test results'))}</strong><small>${esc(t('The tests every supervisor gave.'))}</small></span>
@@ -85,6 +90,7 @@ export function createOwnerScreens(deps) {
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
     view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
     view.querySelector('#owner-test-results').addEventListener('click', () => showOwnerTestResults());
+    view.querySelector('#owner-social').addEventListener('click', () => showSocial(showOwnerTools));
     // a request waits until the owner looks, so the row says when one is there
     api('/ranked/owner/supervisors').then((body) => {
       const n = body?.requests?.length ?? 0;
