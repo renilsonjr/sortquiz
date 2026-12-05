@@ -605,11 +605,12 @@
   .ck-sheet-head span { padding: 8px 10px; }
   .ck-empty { margin: 0; padding: 16px; color: var(--muted); font-size: 14px; }
   .ck-line + .ck-line { border-top: 1px solid var(--line); }
-  .ck-car .ck-sheet-head, .ck-car .ck-line { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+  .ck-car .ck-sheet-head, .ck-car .ck-top { display: grid; grid-template-columns: 44px 1fr; align-items: center; }
+  .ck-car .ck-sheet-head .ck-wide { display: none; }
   .ck-n { display: grid; align-self: stretch; place-items: center; border-right: 1px solid var(--line); color: var(--muted); font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .ck-sheet input.ck-cell { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 10px; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--ink); font: inherit; font-size: 14.5px; font-variant-numeric: tabular-nums; }
   .ck-sheet input.ck-cell:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: -3px; border-radius: 8px; }
-  .ck-car .ck-sheet input.ck-cell { font-size: 17px; font-weight: 800; }
+  .ck-car .ck-sheet input.ck-num { font-size: 17px; font-weight: 800; }
   .ck-x { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
   .ck-x:active { transform: scale(.96); }
   .ck-emp .ck-sheet-head, .ck-top { display: grid; grid-template-columns: 44px 1fr 86px 86px; align-items: center; }
@@ -664,14 +665,59 @@
   .sv-thread .sv-body { margin-top: 2px; font-size: 14px; }
   .sv-reply-row { display: flex; align-items: center; gap: 8px; }
   .sv-reply-text { flex: 1; min-width: 0; margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; }
-  .sv-role-line { margin: 0; }
   .sv-role { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--gold-ring); border-radius: 999px; color: var(--gold-ring); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
-  .sv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .sv-tile { display: flex; flex-direction: column; gap: 4px; min-height: 76px; margin: 0; padding: 16px; border: 1px solid var(--glass-border, var(--line)); border-radius: 22px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  .sv-tile b { font-size: 16px; font-weight: 900; }
-  .sv-tile small { color: var(--muted); font-size: 12px; }
-  .sv-tile:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
-  .sv-tile:active { transform: scale(.96); }
+  /* Home for a supervisor and for the owner (owner, 2026-12-04): a hello
+     with the account's face, sections with a title you can read and one
+     quiet action beside it, and a toolbox with a picture per tool. A tool
+     card's radius is its picture's (16) plus the padding around it (10). */
+  .sv-home { gap: 22px; }
+  .oh-hello { display: flex; align-items: center; gap: 12px; }
+  .oh-face { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border: 2px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--gold) 18%, transparent); font-size: 28px; font-weight: 900; line-height: 1; }
+  .oh-name { margin: 0; color: var(--ink); font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; overflow-wrap: anywhere; }
+  .oh-name .sv-role { margin-left: 4px; letter-spacing: .12em; vertical-align: 4px; }
+  .oh-line { margin: 2px 0 0; color: var(--muted); font-size: 14px; font-weight: 700; }
+  .oh-line[hidden] { display: none; }
+  .oh-sec { display: flex; flex-direction: column; gap: 10px; }
+  .oh-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  .oh-sec-head h2 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 900; letter-spacing: -.02em; text-transform: none; }
+  .oh-link { flex: none; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 900; transition: transform .12s ease; }
+  .oh-link-gold { border-color: transparent; background: var(--gold); color: #2a1c10; }
+  .oh-link:focus-visible, .oh-tool:focus-visible, .oh-brief summary:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  .oh-link:active, .oh-tool:active { transform: scale(.96); }
+  .oh-note { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 14px 62px; border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent); border-radius: 22px; background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }
+  .oh-note > svg { position: absolute; left: 14px; top: 14px; width: 36px; height: 36px; }
+  .oh-note b { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+  .oh-briefs { border: 1px solid var(--glass-border, var(--line)); border-radius: 22px; background: var(--panel); overflow: hidden; }
+  .oh-brief { display: flex; flex-direction: column; }
+  .oh-brief + .oh-brief { border-top: 1px solid var(--line); }
+  .oh-brief summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; list-style: none; cursor: pointer; }
+  .oh-brief summary::-webkit-details-marker { display: none; }
+  .oh-brief summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 3px 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
+  .oh-brief[open] summary::after { margin-bottom: -3px; transform: rotate(225deg); }
+  .oh-brief summary > span { flex: 1; min-width: 0; }
+  .oh-brief b { display: block; font-size: 15px; font-weight: 900; overflow-wrap: anywhere; }
+  .oh-clip { display: block; overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+  .oh-brief[open] .oh-clip { display: none; }
+  .oh-brief > .sv-body { padding: 0 14px 0 32px; }
+  .oh-brief > .sv-meta { padding: 6px 14px 12px 32px; }
+  .oh-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--gold); }
+  .oh-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .oh-tool { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 10px 10px 14px; border: 1px solid var(--glass-border, var(--line)); border-radius: 26px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; transition: transform .12s ease; }
+  .oh-art { display: grid; place-items: center; height: 92px; margin-bottom: 8px; border-radius: 16px; background: color-mix(in srgb, var(--tint) 16%, transparent); }
+  .oh-art svg { width: 108px; height: 80px; }
+  .oh-tool b { padding: 0 4px; font-size: 16px; font-weight: 900; }
+  .oh-tool small { padding: 0 4px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+  .t-test { --tint: #f4bd38; }
+  .t-talk { --tint: #6aa9ff; }
+  .t-cars { --tint: #b98a5a; }
+  .t-cards { --tint: #5cc98a; }
+  .ill .ink { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ill .paper { fill: var(--panel); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+  .ill .gold { fill: var(--gold); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+  .ill .soft { fill: color-mix(in srgb, var(--ink) 16%, transparent); }
+  .ill .tint { fill: var(--tint); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+  .ill .dark { fill: var(--ink); }
+  .ill .num { fill: var(--ink); font-size: 11px; font-weight: 900; text-anchor: middle; }
   /* Supervisor requests (#564): two decisions side by side on one row. */
   .sup-acts { display: flex; gap: 6px; flex: none; }
   .sup-acts button { margin: 0; }
@@ -2962,11 +3008,18 @@
   @media (min-width: 900px) {
     /* Employee check: with room, the note sits on the same line as the
        name and the times. */
+    .ck-car .ck-sheet-head, .ck-car .ck-line { display: grid; grid-template-columns: 44px 200px 1fr 44px; align-items: center; }
+    .ck-car .ck-top, .ck-car .ck-note { display: contents; }
+    .ck-car .ck-note > span { display: none; }
+    .ck-car .ck-sheet-head .ck-wide { display: block; }
+    .ck-car .ck-sheet .ck-note input.ck-cell { border-left: 1px solid var(--line); font-size: 14.5px; }
     .ck-emp .ck-sheet-head, .ck-emp .ck-line { display: grid; grid-template-columns: 44px 1.1fr 96px 96px 1.6fr 44px; align-items: center; }
     .ck-emp .ck-top, .ck-emp .ck-note { display: contents; }
     .ck-emp .ck-note > span { display: none; }
     .ck-emp .ck-sheet-head .ck-wide { display: block; }
     .ck-emp .ck-sheet .ck-note input.ck-cell { border-left: 1px solid var(--line); font-size: 14.5px; }
+    /* Home for a supervisor and the owner: the four tools in one row */
+    .oh-tools { grid-template-columns: repeat(4, 1fr); }
     /* The shell fills the window: the sidebar is chrome and belongs against
        the edge, like every app with one. The reading width is held further
        in, on the content itself (--desk-col below), so a wide monitor buys

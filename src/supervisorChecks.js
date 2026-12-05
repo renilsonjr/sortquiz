@@ -1,7 +1,8 @@
 // Two small tools on a supervisor's Home.
 //
-// Car check is a sheet of numbers the supervisor types and puts in order.
-// It names nobody, so it stays on the phone.
+// Car check is a sheet of numbers the supervisor types and puts in order,
+// each with a note of its own (what is inside that car, say). It names
+// nobody, so it stays on the phone.
 //
 // Employee check is the list of who is here today: a tick, the time in,
 // the time out and a note beside each name. It names people, so it is kept
@@ -12,6 +13,7 @@
 export const CAR_KEY = 'sortlab-car-check';
 export const CAR_MAX_ROWS = 200;
 export const CAR_MAX_DIGITS = 12;
+export const CAR_NOTE_MAX = 120;
 
 // Digits only, and not longer than a cell can show.
 export const cleanNumber = (value) => String(value ?? '').replace(/\D/g, '').slice(0, CAR_MAX_DIGITS);
@@ -30,10 +32,27 @@ export function sortNumbers(list, direction) {
   return direction === 'down' ? sorted.reverse() : sorted;
 }
 
+// A car and what was written about it. The note travels with its number
+// when the sheet is put in order.
+export function sortCars(list, direction) {
+  const sorted = [...list].sort((a, b) => compareNumbers(a.number, b.number));
+  return direction === 'down' ? sorted.reverse() : sorted;
+}
+
+const cleanNote = (value) => (typeof value === 'string' ? value : '').slice(0, CAR_NOTE_MAX);
+
+// The stored sheet as rows of { number, note }. A list saved before notes
+// existed is plain numbers, and is read as rows with an empty note.
 export function readCarList(storage) {
   try {
     const found = JSON.parse(storage?.getItem(CAR_KEY) ?? '[]');
-    return Array.isArray(found) ? found.map(cleanNumber).filter(Boolean).slice(0, CAR_MAX_ROWS) : [];
+    if (!Array.isArray(found)) return [];
+    return found
+      .map((row) => (row && typeof row === 'object'
+        ? { number: cleanNumber(row.number), note: cleanNote(row.note) }
+        : { number: cleanNumber(row), note: '' }))
+      .filter((row) => row.number)
+      .slice(0, CAR_MAX_ROWS);
   } catch {
     return [];
   }
@@ -56,7 +75,7 @@ export function createSupervisorChecks(deps) {
         ${backLink('ck-back')}
         <p class="lab-eyebrow">${esc(t('Supervisor'))}</p>
         <h1 class="lab-title tab-title">${esc(t('Car check'))}</h1>
-        <p class="lab-intro tab-intro">${esc(t('Type the numbers as you see them. Then put them in order.'))}</p>
+        <p class="lab-intro tab-intro">${esc(t('Type the numbers as you see them. Then put them in order.'))} ${esc(t('Each car has a line for a note.'))}</p>
         <div class="ck-add">
           <label class="sr-only" for="car-new">${esc(t('Add a number'))}</label>
           <input id="car-new" type="text" inputmode="numeric" autocomplete="off" maxlength="${CAR_MAX_DIGITS}" placeholder="${esc(t('Add a number'))}">
@@ -68,7 +87,7 @@ export function createSupervisorChecks(deps) {
           <span class="ck-count" id="car-count" role="status"></span>
         </div>
         <div class="ck-sheet">
-          <div class="ck-sheet-head" aria-hidden="true"><span>#</span><span>${esc(t('Number'))}</span><span></span></div>
+          <div class="ck-sheet-head" aria-hidden="true"><span>#</span><span>${esc(t('Number'))}</span><span class="ck-wide">${esc(t('Note'))}</span><span class="ck-wide"></span></div>
           <div id="car-rows"></div>
         </div>
         <p class="sv-meta">${esc(t('This list stays on this phone.'))}</p>
@@ -84,11 +103,17 @@ export function createSupervisorChecks(deps) {
     const draw = () => {
       rows.innerHTML = list.length === 0
         ? `<p class="ck-empty">${esc(t('No numbers yet.'))}</p>`
-        : list.map((number, index) => `
+        : list.map((car, index) => `
           <div class="ck-line">
-            <span class="ck-n">${index + 1}</span>
-            <input class="ck-cell" type="text" inputmode="numeric" autocomplete="off" maxlength="${CAR_MAX_DIGITS}" value="${esc(number)}" data-index="${index}" aria-label="${esc(t('Number {n}', { n: index + 1 }))}">
-            <button class="ck-x" type="button" data-remove="${index}" aria-label="${esc(t('Remove {name}', { name: number }))}">×</button>
+            <div class="ck-top">
+              <span class="ck-n">${index + 1}</span>
+              <input class="ck-cell ck-num" type="text" inputmode="numeric" autocomplete="off" maxlength="${CAR_MAX_DIGITS}" value="${esc(car.number)}" data-index="${index}" aria-label="${esc(t('Number {n}', { n: index + 1 }))}">
+            </div>
+            <div class="ck-note">
+              <span aria-hidden="true">✎</span>
+              <input class="ck-cell" type="text" autocomplete="off" maxlength="${CAR_NOTE_MAX}" value="${esc(car.note)}" data-note="${index}" placeholder="${esc(t('Note'))}" aria-label="${esc(t('Note for {name}', { name: car.number }))}">
+              <button class="ck-x" type="button" data-remove="${index}" aria-label="${esc(t('Remove {name}', { name: car.number }))}">×</button>
+            </div>
           </div>`).join('');
       view.querySelector('#car-count').textContent = list.length === 1 ? t('1 number') : t('{n} numbers', { n: list.length });
       view.querySelector('#car-clear').hidden = list.length === 0;
@@ -99,13 +124,13 @@ export function createSupervisorChecks(deps) {
       field.value = '';
       field.focus();
       if (!number || list.length >= CAR_MAX_ROWS) return;
-      list.push(number);
+      list.push({ number, note: '' });
       order = '';
       saveCarList(list);
       draw();
     };
     const sort = (direction) => {
-      list = sortNumbers(list, direction);
+      list = sortCars(list, direction);
       order = direction;
       saveCarList(list);
       draw();
@@ -118,19 +143,27 @@ export function createSupervisorChecks(deps) {
     view.querySelector('#car-down').addEventListener('click', () => sort('down'));
     view.querySelector('#car-clear').addEventListener('click', () => confirmClearCars());
     // a cell is fixed in place; the list is no longer known to be in order
+    const kept = () => list.filter((car) => car.number);
     rows.addEventListener('input', (event) => {
+      // a note is saved as it is typed, and changes nothing about the order
+      const noted = event.target.dataset.note;
+      if (noted !== undefined) {
+        list[Number(noted)].note = event.target.value.slice(0, CAR_NOTE_MAX);
+        saveCarList(kept());
+        return;
+      }
       const index = event.target.dataset.index;
       if (index === undefined) return;
       event.target.value = cleanNumber(event.target.value);
-      list[Number(index)] = event.target.value;
+      list[Number(index)].number = event.target.value;
       order = '';
       paintOrder();
-      saveCarList(list.filter(Boolean));
+      saveCarList(kept());
     });
-    // a cell left empty is a row removed
-    rows.addEventListener('change', () => {
-      if (list.every(Boolean)) return;
-      list = list.filter(Boolean);
+    // a number left empty is a row removed, and its note with it
+    rows.addEventListener('change', (event) => {
+      if (event.target.dataset.index === undefined || list.every((car) => car.number)) return;
+      list = kept();
       saveCarList(list);
       draw();
     });
@@ -150,7 +183,7 @@ export function createSupervisorChecks(deps) {
       <section class="lab-screen">
         <p class="lab-eyebrow">${esc(t('Car check'))}</p>
         <h1 class="lab-title">${esc(t('Clear the list?'))}</h1>
-        <p class="lab-intro">${esc(t('Every number on it is removed.'))} ${esc(t('It cannot be brought back.'))}</p>
+        <p class="lab-intro">${esc(t('Every number on it is removed, and its note with it.'))} ${esc(t('It cannot be brought back.'))}</p>
         <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
         <button id="ck-go" class="ghost owner-danger" type="button">${esc(t('Clear the list'))}</button>
       </section>
@@ -189,7 +222,7 @@ export function createSupervisorChecks(deps) {
       <section class="lab-screen ck-emp">
         ${backLink('ck-back')}
         <p class="lab-eyebrow">${esc(t('Supervisor'))}</p>
-        <h1 class="lab-title tab-title">${esc(t('Employee check'))}</h1>
+        <h1 class="lab-title tab-title">${esc(t('Time cards'))}</h1>
         <p class="lab-intro tab-intro">${esc(t('Tick each person as they arrive.'))}</p>
         ${said ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(said)}</p></div>` : ''}
         <div class="ck-add">
@@ -295,7 +328,7 @@ export function createSupervisorChecks(deps) {
   function confirmRemoveEmployee(person) {
     const view = labPage(`
       <section class="lab-screen">
-        <p class="lab-eyebrow">${esc(t('Employee check'))}</p>
+        <p class="lab-eyebrow">${esc(t('Time cards'))}</p>
         <h1 class="lab-title">${esc(t('Remove {name} from the list?', { name: person.name }))}</h1>
         <p class="lab-intro">${esc(t('The name, the times and the note are removed.'))} ${esc(t('It cannot be brought back.'))}</p>
         <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
@@ -316,7 +349,7 @@ export function createSupervisorChecks(deps) {
   function confirmNewDay() {
     const view = labPage(`
       <section class="lab-screen">
-        <p class="lab-eyebrow">${esc(t('Employee check'))}</p>
+        <p class="lab-eyebrow">${esc(t('Time cards'))}</p>
         <h1 class="lab-title">${esc(t('Start a new day?'))}</h1>
         <p class="lab-intro">${esc(t('The names stay. Every tick, time and note is cleared.'))} ${esc(t('Today goes to History, where it stays for 30 days.'))}</p>
         <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
@@ -367,7 +400,7 @@ export function createSupervisorChecks(deps) {
     const view = labPage(`
       <section class="lab-screen">
         ${backLink('ck-back')}
-        <p class="lab-eyebrow">${esc(t('Employee check'))}</p>
+        <p class="lab-eyebrow">${esc(t('Time cards'))}</p>
         <h1 class="lab-title tab-title">${esc(t('History'))}</h1>
         <p class="lab-intro tab-intro">${esc(t('Each day you closed with New day. A day is removed 30 days after it was closed. Only you see these.'))}</p>
         ${said ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(said)}</p></div>` : ''}

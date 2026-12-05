@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLanguage } from '../src/i18n.js';
 import {
-  CAR_KEY, CAR_MAX_DIGITS, cleanNumber, compareNumbers, sortNumbers, readCarList,
+  CAR_KEY, CAR_MAX_DIGITS, CAR_NOTE_MAX, cleanNumber, compareNumbers, sortNumbers, sortCars, readCarList,
 } from '../src/supervisorChecks.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -33,9 +33,30 @@ test('Car check keeps a number as it was typed', () => {
   assert.equal(cleanNumber('1'.repeat(40)).length, CAR_MAX_DIGITS);
 });
 
+test('every car has a note, and the note follows its number', () => {
+  const store = (value) => ({ getItem: (key) => (key === CAR_KEY ? value : null) });
+  const saved = JSON.stringify([{ number: '418', note: '6 boxes, 2 smalls' }, { number: '', note: 'no number' }, { number: '56', note: 7 }, { number: '102', note: 'x'.repeat(300) }]);
+  const list = readCarList(store(saved));
+  assert.deepEqual(list.map((car) => car.number), ['418', '56', '102']);
+  assert.equal(list[0].note, '6 boxes, 2 smalls');
+  assert.equal(list[1].note, '');
+  assert.equal(list[2].note.length, CAR_NOTE_MAX);
+  assert.deepEqual(sortCars(list, 'up').map((car) => [car.number, car.note.slice(0, 7)]), [['56', ''], ['102', 'xxxxxxx'], ['418', '6 boxes']]);
+  assert.equal(sortCars(list, 'down')[0].note, '6 boxes, 2 smalls');
+  assert.equal(list[0].number, '418', 'the list given is not changed');
+  const car = checks.slice(checks.indexOf('function showCarCheck'), checks.indexOf('// -- Employee check'));
+  // typed text is escaped, saved as it is typed, and never sent anywhere
+  assert.match(car, /value="\$\{esc\(car\.note\)\}" data-note="\$\{index\}"/);
+  assert.match(car, /list\[Number\(noted\)\]\.note = event\.target\.value\.slice\(0, CAR_NOTE_MAX\);\s*saveCarList\(kept\(\)\);/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('Each car has a line for a note.'), 'Cada carro tiene una línea para una nota.');
+});
+
 test('Car check stays on the phone, and a broken store is an empty list', () => {
   const store = (value) => ({ getItem: (key) => (key === CAR_KEY ? value : null) });
-  assert.deepEqual(readCarList(store('["418","x","10 2"]')), ['418', '102']);
+  // a list saved before notes existed is plain numbers
+  assert.deepEqual(readCarList(store('["418","x","10 2"]')), [{ number: '418', note: '' }, { number: '102', note: '' }]);
   assert.deepEqual(readCarList(store('not json')), []);
   assert.deepEqual(readCarList(store('{"a":1}')), []);
   assert.deepEqual(readCarList(null), []);
@@ -99,7 +120,7 @@ test('the two tools speak Spanish', () => {
   const es = createLanguage(null);
   es.set('es');
   assert.equal(es.text('Car check'), 'Control de carros');
-  assert.equal(es.text('Employee check'), 'Control de empleados');
+  assert.equal(es.text('Time cards'), 'Tarjetas de tiempo');
   assert.equal(es.text('{here} of {all} here', { here: 3, all: 5 }), '3 de 5 aquí');
   assert.equal(es.text('Lowest first'), 'Menor primero');
 });

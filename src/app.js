@@ -456,16 +456,27 @@ function isSupervisor() {
   return session?.supervisor === true;
 }
 
+// The owner gets the supervisor's dock and Home as well (owner decision,
+// 2026-12-04): notice board, Quiz Cup podium and the same toolbox. "Staff"
+// is the two of them; only the shape of the app follows it, never a right.
+// What an account may do is decided by the server at each request.
+function isOwner() {
+  return session?.is_owner === true;
+}
+function isStaff() {
+  return isSupervisor() || isOwner();
+}
+
 // A supervisor's dock keeps five tabs: Quiz Cup, Handler and Versus live
 // behind Play, and Practice behind Tests. A screen still names the tab it
 // was written for; this says which of the supervisor's tabs that is.
 const SUPERVISOR_TAB = { ranked: 'play', handler: 'play', versus: 'play', practice: 'tests' };
 function dockTab(active) {
-  return isSupervisor() ? SUPERVISOR_TAB[active] ?? active : active;
+  return isStaff() ? SUPERVISOR_TAB[active] ?? active : active;
 }
 
 function navTabs() {
-  if (isSupervisor()) {
+  if (isStaff()) {
     return [
       ['home', ICONS.home, t('Home')],
       ['tests', ICONS.tests, t('Tests')],
@@ -1040,13 +1051,17 @@ function supervisorScreens() {
       showVersus: () => showVersus(),
       // Car check keeps its numbers on the phone
       storage: typeof localStorage === 'undefined' ? null : localStorage,
+      isOwner: () => isOwner(),
+      fillPodium: (box) => fillHomePodium(box),
+      showLeaderboard: () => showLeaderboard(),
+      showOwnerNotices: () => ownerScreensModule().showOwnerNotices(),
     });
   }
   return supervisorModule;
 }
 
 let ownerScreens = null;
-function showOwnerTools() {
+function ownerScreensModule() {
   if (!ownerScreens) {
     ownerScreens = createOwnerScreens({
       labPage, t, esc, ICONS, language, backLink,
@@ -1057,7 +1072,10 @@ function showOwnerTools() {
       showSocial: (back) => supervisorScreens().showSocial({ back }),
     });
   }
-  return ownerScreens.showOwnerTools();
+  return ownerScreens;
+}
+function showOwnerTools() {
+  return ownerScreensModule().showOwnerTools();
 }
 
 // The tie-break invite: what the round is, before anything starts.
@@ -2423,9 +2441,10 @@ function showStart() {
   resumeTick = null;
   stopTick();
   clock = null;
-  // A supervisor's Home is a different screen (#565): no balance and no
-  // leaderboard, a welcome and the notice board the owner writes.
-  if (isSupervisor()) return supervisorScreens().showHome();
+  // A supervisor's Home is a different screen (#565): a hello, the notice
+  // board the owner writes and the toolbox. The owner's Home is the same
+  // screen with the Quiz Cup podium added.
+  if (isStaff()) return supervisorScreens().showHome();
   const entries = log.all();
 
   // Home in stripes: Ranked first, then the player's climb, then the two ways

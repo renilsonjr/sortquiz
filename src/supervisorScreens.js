@@ -13,6 +13,7 @@ export function createSupervisorScreens(deps) {
     labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji,
     stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
     showRanked, showHandler, showVersus, storage,
+    isOwner, fillPodium, showLeaderboard, showOwnerNotices,
   } = deps;
 
   const checks = createSupervisorChecks({
@@ -232,37 +233,102 @@ export function createSupervisorScreens(deps) {
   // One notice, as the owner typed it. The text is escaped and its line
   // breaks are kept by the stylesheet (.sv-body), so a list of hours stays
   // a list. Shared with nobody: the owner's screen draws its own rows.
+  // A pinned notice is a card with the megaphone; the others are a short
+  // list, one line each, that opens to the whole text.
+  const posted = (notice) => esc(t('Posted {date}', { date: language.date(notice.created_at) }));
   function noticeCard(notice) {
     return `
-        <article class="sv-card">
-          <div class="sv-notice-head"><b>${esc(notice.title)}</b>${notice.pinned ? `<span class="sv-pin">${esc(t('Pinned'))}</span>` : ''}</div>
+        <article class="oh-note">${ART.megaphone}
+          <b>${esc(notice.title)}</b>
           ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
-          <span class="sv-meta">${esc(t('Posted {date}', { date: language.date(notice.created_at) }))}</span>
+          <span class="sv-meta">${esc(t('Pinned'))} · ${posted(notice)}</span>
         </article>`;
   }
+  function noticeBrief(notice) {
+    return `
+          <details class="oh-brief">
+            <summary><i class="oh-dot" aria-hidden="true"></i><span><b>${esc(notice.title)}</b>${notice.body ? `<small class="oh-clip">${esc(notice.body)}</small>` : ''}</span></summary>
+            ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
+            <span class="sv-meta">${posted(notice)}</span>
+          </details>`;
+  }
 
-  // A supervisor's Home (#565): no balance and no leaderboard. A welcome by
-  // name, the notice board, and the two things a supervisor comes here for.
+  // Home's four pictures, one per tool, drawn for this screen (owner,
+  // 2026-12-04). They take the theme's own ink, panel and gold, so they
+  // follow day and night; each tile adds one colour of its own (--tint).
+  const ART = {
+    // a clipboard with ticked answers, and the stopwatch that times them
+    test: `<svg class="ill" viewBox="0 0 108 80" aria-hidden="true">
+      <rect class="paper" x="22" y="12" width="44" height="58" rx="7"/>
+      <rect class="gold" x="34" y="7" width="20" height="11" rx="4"/>
+      <path class="ink" d="m30 31 3.5 3.5 6-7M30 45l3.5 3.5 6-7"/>
+      <rect class="soft" x="45" y="28" width="15" height="5" rx="2.5"/><rect class="soft" x="45" y="42" width="15" height="5" rx="2.5"/>
+      <rect class="soft" x="30" y="56" width="10" height="5" rx="2.5"/><rect class="soft" x="45" y="56" width="15" height="5" rx="2.5"/>
+      <circle class="gold" cx="78" cy="50" r="17"/><path class="ink" d="M78 28v5M72 27h12M78 41v9l6 4"/>
+    </svg>`,
+    // two people, one standing behind the other, and the chat they share
+    talk: `<svg class="ill" viewBox="0 0 108 80" aria-hidden="true">
+      <circle class="gold" cx="27" cy="33" r="9"/><path class="gold" d="M10 70a17 16 0 0 1 34 0z"/>
+      <circle class="paper" cx="47" cy="40" r="11"/><path class="paper" d="M26 76a21 19 0 0 1 42 0z"/>
+      <path class="tint" d="M69 6h27a7 7 0 0 1 7 7v15a7 7 0 0 1-7 7H82l-9 8v-8h-4a7 7 0 0 1-7-7V13a7 7 0 0 1 7-7z"/>
+      <circle class="dark" cx="73" cy="20.500" r="2.600"/><circle class="dark" cx="82.500" cy="20.500" r="2.600"/><circle class="dark" cx="92" cy="20.500" r="2.600"/>
+    </svg>`,
+    // three package cars, parked in order
+    cars: `<svg class="ill" viewBox="0 0 108 80" aria-hidden="true">
+      <path class="ink" d="M6 66h96"/>
+      <g><path class="tint" d="M8 40h20a4 4 0 0 1 4 4v16H8z"/><path class="paper" d="M32 48h5l4 6v6h-9z"/><circle class="dark" cx="15" cy="62" r="4"/><circle class="dark" cx="34" cy="62" r="4"/><text class="num" x="20" y="54">12</text></g>
+      <g transform="translate(34 -6)"><path class="tint" d="M8 40h20a4 4 0 0 1 4 4v16H8z"/><path class="paper" d="M32 48h5l4 6v6h-9z"/><circle class="dark" cx="15" cy="62" r="4"/><circle class="dark" cx="34" cy="62" r="4"/><text class="num" x="20" y="54">47</text></g>
+      <g transform="translate(68 -12)"><path class="gold" d="M8 40h20a4 4 0 0 1 4 4v16H8z"/><path class="paper" d="M32 48h5l4 6v6h-9z"/><circle class="dark" cx="15" cy="62" r="4"/><circle class="dark" cx="34" cy="62" r="4"/><text class="num" x="20" y="54">90</text></g>
+      <path class="ink" d="M14 22h58m-7-6 7 6-7 6"/>
+    </svg>`,
+    // a list of people, two already ticked, and the clock on the wall
+    cards: `<svg class="ill" viewBox="0 0 108 80" aria-hidden="true">
+      <rect class="paper" x="10" y="10" width="64" height="62" rx="8"/>
+      <circle class="tint" cx="23" cy="25" r="6"/><rect class="soft" x="33" y="22" width="20" height="6" rx="3"/><rect class="tint" x="58" y="19" width="11" height="11" rx="3.5"/><path class="ink" d="m60.5 24.5 2.3 2.3 4-4.6"/>
+      <circle class="gold" cx="23" cy="41" r="6"/><rect class="soft" x="33" y="38" width="16" height="6" rx="3"/><rect class="tint" x="58" y="35" width="11" height="11" rx="3.5"/><path class="ink" d="m60.5 40.500 2.3 2.3 4-4.600"/>
+      <circle class="paper" cx="23" cy="57" r="6"/><rect class="soft" x="33" y="54" width="22" height="6" rx="3"/><rect class="paper" x="58" y="51" width="11" height="11" rx="3.5"/>
+      <circle class="gold" cx="86" cy="26" r="15"/><path class="ink" d="M86 17v9l6 4"/>
+    </svg>`,
+    megaphone: '<svg class="ill" viewBox="0 0 36 36" aria-hidden="true"><path class="gold" d="M6 14h6l12-7v22l-12-7H6z"/><path class="ink" d="M11 22l2 8h4l-2-8M28 13a6 6 0 0 1 0 10"/></svg>',
+  };
+  const tool = (id, tint, art, name, blurb) => `
+            <button id="${id}" class="oh-tool ${tint}" type="button"><span class="oh-art">${art}</span><b>${esc(name)}</b><small>${esc(blurb)}</small></button>`;
+
+  // Home for a supervisor and for the owner (owner, 2026-12-04): a hello,
+  // the notice board, then the toolbox with a picture per tool. The owner
+  // also gets the way to write a notice and the Quiz Cup podium between the
+  // two; a supervisor has no leaderboard here (#565).
   function showHome() {
     stopQuizClock();
+    const owner = isOwner();
+    const me = account() ?? {};
+    const name = me.username ?? '';
     const view = labPage(`
       <section class="lab-screen home-screen sv-home">
         <h1 class="sr-only">${esc(t('Home'))}</h1>
-        <div class="home-hello">
-          <p class="home-hello-name">${esc(t('Welcome, {name}', { name: account()?.username ?? '' }))}</p>
+        <div class="oh-hello">
+          <span class="oh-face" aria-hidden="true">${avatarEmoji(me.avatar) || esc(name.slice(0, 1).toUpperCase())}</span>
+          <div>
+            <p class="oh-name">${esc(t('Hi, {name}', { name }))} <span class="sv-role">${esc(owner ? t('Owner') : t('Supervisor'))}</span></p>
+            <p class="oh-line" id="oh-line" hidden></p>
+          </div>
         </div>
-        <p class="sv-role-line"><span class="sv-role">${esc(t('Supervisor'))}</span></p>
-        <section class="home-stripe">
-          <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
+        <section class="oh-sec">
+          <div class="oh-sec-head"><h2>${esc(t('Notice board'))}</h2>${owner ? `<button id="oh-new-notice" class="oh-link oh-link-gold" type="button">+ ${esc(t('New notice'))}</button>` : ''}</div>
           <div class="sv-stack" id="sv-notices"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
         </section>
-        <section class="home-stripe">
-          <p class="lab-eyebrow">${esc(t('Your tools'))}</p>
-          <div class="sv-two">
-            <button id="sv-go-tests" class="sv-tile" type="button"><b>${esc(t('Give a test'))}</b><small>${esc(t('Flash tests and Practice tests'))}</small></button>
-            <button id="sv-go-social" class="sv-tile" type="button"><b>${esc(t('Sort Social'))}</b><small>${esc(t('Posts from supervisors'))}</small></button>
-            <button id="sv-go-cars" class="sv-tile" type="button"><b>${esc(t('Car check'))}</b><small>${esc(t('List numbers and put them in order'))}</small></button>
-            <button id="sv-go-employees" class="sv-tile" type="button"><b>${esc(t('Employee check'))}</b><small>${esc(t('Who is here, times in and out, notes'))}</small></button>
+        ${owner ? `
+        <section class="oh-sec">
+          <div class="oh-sec-head"><h2>${esc(t('Quiz Cup leaderboard'))}</h2><button id="oh-board-open" class="oh-link" type="button">${esc(t('See everyone'))} <span aria-hidden="true">→</span></button></div>
+          <div id="home-podium" hidden></div>
+        </section>` : ''}
+        <section class="oh-sec">
+          <div class="oh-sec-head"><h2>${esc(t('Your toolbox'))}</h2></div>
+          <div class="oh-tools">${
+            tool('sv-go-tests', 't-test', ART.test, t('Quick test'), t('Hand over your phone for a 5-question or full test'))
+            }${tool('sv-go-social', 't-talk', ART.talk, t('Sort Social'), owner ? t('Posts from your supervisors') : t('Talk with the other supervisors'))
+            }${tool('sv-go-cars', 't-cars', ART.cars, t('Car check'), t('Type the car numbers, put them in order'))
+            }${tool('sv-go-employees', 't-cards', ART.cards, t('Time cards'), t('Tick who arrived, times in and out, notes'))}
           </div>
         </section>
         <aside class="lab-disclaimer" aria-label="${esc(t('Independent practice'))}">
@@ -274,12 +340,28 @@ export function createSupervisorScreens(deps) {
     view.querySelector('#sv-go-social').addEventListener('click', () => showSocial());
     view.querySelector('#sv-go-cars').addEventListener('click', () => checks.showCarCheck());
     view.querySelector('#sv-go-employees').addEventListener('click', () => checks.showEmployeeCheck());
+    if (owner) {
+      view.querySelector('#oh-new-notice').addEventListener('click', () => showOwnerNotices());
+      view.querySelector('#oh-board-open').addEventListener('click', () => showLeaderboard());
+      fillPodium(view.querySelector('#home-podium'));
+    }
     fillNotices(view.querySelector('#sv-notices'));
+    fillTodayLine(view.querySelector('#oh-line'));
     return view;
   }
 
-  // Asked for every time Home opens, so a notice the owner just wrote is
-  // there without a new deploy and without signing in again.
+  // The line under the name: how many tests this account gave today. It
+  // stays hidden when the read fails or nothing was given; a zero says
+  // nothing a person needs first thing on Home.
+  async function fillTodayLine(line) {
+    const body = await api('/supervisor/results');
+    if (!body || !line.isConnected) return;
+    const today = (body.results ?? []).filter((result) => isToday(result.created_at)).length;
+    if (today === 0) return;
+    line.textContent = t('Tests given today: {n}', { n: today });
+    line.hidden = false;
+  }
+
   async function fillNotices(box) {
     const body = await api('/supervisor/notices');
     if (!box.isConnected) return;
@@ -288,9 +370,14 @@ export function createSupervisorScreens(deps) {
       return;
     }
     const notices = body.notices ?? [];
-    box.innerHTML = notices.length === 0
-      ? `<p class="lab-intro">${esc(t('No notices yet.'))}</p>`
-      : notices.map(noticeCard).join('');
+    if (notices.length === 0) {
+      box.innerHTML = `<p class="lab-intro">${esc(t('No notices yet.'))}</p>`;
+      return;
+    }
+    const pinned = notices.filter((notice) => notice.pinned);
+    const rest = notices.filter((notice) => !notice.pinned);
+    box.innerHTML = pinned.map(noticeCard).join('')
+      + (rest.length ? `<div class="oh-briefs">${rest.map(noticeBrief).join('')}</div>` : '');
   }
 
   function showPlay() {

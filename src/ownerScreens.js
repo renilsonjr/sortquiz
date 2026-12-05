@@ -1128,5 +1128,5 @@ export function createOwnerScreens(deps) {
     return view;
   }
 
-  return { showOwnerTools };
+  return { showOwnerTools, showOwnerNotices };
 }

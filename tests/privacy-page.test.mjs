@@ -79,15 +79,15 @@ test('the pages say what Sort Social keeps, and that a private post is still sto
 test('the pages say what Employee check keeps, who sees it and for how long', () => {
   const rule = readFileSync(new URL('../backend/auth/employee_check.py', import.meta.url), 'utf8');
   assert.match(rule, /^RETENTION_DAYS = 90$/m);
-  assert.match(pages.en, /Employee check:<\/strong>[^<]*the name the supervisor types[^<]*only that supervisor can see it/);
-  assert.match(pages.en, /Employee check: a name and what is written beside it are removed 90 days after the supervisor last used that line\./);
-  assert.match(pages.en, /If you are on a supervisor’s Employee check list and want to be taken off it, ask that supervisor\./);
-  assert.match(pages.es, /Control de empleados:<\/strong>[^<]*el nombre que el supervisor escribe[^<]*solo ese supervisor puede verla/);
-  assert.match(pages.es, /Control de empleados: un nombre y lo escrito a su lado se eliminan 90 días después de la última vez que el supervisor usó esa línea\./);
-  assert.match(pages.es, /Si estás en la lista de Control de empleados de un supervisor y quieres que te quite, pídeselo a ese supervisor\./);
+  assert.match(pages.en, /Time cards:<\/strong>[^<]*the name the supervisor types[^<]*only that supervisor can see it/);
+  assert.match(pages.en, /Time cards: a name and what is written beside it are removed 90 days after the supervisor last used that line\./);
+  assert.match(pages.en, /If you are on a supervisor’s Time cards list and want to be taken off it, ask that supervisor\./);
+  assert.match(pages.es, /Tarjetas de tiempo:<\/strong>[^<]*el nombre que el supervisor escribe[^<]*solo ese supervisor puede verla/);
+  assert.match(pages.es, /Tarjetas de tiempo: un nombre y lo escrito a su lado se eliminan 90 días después de la última vez que el supervisor usó esa línea\./);
+  assert.match(pages.es, /Si estás en la lista de Tarjetas de tiempo de un supervisor y quieres que te quite, pídeselo a ese supervisor\./);
 });
 
-test('the pages say the Employee check history is kept 30 days', () => {
+test('the pages say the Time cards history is kept 30 days', () => {
   const rule = readFileSync(new URL('../backend/auth/employee_check.py', import.meta.url), 'utf8');
   assert.match(rule, /^HISTORY_DAYS = 30$/m);
   assert.match(pages.en, /the day that ended is kept as history for 30 days and then removed/);

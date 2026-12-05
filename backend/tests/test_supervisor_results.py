@@ -124,9 +124,12 @@ class TestResultTests(unittest.TestCase):
         owner, _ = self._owner()
         player, _ = self._player("just_a_player")
         asked, _ = self._player("only_asked", supervisor=True)
-        for client in (player, asked, owner):
+        for client in (player, asked):
             self.assertEqual(self._record(client).status_code, 403)
             self.assertEqual(client.get("/api/supervisor/results").status_code, 403)
+        # the owner gives tests too (owner decision, 2026-12-04)
+        self.assertEqual(self._record(owner).status_code, 201)
+        self.assertEqual(len(owner.get("/api/supervisor/results").json()["results"]), 1)
         anonymous = TestClient(self.app, headers=BROWSER)
         self.assertEqual(self._record(anonymous).status_code, 401)
 
