@@ -62,7 +62,7 @@ test('older posts come a page at a time, by scrolling or by the button', () => {
 test('the owner reaches Sort Social from Owner tools and gets a way back', () => {
   assert.match(owner, /id="owner-social"/);
   assert.match(owner, /#owner-social'\)\.addEventListener\('click', \(\) => showSocial\(showOwnerTools\)\)/);
-  assert.match(app, /showSocial: \(back\) => supervisorScreens\(\)\.showSocial\(\{ back \}\)/);
+  assert.match(app, /showSocial: \(back\) => staffScreen\(supervisorScreens, \(s\) => s\.showSocial\(\{ back \}\)\)/);
   assert.match(social, /const tab = back \? 'profile' : 'social'/);
   assert.match(app, /apiSendOwner, backLink, avatarEmoji,\n\s*account: \(\) => session/);
 });

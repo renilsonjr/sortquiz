@@ -46,9 +46,9 @@ test('a screen written for Quiz Cup, Handler or Versus lights Play; Practice lig
 });
 
 test('the three new tabs go somewhere', () => {
-  assert.match(app, /button\.dataset\.nav === 'tests'\) supervisorScreens\(\)\.showTests\(\)/);
-  assert.match(app, /button\.dataset\.nav === 'play'\) supervisorScreens\(\)\.showPlay\(\)/);
-  assert.match(app, /button\.dataset\.nav === 'social'\) supervisorScreens\(\)\.showSocial\(\)/);
+  assert.match(app, /button\.dataset\.nav === 'tests'\) staffScreen\(supervisorScreens, \(s\) => s\.showTests\(\)\)/);
+  assert.match(app, /button\.dataset\.nav === 'play'\) staffScreen\(supervisorScreens, \(s\) => s\.showPlay\(\)\)/);
+  assert.match(app, /button\.dataset\.nav === 'social'\) staffScreen\(supervisorScreens, \(s\) => s\.showSocial\(\)\)/);
 });
 
 test('Play offers Quiz Cup, Handler and Versus, and says the hats are out', () => {
@@ -99,7 +99,7 @@ test('an account that already exists can ask from Settings, and take the request
 // The supervisor's Home and the notice board (#565).
 test('a supervisor opens on their own Home: a welcome and the notice board', () => {
   // Home is decided in one place, before the player's Home is drawn
-  assert.match(app, /if \(isStaff\(\)\) return supervisorScreens\(\)\.showHome\(\);/);
+  assert.match(app, /if \(isStaff\(\)\) return staffScreen\(supervisorScreens, \(s\) => s\.showHome\(\)\);/);
   const home = screens.slice(screens.indexOf('function showHome'), screens.indexOf('async function fillNotices'));
   assert.match(home, /t\('Hi, \{name\}', \{ name \}\)/);
   assert.match(home, /owner \? t\('Owner'\) : t\('Supervisor'\)/);
@@ -174,7 +174,7 @@ test('the result goes to the server once, and not into this phone\'s Shift log',
   const show = app.slice(app.indexOf('function showResults()'), app.indexOf('function missedMarkup'));
   // decided before the Shift log is touched
   assert.ok(show.indexOf('if (run.supervised)') < show.indexOf('log.append(summary)'));
-  assert.match(show, /if \(run\.supervised\) return supervisorScreens\(\)\.finishTest\(summary, activeDeck \? activeDeck\.id : 'practice', /);
+  assert.match(show, /if \(run\.supervised\) return supervisorScreens\(\)\.then\(\(s\) => s\.finishTest\(summary, activeDeck \? activeDeck\.id : 'practice', /);
   // one function sends, another draws: a redraw never sends again
   const finish = screens.slice(screens.indexOf('async function finishTest'), screens.indexOf('function showTestResult'));
   assert.equal((finish.match(/apiSend\('POST', '\/supervisor\/results', payload\)/g) ?? []).length, 1);
@@ -188,7 +188,7 @@ test('the result goes to the server once, and not into this phone\'s Shift log',
 
 test('stopping a supervised test goes back to the Tests tab', () => {
   assert.match(app, /const supervised = run\.supervised === true;/);
-  assert.match(app, /if \(supervised\) supervisorScreens\(\)\.showTests\(\);\s*else showDeckPicker\(sorterName\);/);
+  assert.match(app, /if \(supervised\) staffScreen\(supervisorScreens, \(s\) => s\.showTests\(\)\);\s*else showDeckPicker\(sorterName\);/);
 });
 
 test('the supervisor lists and removes their own results; the owner reads everyone\'s', () => {

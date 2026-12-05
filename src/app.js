@@ -11,8 +11,6 @@ import { selectLevelCards } from './levels.js?v=sort-change-20261116-r1';
 import { FLASH_TESTS, flashById, flashRows, selectFlashCards } from './flash.js';
 import { createLanguage } from './i18n.js?v=chart-destination-20261108-r2';
 import { logout, manualHref } from './auth.js';
-import { createOwnerScreens } from './ownerScreens.js';
-import { createSupervisorScreens } from './supervisorScreens.js';
 import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
 import { weakSpotRound } from './weakSpots.js';
@@ -191,7 +189,12 @@ function unmountHandler() {
   leaving.unmount();
 }
 
+// Counts screen changes. A screen that has to be fetched first (the staff
+// screens, see staffScreen) only draws if nothing else was shown while it
+// was on its way.
+let screenSerial = 0;
 function render(node) {
+  screenSerial += 1;
   closeLeaveAsk();
   if (!node.querySelector?.('[data-handler-root]')) unmountHandler();
   document.documentElement.lang = language.code;
@@ -553,9 +556,9 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
     // invite, the leaderboard) carries its tab's mark, and pressing the tab
     // is how a player expects to get back to its first screen.
     if (button.dataset.nav === 'practice') showPractice();
-    else if (button.dataset.nav === 'tests') supervisorScreens().showTests();
-    else if (button.dataset.nav === 'play') supervisorScreens().showPlay();
-    else if (button.dataset.nav === 'social') supervisorScreens().showSocial();
+    else if (button.dataset.nav === 'tests') staffScreen(supervisorScreens, (s) => s.showTests());
+    else if (button.dataset.nav === 'play') staffScreen(supervisorScreens, (s) => s.showPlay());
+    else if (button.dataset.nav === 'social') staffScreen(supervisorScreens, (s) => s.showSocial());
     else if (button.dataset.nav === 'handler') showHandler();
     else if (button.dataset.nav === 'ranked') showRanked();
     else if (button.dataset.nav === 'versus') showVersus();
@@ -1037,47 +1040,65 @@ function profile() {
 
 // The owner's screens live in src/ownerScreens.js; this file hands them the
 // page shell and the ways to reach the server, and keeps the one way in.
-let supervisorModule = null;
-function supervisorScreens() {
-  if (!supervisorModule) {
-    supervisorModule = createSupervisorScreens({
-      labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, avatarEmoji,
-      account: () => session,
-      stopQuizClock: () => { stopTick(); clock = null; },
-      testRows: supervisedTestRows,
-      flashTestRows: supervisedFlashRows,
-      startTest: startSupervisedTest,
-      clockText, missedMarkup,
-      showRanked: () => showRanked(),
-      showHandler: () => showHandler(),
-      showVersus: () => showVersus(),
-      // Car check keeps its numbers on the phone
-      storage: typeof localStorage === 'undefined' ? null : localStorage,
-      isOwner: () => isOwner(),
-      fillPodium: (box) => fillHomePodium(box),
-      showLeaderboard: () => showLeaderboard(),
-      showOwnerNotices: () => ownerScreensModule().showOwnerNotices(),
-    });
-  }
-  return supervisorModule;
+//
+// Those screens and the supervisor's are for staff accounts only, about
+// 150 KB a player would otherwise download and run on every visit for
+// nothing. So they are fetched when first wanted -- or as soon as a staff
+// account signs in (setSession) -- instead of with the rest of the app.
+// Each loader returns a promise of the ready module. A fetch that fails is
+// forgotten, so the next tap tries again.
+function lazyModule(load) {
+  let pending = null;
+  return () => {
+    pending ??= load().catch((error) => { pending = null; throw error; });
+    return pending;
+  };
 }
 
-let ownerScreens = null;
-function ownerScreensModule() {
-  if (!ownerScreens) {
-    ownerScreens = createOwnerScreens({
-      labPage, t, esc, ICONS, language, backLink,
-      api, apiSend, apiSendOwner, clearReadCache,
-      stopQuizClock: () => { stopTick(); clock = null; },
-      showSettings: () => showProfile('settings'),
-      // the owner has no Social tab, so Sort Social opens from Owner tools
-      showSocial: (back) => supervisorScreens().showSocial({ back }),
-    });
-  }
-  return ownerScreens;
+// Show a staff screen once its module is here -- unless the person has
+// moved on to another screen in the meantime, which would otherwise be
+// drawn over.
+function staffScreen(loader, show) {
+  const serial = screenSerial;
+  return loader().then((module) => (screenSerial === serial ? show(module) : undefined),
+    (error) => { console.error('Could not load the staff screens', error); });
 }
+
+const supervisorScreens = lazyModule(async () => {
+  const { createSupervisorScreens } = await import('./supervisorScreens.js');
+  return createSupervisorScreens({
+    labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, avatarEmoji,
+    account: () => session,
+    stopQuizClock: () => { stopTick(); clock = null; },
+    testRows: supervisedTestRows,
+    flashTestRows: supervisedFlashRows,
+    startTest: startSupervisedTest,
+    clockText, missedMarkup,
+    showRanked: () => showRanked(),
+    showHandler: () => showHandler(),
+    showVersus: () => showVersus(),
+    // Car check keeps its numbers on the phone
+    storage: typeof localStorage === 'undefined' ? null : localStorage,
+    isOwner: () => isOwner(),
+    fillPodium: (box) => fillHomePodium(box),
+    showLeaderboard: () => showLeaderboard(),
+    showOwnerNotices: () => staffScreen(ownerScreensModule, (o) => o.showOwnerNotices()),
+  });
+});
+
+const ownerScreensModule = lazyModule(async () => {
+  const { createOwnerScreens } = await import('./ownerScreens.js');
+  return createOwnerScreens({
+    labPage, t, esc, ICONS, language, backLink,
+    api, apiSend, apiSendOwner, clearReadCache,
+    stopQuizClock: () => { stopTick(); clock = null; },
+    showSettings: () => showProfile('settings'),
+    // the owner has no Social tab, so Sort Social opens from Owner tools
+    showSocial: (back) => staffScreen(supervisorScreens, (s) => s.showSocial({ back })),
+  });
+});
 function showOwnerTools() {
-  return ownerScreensModule().showOwnerTools();
+  return staffScreen(ownerScreensModule, (o) => o.showOwnerTools());
 }
 
 // The tie-break invite: what the round is, before anything starts.
@@ -2446,7 +2467,7 @@ function showStart() {
   // A supervisor's Home is a different screen (#565): a hello, the notice
   // board the owner writes and the toolbox. The owner's Home is the same
   // screen with the Quiz Cup podium added.
-  if (isStaff()) return supervisorScreens().showHome();
+  if (isStaff()) return staffScreen(supervisorScreens, (s) => s.showHome());
   const entries = log.all();
 
   // Home in stripes: Ranked first, then the player's climb, then the two ways
@@ -2755,6 +2776,9 @@ async function fillLaunchCallout(view) {
 function setSession(account) {
   session = account;
   clearReadCache();
+  // start fetching the staff screens now rather than at the first tap
+  if (isStaff()) supervisorScreens().catch(() => {});
+  if (isOwner()) ownerScreensModule().catch(() => {});
   if (signedIn()) startIdleWatch();
   else stopIdleWatch();
   showStart();
@@ -3148,7 +3172,7 @@ function wireStopPanel(view, { canStop = () => true, pause = () => {}, resume = 
   view.querySelector('#bail-picker').addEventListener('click', () => {
     if (!view.isConnected) return;
     leaveRun();
-    if (supervised) supervisorScreens().showTests();
+    if (supervised) staffScreen(supervisorScreens, (s) => s.showTests());
     else showDeckPicker(sorterName);
   });
   view.querySelector('#bail-main').addEventListener('click', () => {
@@ -3342,7 +3366,8 @@ function showResults() {
   // A test a supervisor gave (#566) is kept on the server under the
   // supervisor's account, not in this phone's Shift log: the log is the
   // device's own practice, and the person tested is somebody else.
-  if (run.supervised) return supervisorScreens().finishTest(summary, activeDeck ? activeDeck.id : 'practice', activeDeck?.kind === 'flash' ? 'flash' : 'practice');
+  // not staffScreen: the result is saved even if the person has moved on
+  if (run.supervised) return supervisorScreens().then((s) => s.finishTest(summary, activeDeck ? activeDeck.id : 'practice', activeDeck?.kind === 'flash' ? 'flash' : 'practice'));
   const saved = log.append(summary);
   // The cards behind the missed answers, kept so the results screen can
   // offer them again. Taken from the run itself: the log keeps what was
