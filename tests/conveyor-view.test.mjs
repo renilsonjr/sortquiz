@@ -11,7 +11,7 @@ const [viewSource, audioSource, indexHtml, previewCss, previewHtml, i18nSource] 
 ]);
 const { modules: [view], cleanup } = await loadAppModules(['src/conveyor/view.js']);
 after(cleanup);
-const { BADGE_GUTTER, BURST_S, DEPART_S, FLING_MIN, FLING_S, FRAME_PAD, SKIN, SPARK_RGB, SWIPE_MIN, VERDICT,
+const { BADGE_GUTTER, BURST_S, DEPART_S, FLING_MIN, FLING_S, FRAME_PAD, SKIN, SKIN_DAY, skinFor, SPARK_RGB, SWIPE_MIN, VERDICT,
   formatClock, sparkleSpec, stageLayout } = view;
 
 // ---------------------------------------------------------------------------
@@ -163,18 +163,37 @@ test('both destinations show the belt name, never the colour alone', () => {
   assert.match(viewSource, /button\.style\.cssText = option \? beltPaint\(option\.belt\) : ''/);
 });
 
-test('Handler keeps a skin of its own and does not follow the day theme', () => {
+test('Handler keeps a skin of its own, with one day version of its tokens', () => {
   const block = indexHtml.slice(indexHtml.indexOf('Handler, the conveyor mini-game'), indexHtml.indexOf('Desktop (#273'));
   // The slice opens inside the block's own comment, so drop everything up to
-  // that comment's end before looking: the comment explains that Handler must
-  // not follow the day theme, and saying so is not doing it.
+  // that comment's end before looking: the comment names the day theme while
+  // explaining the rule, and saying so is not doing it.
   const rules = block.slice(block.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!rules.includes('data-theme'),
-    'Handler is dark in both themes by owner decision; do not theme it');
+  // Owner decision 2026-12-05: Handler follows the app's theme. The day
+  // version is ONE rule that re-declares the tokens; a second theme selector
+  // would be a colour that escaped the tokens.
+  assert.equal(rules.split('data-theme').length - 1, 1, 'one day rule, on .hd, and no other');
+  const day = rules.match(/html\[data-theme="day"\] \.hd \{([^}]*)\}/);
+  assert.ok(day, 'the day rule is html[data-theme="day"] .hd');
+  const declared = day[1].split(';').map(part => part.trim()).filter(Boolean);
+  assert.ok(declared.length > 0 && declared.every(part => part.startsWith('--hd-')), 'the day rule only re-declares tokens');
+  // Bright gold is 2.7:1 on cream; gold words take the deeper brown-gold.
+  assert.match(day[1], /--hd-gold: #8a5a12/);
+  assert.match(day[1], /--hd-ink: #2b1c10/);
   assert.match(block, /\.hd \{[^}]*--hd-900:/, 'the skin must declare its own tokens on .hd');
   // The canvas cannot read a token, so the same palette lives in SKIN.
   assert.equal(SKIN.room, '#2a1b15');
   assert.ok(Object.values(SKIN).every(value => /^#[0-9a-f]{6}$/.test(value)));
+  // The day canvas: the same keys, a light room and belt, the same cardboard.
+  assert.deepEqual(Object.keys(SKIN_DAY).sort(), Object.keys(SKIN).sort());
+  assert.ok(Object.values(SKIN_DAY).every(value => /^#[0-9a-f]{6}$/.test(value)));
+  assert.equal(SKIN_DAY.room, '#f1e4d1');
+  assert.equal(SKIN_DAY.boxFace, SKIN.boxFace);
+  assert.equal(SKIN_DAY.label, SKIN.label);
+  assert.equal(skinFor('day'), SKIN_DAY);
+  assert.equal(skinFor('night'), SKIN);
+  assert.equal(skinFor(undefined), SKIN);
+  assert.match(viewSource, /skinFor\(canvas\?\.ownerDocument\?\.documentElement\?\.getAttribute\?\.\('data-theme'\)\)/);
 });
 
 test('the sound levels are the owner\'s, not a guess', () => {
