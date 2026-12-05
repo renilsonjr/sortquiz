@@ -15,6 +15,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
+# The mark keeps the letters it was drawn with: Nunito stays in assets/ for
+# this tool alone, after the app itself moved to Inter (2026-12-04).
 FONT = ASSETS / "nunito-variable.ttf"
 
 BACKGROUND = (20, 13, 9)       # --bg, night

@@ -15,7 +15,7 @@
 //              on the podium. That third site was not in the issue; it is
 //              the same glyph on the same row.
 //
-// The font is Nunito, which has none of these characters. The feedback
+// The font at the time, Nunito, had none of these characters. The feedback
 // mark is the one that matters most: it is the app's answer to "did I get
 // it right", on both Quiz Cup and Practice, drawn by whatever font the
 // device happens to fall back to.

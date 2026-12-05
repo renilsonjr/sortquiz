@@ -58,7 +58,7 @@ jobs:
         run: |
           docker run --rm --entrypoint sh "$IMAGE" -c '
             missing=0
-            for path in /app/index.html /app/src/app.js /app/src/auth.js /app/assets/nunito-variable.ttf \
+            for path in /app/index.html /app/src/app.js /app/src/auth.js /app/assets/inter-variable.woff2 \
                         /app/backend/main.py /app/backend/data/ranked/manifest.json \
                         /app/backend/migrations/env.py /app/backend/migrations.ini /app/backend/db/upgrade_app.py; do
               [ -e "$path" ] || { echo "Missing in image: $path"; missing=1; }

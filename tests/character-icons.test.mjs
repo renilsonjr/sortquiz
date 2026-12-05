@@ -3,7 +3,7 @@
 // Measured on the owner menu at 375x812 before the change, with a range
 // around each glyph's own text node: the six marks were 7.5, 9.6, 9.6, 9.6,
 // 12.2 and 12.2 CSS pixels of ink inside identical 44px tiles -- a 63%
-// spread down one column. The declared font is Nunito, which has none of
+// spread down one column. The font at the time, Nunito, had none of
 // these characters, so each device picks its own fallback and the column
 // looks different on every phone. Every drawn icon in the app measures
 // 19x19 with a 2px stroke.
@@ -46,7 +46,7 @@ test('#404 no icon tile is drawn from a text character', () => {
   for (const tile of tiles) {
     // deckRow's tile is the one that carries data rather than decoration:
     // the level number, "01".."10", or the quiz mark for a service deck.
-    // Digits are in Nunito, so that one has no fallback to fall into.
+    // Digits are in the app font, so that one has no fallback to fall into.
     if (tile.includes('${icon}')) continue;
     assert.match(tile, /\$\{ICONS\.[A-Za-z]+\}/, `tile is not a drawn icon: ${tile}`);
   }
