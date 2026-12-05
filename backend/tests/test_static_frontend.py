@@ -18,7 +18,7 @@ class StaticFrontendTests(unittest.TestCase):
         self.assertIn('src="src/app.js', response.text)
 
     def test_allowed_frontend_files_are_served(self) -> None:
-        for path in ("/src/app.js", "/src/auth.js", "/assets/nunito-variable.ttf", "/assets/home-podium.jpg"):
+        for path in ("/src/app.js", "/src/auth.js", "/assets/inter-variable.woff2", "/assets/home-podium.jpg"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
 
@@ -79,7 +79,7 @@ class StaticCachingTests(unittest.TestCase):
             "/src/app.js",
             "/src/auth.js",
             "/src/chart.js",
-            "/assets/nunito-variable.ttf",
+            "/assets/inter-variable.woff2",
         ):
             with self.subTest(path=path):
                 response = self.client.get(path)

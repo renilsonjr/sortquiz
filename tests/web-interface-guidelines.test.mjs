@@ -66,7 +66,7 @@ test('no rule asks for a font the app does not ship', () => {
   const faces = [...css.matchAll(/@font-face \{([^}]*)\}/g)]
     .map((m) => m[1].match(/font-family: *([^;]+);/)?.[1].trim().replace(/["']/g, ''))
     .filter(Boolean);
-  assert.ok(faces.includes('Nunito'), 'Nunito is no longer declared');
+  assert.ok(faces.includes('Inter'), 'Inter is no longer declared');
   // Every family named in the stylesheet is either one the app loads or a
   // fallback the device already has. "Space Grotesk" was neither.
   assert.doesNotMatch(css, /Space Grotesk/);
@@ -93,4 +93,16 @@ test('a loading string ends in an ellipsis in both languages', () => {
   // one would leave the lookup missing and the screen in English.
   assert.doesNotMatch(app, /Preparing the sheet\.\.\./);
   assert.doesNotMatch(i18n, /hoja\.\.\./);
+});
+
+test('the app font is Inter, shipped as its own file with its licence', () => {
+  // Owner's choice, 2026-12-04: Inter replaced Nunito across the whole app.
+  // The file is served by the app itself; nothing is fetched from a font host.
+  const face = css.match(/@font-face \{([^}]*)\}/)[1];
+  assert.match(face, /font-family: Inter;/);
+  assert.match(face, /url\("assets\/inter-variable\.woff2"\) format\("woff2"\)/);
+  assert.ok(readFileSync(join(root, 'assets/inter-variable.woff2')).subarray(0, 4).toString() === 'wOF2');
+  assert.match(readFileSync(join(root, 'assets/inter-OFL.txt'), 'utf8'), /SIL Open Font License/);
+  assert.doesNotMatch(css, /font(-family)?:[^;}]*(Nunito|DM Sans)/, "a rule still names the old font");
+  assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/);
 });
