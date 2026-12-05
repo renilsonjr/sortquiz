@@ -163,3 +163,10 @@ def is_supervisor(conn, account_id) -> bool:
         (account_id, APPROVED),
     )
     return row is not None
+
+
+def keeps_tools(conn, account_id) -> bool:
+    """Who may give a test and keep a Time cards list: an approved
+    supervisor, and the owner (owner decision, 2026-12-04: the owner's Home
+    carries the same tools). Each still reads and changes only their own."""
+    return is_supervisor(conn, account_id) or is_active_owner(conn, account_id)

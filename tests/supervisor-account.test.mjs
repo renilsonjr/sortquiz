@@ -27,11 +27,14 @@ test('the sign-up words have Spanish, like the rest of that form', () => {
 });
 
 test('an approved supervisor gets five tabs: Home, Tests, Social, Play, Profile', () => {
-  const block = app.match(/if \(isSupervisor\(\)\) \{\s*return \[([\s\S]*?)\];/)[1];
+  const block = app.match(/if \(isStaff\(\)\) \{\s*return \[([\s\S]*?)\];/)[1];
   const ids = [...block.matchAll(/\['(\w+)'/g)].map((m) => m[1]);
   assert.deepEqual(ids, ['home', 'tests', 'social', 'play', 'profile']);
   // the flag is the session's own, never a guess from the screen
   assert.match(app, /function isSupervisor\(\) \{\s*return session\?\.supervisor === true;/);
+  // the owner gets the same dock and Home (owner decision, 2026-12-04)
+  assert.match(app, /function isOwner\(\) \{\s*return session\?\.is_owner === true;/);
+  assert.match(app, /function isStaff\(\) \{\s*return isSupervisor\(\) \|\| isOwner\(\);/);
 });
 
 test('a screen written for Quiz Cup, Handler or Versus lights Play; Practice lights Tests', () => {
@@ -96,14 +99,25 @@ test('an account that already exists can ask from Settings, and take the request
 // The supervisor's Home and the notice board (#565).
 test('a supervisor opens on their own Home: a welcome and the notice board', () => {
   // Home is decided in one place, before the player's Home is drawn
-  assert.match(app, /if \(isSupervisor\(\)\) return supervisorScreens\(\)\.showHome\(\);/);
+  assert.match(app, /if \(isStaff\(\)\) return supervisorScreens\(\)\.showHome\(\);/);
   const home = screens.slice(screens.indexOf('function showHome'), screens.indexOf('async function fillNotices'));
-  assert.match(home, /t\('Welcome, \{name\}', \{ name: account\(\)\?\.username \?\? '' \}\)/);
+  assert.match(home, /t\('Hi, \{name\}', \{ name \}\)/);
+  assert.match(home, /owner \? t\('Owner'\) : t\('Supervisor'\)/);
   assert.match(home, /t\('Notice board'\)/);
-  // no balance and no leaderboard on this screen
-  assert.doesNotMatch(home, /home-ident|home-podium|home-board-open|Your balance|leaderboard/i);
-  assert.match(home, /id="sv-go-tests"/);
-  assert.match(home, /id="sv-go-social"/);
+  // no balance on this screen, and the Quiz Cup podium is the owner's alone
+  assert.doesNotMatch(home, /home-ident|Your balance/);
+  const ownerOnly = home.match(/\$\{owner \? `\s*<section class="oh-sec">([\s\S]*?)<\/section>` : ''\}/)[1];
+  assert.match(ownerOnly, /t\('Quiz Cup leaderboard'\)/);
+  assert.match(ownerOnly, /id="home-podium"/);
+  assert.equal(home.split('home-podium').length - 1, 2, 'the podium is drawn outside the owner branch');
+  assert.match(home, /if \(owner\) \{[\s\S]*?fillPodium\(view\.querySelector\('#home-podium'\)\);\s*\}/);
+  // the four tools, each with its picture
+  for (const [id, art] of [['sv-go-tests', 'test'], ['sv-go-social', 'talk'], ['sv-go-cars', 'cars'], ['sv-go-employees', 'cards']]) {
+    assert.match(home, new RegExp(`tool\\('${id}', 't-${art}', ART\\.${art},`));
+  }
+  assert.match(home, /t\('Quick test'\)/);
+  assert.match(home, /t\('Time cards'\)/);
+  assert.match(home, /t\('Your toolbox'\)/);
 });
 
 test('the board is asked for each time Home opens, and drawn as the owner typed it', () => {
@@ -111,7 +125,11 @@ test('the board is asked for each time Home opens, and drawn as the owner typed 
   // every word of a notice goes through esc(): the owner's text is never markup
   assert.match(screens, /<b>\$\{esc\(notice\.title\)\}<\/b>/);
   assert.match(screens, /<p class="sv-body">\$\{esc\(notice\.body\)\}<\/p>/);
-  assert.match(screens, /notice\.pinned \? `<span class="sv-pin">\$\{esc\(t\('Pinned'\)\)\}<\/span>` : ''/);
+  // a pinned notice is a card of its own; the others open from a short list
+  assert.match(screens, /const pinned = notices\.filter\(\(notice\) => notice\.pinned\);/);
+  assert.match(screens, /<article class="oh-note">\$\{ART\.megaphone\}/);
+  assert.match(screens, /<details class="oh-brief">/);
+  assert.match(screens, /<small class="oh-clip">\$\{esc\(notice\.body\)\}<\/small>/);
   assert.match(screens, /t\('No notices yet\.'\)/);
   const html = read('../index.html');
   // line breaks the owner typed are kept
@@ -136,7 +154,9 @@ test('the owner writes, edits, pins and removes a notice', () => {
   assert.match(owner, /id="notice-body" rows="7" maxlength="1000"/);
   const es = createLanguage(null);
   es.set('es');
-  assert.equal(es.text('Welcome, {name}', { name: 'maria_t' }), 'Te damos la bienvenida, maria_t');
+  assert.equal(es.text('Hi, {name}', { name: 'maria_t' }), 'Hola, maria_t');
+  assert.equal(es.text('Quiz Cup leaderboard'), 'Clasificación de la Quiz Cup');
+  assert.equal(es.text('Time cards'), 'Tarjetas de tiempo');
   assert.equal(es.text('Notice board'), 'Tablón de avisos');
 });
 

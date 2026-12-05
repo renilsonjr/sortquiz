@@ -52,7 +52,7 @@ class CheckError(Exception):
 
 
 def _require_supervisor(conn, account_id) -> None:
-    if not supervisors.is_supervisor(conn, account_id):
+    if not supervisors.keeps_tools(conn, account_id):
         raise CheckError("Only a supervisor keeps an employee list.", forbidden=True)
 
 

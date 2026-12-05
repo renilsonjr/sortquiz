@@ -122,6 +122,9 @@ class LoginResponse(BaseModel):
     # so the page can draw the supervisor's dock straight after signing in,
     # without waiting for /me (#564)
     supervisor: bool = False
+    # the owner gets the same dock and Home tools, so the page needs this
+    # straight after signing in as well
+    is_owner: bool = False
 
 
 class AdminRegenerateRequest(BaseModel):
@@ -250,6 +253,7 @@ def login(request: Request, response: Response, payload: LoginRequest):
         "tag": account["tag"],
         "avatar": account["avatar"],
         "supervisor": account["supervisor_status"] == "approved",
+        "is_owner": account["is_owner"],
     }
 
 

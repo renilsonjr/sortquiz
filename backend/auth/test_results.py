@@ -48,7 +48,7 @@ class ResultError(Exception):
 
 
 def _require_supervisor(conn, account_id) -> None:
-    if not supervisors.is_supervisor(conn, account_id):
+    if not supervisors.keeps_tools(conn, account_id):
         raise ResultError("Only a supervisor gives tests.", forbidden=True)
 
 

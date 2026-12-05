@@ -200,8 +200,11 @@ class EmployeeCheckTests(unittest.TestCase):
         path = f"/api/supervisor/employees/history/{day['id']}"
         self.assertEqual(self._history(kim)["days"], [])
         self.assertEqual(kim.delete(path).status_code, 404)
-        for client in (owner, TestClient(self.app, headers=BROWSER)):
-            self.assertIn(client.get("/api/supervisor/employees/history").status_code, (401, 403))
+        # the owner keeps a list of their own, and never reads this one
+        self.assertEqual(self._history(owner)["days"], [])
+        self.assertEqual(owner.delete(path).status_code, 404)
+        anonymous = TestClient(self.app, headers=BROWSER)
+        self.assertEqual(anonymous.get("/api/supervisor/employees/history").status_code, 401)
         self.assertEqual(sam.delete(path).status_code, 204)
         self.assertEqual(self._history(sam)["days"], [])
         self.assertEqual(sam.delete(path).status_code, 404)
@@ -250,11 +253,23 @@ class EmployeeCheckTests(unittest.TestCase):
         self.assertEqual(kim.delete(path).status_code, 404)
         self.assertEqual(self._list(sam), [row])
 
+    def test_the_owner_keeps_a_list_of_their_own(self):
+        # owner decision 2026-12-04: the owner's Home carries the same tools
+        owner, _ = self._owner()
+        sam = self._supervisor(owner)
+        self._add(sam, "J. Rivera")
+        self.assertEqual(self._list(owner), [])
+        mine = self._add(owner, "A. Brooks")
+        self.assertEqual(mine.status_code, 201, mine.text)
+        self.assertEqual([row["name"] for row in self._list(owner)], ["A. Brooks"])
+        self.assertEqual([row["name"] for row in self._list(sam)], ["J. Rivera"])
+        self.assertEqual(owner.post("/api/supervisor/employees/new-day").status_code, 200)
+
     def test_only_a_supervisor_keeps_a_list(self):
         owner, _ = self._owner()
         player, _ = self._player("just_a_player")
         asked, _ = self._player("only_asked", supervisor=True)
-        for client in (player, asked, owner):
+        for client in (player, asked):
             self.assertEqual(self._add(client).status_code, 403)
             self.assertEqual(client.get("/api/supervisor/employees").status_code, 403)
             self.assertEqual(client.post("/api/supervisor/employees/new-day").status_code, 403)
