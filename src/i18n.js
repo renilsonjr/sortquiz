@@ -819,7 +819,7 @@ const ES = {
   'Text': 'Texto',
   'Pin to the top': 'Fijar arriba',
   'Show to players too': 'Mostrar también a los jugadores',
-  'Unticked, only supervisors and you can read it.': 'Sin marcar, solo los supervisores y tú pueden leerlo.',
+  'Unticked, only supervisors and you can read it. Players see a notice on Home only while it is pinned.': 'Sin marcar, solo los supervisores y tú pueden leerlo. Los jugadores ven un aviso en Inicio solo mientras está fijado.',
   'Everyone': 'Todos',
   'Supervisors only': 'Solo supervisores',
   'A notice needs a title.': 'Un aviso necesita un título.',

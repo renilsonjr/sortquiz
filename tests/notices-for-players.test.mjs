@@ -54,6 +54,8 @@ test('a player\'s Home asks for the board and stays hidden without one', () => {
   const fill = app.slice(app.indexOf('async function fillHomeNotices('), app.indexOf('function badgeProgress('));
   assert.match(fill, /if \(!body \|\| !section\.isConnected\) return;/);
   assert.match(fill, /if \(notices\.length === 0\) return;/);
+  // Only the pinned ones reach a player's Home; with none pinned it stays hidden.
+  assert.match(fill, /const notices = \(body\.notices \?\? \[\]\)\.filter\(\(notice\) => notice\.pinned\);/);
   assert.ok(fill.indexOf('if (notices.length === 0) return;') < fill.indexOf('section.hidden = false'));
 });
 
@@ -81,7 +83,7 @@ test('pinning a notice does not change who reads it', () => {
 });
 
 test('the new words have their Spanish', () => {
-  for (const key of ['Show to players too', 'Unticked, only supervisors and you can read it.', 'Everyone', 'Supervisors only']) {
+  for (const key of ['Show to players too', 'Unticked, only supervisors and you can read it. Players see a notice on Home only while it is pinned.', 'Everyone', 'Supervisors only']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
 });

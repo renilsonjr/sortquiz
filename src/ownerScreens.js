@@ -425,7 +425,7 @@ export function createOwnerScreens(deps) {
           <span class="check-box" aria-hidden="true"></span>
           <span class="check-label">${esc(t('Show to players too'))}</span>
         </label>
-        <p class="lab-intro notice-audience-note">${esc(t('Unticked, only supervisors and you can read it.'))}</p>
+        <p class="lab-intro notice-audience-note">${esc(t('Unticked, only supervisors and you can read it. Players see a notice on Home only while it is pinned.'))}</p>
         <p class="notice" id="notice-said" role="status" hidden></p>
         <button id="notice-save" class="primary" type="button">${esc(t(notice ? 'Save the notice' : 'Post the notice'))}</button>
         <button id="notice-cancel" class="ghost" type="button">${esc(t('Cancel'))}</button>
