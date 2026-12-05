@@ -881,6 +881,8 @@ const ES = {
   'Name': 'Nombre',
   'Time in for {name}': 'Hora de entrada de {name}',
   'Time out for {name}': 'Hora de salida de {name}',
+  'Clear time in for {name}': 'Borrar hora de entrada de {name}',
+  'Clear time out for {name}': 'Borrar hora de salida de {name}',
   'Note': 'Nota',
   'Note for {name}': 'Nota de {name}',
   'Time cards': 'Tarjetas de tiempo',

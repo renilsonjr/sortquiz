@@ -221,7 +221,7 @@ test('New hires opens from Home, saves every change, and asks before removing', 
   assert.match(hires, /apiSend\('PUT', `\/supervisor\/new-hires\/\$\{person\.id\}`, \{ \[name\]: value \}\)/);
   assert.match(hires, /apiSend\('DELETE', `\/supervisor\/new-hires\/\$\{person\.id\}`\)/);
   // a day that is not one is never sent
-  assert.match(hires, /value = cleanDay\(value\);\s+if \(value === null\) \{[\s\S]{0,260}?return;\s+\}\s+\}\s+const result = await apiSend\('PUT'/);
+  assert.match(hires, /value = cleanDay\(value\);\s+if \(value === null\) \{[\s\S]{0,260}?return;\s+\}\s+\}\s+const result = await \(saving = saving\.then\(\(\) => apiSend\('PUT'/);
   assert.match(hires, /type="number" inputmode="numeric" min="0" max="\$\{TRAINING_DAYS\}"/);
   assert.match(hires, /<progress max="\$\{TRAINING_DAYS\}" value="\$\{day\}"/);
   assert.match(hires, /value="\$\{esc\(person\.name\)\}"/);
@@ -242,4 +242,27 @@ test('New hires has its styles before the Handler block, a wide layout, and Span
   assert.equal(es.text('{n} days left', { n: 18 }), 'Faltan 18 días');
   assert.equal(es.text('Training done'), 'Capacitación terminada');
   assert.equal(es.text('{done} of {all} finished training', { done: 1, all: 4 }), '1 de 4 terminaron la capacitación');
+});
+
+test('a time being picked is not drawn over, and each time has a button that clears it', () => {
+  const emp = checks.slice(checks.indexOf('function showEmployeeCheck'), checks.indexOf('function confirmRemoveEmployee'));
+  // the picker says "change" while it is still open; the row waits
+  assert.match(checks, /const isPicker = \(input\) => input\?\.type === 'time' \|\| input\?\.type === 'date';/);
+  assert.match(emp, /if \(isPicker\(input\) && input === document\.activeElement\) \{ touchUp\(line, person\); return; \}/);
+  assert.match(emp, /rows\.addEventListener\('focusout'/);
+  // changes go one after the other, so the last one made is the one kept
+  assert.match(emp, /await \(saving = saving\.then\(\(\) => apiSend\('PUT', `\/supervisor\/employees\/\$\{person\.id\}`, change\)\)\)/);
+  // a button per time, there only when a time is written, sending ''
+  for (const name of ['time_in', 'time_out']) assert.match(checks, new RegExp(`timeCell\\(person, '${name}'`));
+  assert.match(checks, /data-clear="\$\{name\}" aria-label="\$\{esc\(clearLabel\)\}"\$\{person\[name\] \? '' : ' hidden'\}/);
+  assert.match(emp, /save\(line, person, \{ \[clear\.dataset\.clear\]: '' \}\)/);
+  assert.match(page, /\.ck-clear\[hidden\] \{ display: none; \}/);
+  // New hires waits the same way for its date
+  const hires = checks.slice(checks.indexOf('function showNewHires'), checks.indexOf('function confirmRemoveHire'));
+  assert.match(hires, /if \(isPicker\(event\.target\) && event\.target === document\.activeElement\) return;/);
+  assert.match(hires, /rows\.addEventListener\('focusout'/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('Clear time in for {name}', { name: 'Ana' }), 'Borrar hora de entrada de Ana');
+  assert.equal(es.text('Clear time out for {name}', { name: 'Ana' }), 'Borrar hora de salida de Ana');
 });

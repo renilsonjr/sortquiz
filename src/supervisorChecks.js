@@ -269,10 +269,15 @@ export function createSupervisorChecks(deps) {
     if (found.years === 0) return found.months === 0 ? t('New') : t('{m} mo', { m: found.months });
     return found.months === 0 ? t('{y} yr', { y: found.years }) : t('{y} yr {m} mo', { y: found.years, m: found.months });
   };
+  const isPicker = (input) => input?.type === 'time' || input?.type === 'date';
   const timeNow = () => {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   };
+
+  // A time, and next to it a way to take it off: a phone's time picker has
+  // no "clear" of its own, so without the button a time could never go.
+  const timeCell = (person, name, label, clearLabel) => `<span class="ck-time"><input class="ck-cell" type="time" data-field="${name}" value="${esc(person[name])}" aria-label="${esc(label)}"><button class="ck-clear" type="button" data-clear="${name}" aria-label="${esc(clearLabel)}"${person[name] ? '' : ' hidden'}>×</button></span>`;
 
   function employeeLine(person) {
     return `
@@ -280,8 +285,8 @@ export function createSupervisorChecks(deps) {
             <div class="ck-top">
               <label class="ck-tick"><input type="checkbox" data-field="present" ${person.present ? 'checked' : ''} aria-label="${esc(t('{name} is here', { name: person.name }))}"><i aria-hidden="true">✓</i></label>
               <input class="ck-cell ck-name" type="text" data-field="name" maxlength="40" autocomplete="off" value="${esc(person.name)}" aria-label="${esc(t('Name'))}">
-              <input class="ck-cell" type="time" data-field="time_in" value="${esc(person.time_in)}" aria-label="${esc(t('Time in for {name}', { name: person.name }))}">
-              <input class="ck-cell" type="time" data-field="time_out" value="${esc(person.time_out)}" aria-label="${esc(t('Time out for {name}', { name: person.name }))}">
+              ${timeCell(person, 'time_in', t('Time in for {name}', { name: person.name }), t('Clear time in for {name}', { name: person.name }))}
+              ${timeCell(person, 'time_out', t('Time out for {name}', { name: person.name }), t('Clear time out for {name}', { name: person.name }))}
             </div>
             <div class="ck-note">
               <label class="ck-since"><span>${esc(tenureText(person.since))}</span><input class="ck-cell" type="date" data-field="since" min="1950-01-01" max="${isoToday()}" value="${esc(person.since ?? '')}" aria-label="${esc(t('Start date for {name}', { name: person.name }))}"></label>
@@ -385,9 +390,42 @@ export function createSupervisorChecks(deps) {
     view.querySelector('#emp-new-day').addEventListener('click', () => confirmNewDay());
     view.querySelector('#emp-history').addEventListener('click', () => showEmployeeHistory());
 
-    // Every change goes to the server as it is made. If the server says
-    // no, the row goes back to what the server last agreed to.
-    rows.addEventListener('change', async (event) => {
+    // Every change goes to the server as it is made, one at a time so they
+    // arrive in the order they were made. If the server says no, the row
+    // goes back to what the server last agreed to.
+    let saving = Promise.resolve();
+    const sortedBy = () => ({ name: 'name', seniority: 'since', time_in: 'time_in' }[empOrder]);
+    // What a row shows besides its fields, set without drawing it again.
+    const touchUp = (line, person) => {
+      line.classList.toggle('ck-here', Boolean(person.present));
+      line.querySelector('.ck-since > span').textContent = tenureText(person.since);
+      line.querySelectorAll('[data-clear]').forEach((button) => { button.hidden = !person[button.dataset.clear]; });
+      count();
+    };
+    const save = async (line, person, change, input = null) => {
+      const result = await (saving = saving.then(() => apiSend('PUT', `/supervisor/employees/${person.id}`, change)));
+      if (!rows.isConnected) return;
+      if (result.ok && result.data) {
+        Object.assign(person, result.data);
+        tell('');
+      } else {
+        tell(refused(result));
+      }
+      if (!line.isConnected) return;
+      // A time or a date says "change" at every turn of the wheel on a
+      // phone, and at every digit on a computer, with its picker still
+      // open. Drawing the row again would close it under the finger, so
+      // the row is drawn when the field is left (see focusout below).
+      if (isPicker(input) && input === document.activeElement) { touchUp(line, person); return; }
+      // A change to what the list is sorted by moves the row, so the whole
+      // list is drawn again. Otherwise only this row is, so a field being
+      // typed in another row keeps its cursor.
+      if (sortedBy() in change && !rows.contains(document.activeElement)) { draw(); return; }
+      if (line.contains(document.activeElement)) { touchUp(line, person); return; }
+      line.outerHTML = employeeLine(person);
+      count();
+    };
+    rows.addEventListener('change', (event) => {
       const line = event.target.closest('[data-row]');
       const name = event.target.dataset.field;
       if (!line || !name) return;
@@ -396,23 +434,32 @@ export function createSupervisorChecks(deps) {
       const change = { [name]: name === 'present' ? event.target.checked : event.target.value };
       // arriving fills the time in, unless one is already written
       if (name === 'present' && event.target.checked && !person.time_in) change.time_in = timeNow();
-      const result = await apiSend('PUT', `/supervisor/employees/${person.id}`, change);
-      if (!rows.isConnected) return;
-      if (result.ok && result.data) {
-        Object.assign(person, result.data);
-        tell('');
-      } else {
-        tell(refused(result));
-      }
-      // A change to what the list is sorted by moves the row, so the whole
-      // list is drawn again. Otherwise only this row is, so a field being
-      // typed in another row keeps its cursor.
-      const sortedBy = { name: 'name', seniority: 'since', time_in: 'time_in' }[empOrder];
-      if (sortedBy && sortedBy in change) { draw(); return; }
-      line.outerHTML = employeeLine(person);
-      count();
+      save(line, person, change, event.target);
+    });
+    // Leaving a time or a date: once what it sent is answered, the row is
+    // drawn with what the server kept, in its place in the order.
+    rows.addEventListener('focusout', (event) => {
+      const input = event.target;
+      const line = input.closest?.('[data-row]');
+      if (!isPicker(input) || !line) return;
+      const person = people.find((entry) => entry.id === line.dataset.row);
+      if (!person) return;
+      saving.then(() => {
+        if (!line.isConnected) return;
+        if (sortedBy() === input.dataset.field && !rows.contains(document.activeElement)) { draw(); return; }
+        if (line.contains(document.activeElement)) { touchUp(line, person); return; }
+        line.outerHTML = employeeLine(person);
+        count();
+      });
     });
     rows.addEventListener('click', (event) => {
+      const clear = event.target.closest('[data-clear]');
+      if (clear) {
+        const line = clear.closest('[data-row]');
+        const person = people.find((entry) => entry.id === line?.dataset.row);
+        if (person) save(line, person, { [clear.dataset.clear]: '' });
+        return;
+      }
       if (!event.target.closest('[data-remove]')) return;
       const person = people.find((entry) => entry.id === event.target.closest('[data-row]')?.dataset.row);
       if (person) confirmRemoveEmployee(person);
@@ -662,6 +709,7 @@ export function createSupervisorChecks(deps) {
 
     // Every change goes to the server as it is made. If the server says
     // no, the row goes back to what the server last agreed to.
+    let saving = Promise.resolve();
     rows.addEventListener('change', async (event) => {
       const line = event.target.closest('[data-row]');
       const name = event.target.dataset.field;
@@ -677,7 +725,7 @@ export function createSupervisorChecks(deps) {
           return;
         }
       }
-      const result = await apiSend('PUT', `/supervisor/new-hires/${person.id}`, { [name]: value });
+      const result = await (saving = saving.then(() => apiSend('PUT', `/supervisor/new-hires/${person.id}`, { [name]: value })));
       if (!rows.isConnected) return;
       if (result.ok && result.data) {
         Object.assign(person, result.data);
@@ -685,10 +733,26 @@ export function createSupervisorChecks(deps) {
       } else {
         tell(refused(result));
       }
+      if (!line.isConnected) return;
+      // a date being picked is left alone until the field is left
+      if (isPicker(event.target) && event.target === document.activeElement) return;
       // a change to what the list is sorted by moves the row
       if (hireOrder === name) { draw(); return; }
       line.outerHTML = hireLine(person);
       count();
+    });
+    rows.addEventListener('focusout', (event) => {
+      const input = event.target;
+      const line = input.closest?.('[data-row]');
+      if (!isPicker(input) || !line) return;
+      const person = people.find((entry) => entry.id === line.dataset.row);
+      if (!person) return;
+      saving.then(() => {
+        if (!line.isConnected || line.contains(document.activeElement)) return;
+        if (hireOrder === input.dataset.field && !rows.contains(document.activeElement)) { draw(); return; }
+        line.outerHTML = hireLine(person);
+        count();
+      });
     });
     rows.addEventListener('click', (event) => {
       if (!event.target.closest('[data-remove]')) return;
