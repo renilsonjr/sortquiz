@@ -15,8 +15,9 @@ const root = new URL('..', import.meta.url).pathname;
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
 // the graph, walked the way the browser walks it: each import's URL is
-// path plus token, resolved against the importer
-function importGraph() {
+// path plus token, resolved against the importer. `lazy: true` also follows
+// `import('...')`, the modules fetched only when a screen first needs them.
+function importGraph({ lazy = false } = {}) {
   const edges = new Map();   // file -> query it is imported with
   const variants = new Map(); // file -> Set of queries seen
   const seen = new Set();
@@ -24,8 +25,9 @@ function importGraph() {
     if (seen.has(file)) return;
     seen.add(file);
     const src = readFileSync(join(root, file), 'utf8');
-    for (const m of src.matchAll(/import[^;]*?['"](\.{1,2}\/[^'"]+)['"]/gs)) {
-      const spec = m[1];
+    for (const m of src.matchAll(/\bimport(\s*\()?[^;]*?['"](\.{1,2}\/[^'"]+)['"]/gs)) {
+      if (m[1] && !lazy) continue;
+      const spec = m[2];
       const target = normalize(join(dirname(file), spec.split('?')[0]));
       const query = spec.includes('?') ? '?' + spec.split('?')[1] : '';
       edges.set(target, query);
@@ -47,7 +49,7 @@ test('every module is named up front, and nothing else is', () => {
 });
 
 test('no module is imported under two different URLs', () => {
-  const { variants } = importGraph();
+  const { variants } = importGraph({ lazy: true });
   const doubled = [...variants.entries()].filter(([, qs]) => qs.size > 1).map(([f]) => f);
   // levels.js was, and the browser downloaded and ran it twice
   assert.deepEqual(doubled, []);
@@ -82,7 +84,7 @@ test('the spin respects reduced motion', () => {
 test('every src file on disk is part of the graph or an entry', () => {
   // a module nobody imports is dead weight the page still preloads if
   // listed by hand; keeping the two in step starts with knowing the set
-  const { edges } = importGraph();
+  const { edges } = importGraph({ lazy: true });
   const onDisk = [];
   const dig = (d) => {
     for (const f of readdirSync(join(root, d))) {
@@ -95,4 +97,19 @@ test('every src file on disk is part of the graph or an entry', () => {
   const reachable = new Set([...edges.keys(), 'src/app.js', 'src/auth.js']);
   const orphans = onDisk.filter((f) => !reachable.has(f));
   assert.deepEqual(orphans, []);
+});
+
+test('the staff screens are fetched when wanted, not with the app', () => {
+  // About 150 KB that only owner and supervisor accounts use: a player's
+  // phone should neither download nor run them.
+  const app = readFileSync(join(root, 'src/app.js'), 'utf8');
+  for (const file of ['ownerScreens.js', 'supervisorScreens.js']) {
+    assert.match(app, new RegExp(`await import\\('\\./${file.replace('.', '\\.')}'\\)`), file);
+    assert.doesNotMatch(app, new RegExp(`from '\\./${file.replace('.', '\\.')}'`), `${file} is imported up front again`);
+  }
+  const { edges } = importGraph();
+  for (const file of ['src/ownerScreens.js', 'src/supervisorScreens.js', 'src/supervisorChecks.js']) {
+    assert.ok(!edges.has(file), `${file} is part of the up-front graph`);
+    assert.doesNotMatch(html, new RegExp(`modulepreload" href="${file}`), `${file} is preloaded`);
+  }
 });

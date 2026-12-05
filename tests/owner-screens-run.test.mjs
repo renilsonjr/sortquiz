@@ -104,7 +104,7 @@ test('app.js hands over every name the owner screens ask for', async () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
   const names = (text) => [...text.matchAll(/([A-Za-z]+)\s*(?=[,:}])/g)].map((m) => m[1]);
   const asked = read('../src/ownerScreens.js').match(/const \{([^}]*)\} = deps;/)[1];
-  const handed = read('../src/app.js').match(/createOwnerScreens\(\{([\s\S]*?)\n    \}\);/)[1]
+  const handed = read('../src/app.js').match(/createOwnerScreens\(\{([\s\S]*?)\n  \}\);/)[1]
     .replace(/=>.*$/gm, '');
   const missing = names(asked).filter((name) => !names(handed).includes(name));
   assert.ok(names(asked).length >= 10, 'could not read the list the screens ask for');

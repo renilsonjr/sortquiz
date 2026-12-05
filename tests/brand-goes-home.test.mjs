@@ -57,7 +57,7 @@ test('the question is a modal dialog that keeps the match behind it', () => {
 });
 
 test('a new screen closes the question', () => {
-  assert.match(app, /function render\(node\) \{\n  closeLeaveAsk\(\);/);
+  assert.match(app, /function render\(node\) \{\n  screenSerial \+= 1;\n  closeLeaveAsk\(\);/);
 });
 
 test('Ranked: the brand opens the quit question, and quitting from it goes Home', () => {

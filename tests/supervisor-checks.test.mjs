@@ -108,7 +108,8 @@ test('both tools open from the supervisor Home and go back to it', () => {
   assert.match(screens, /#sv-go-employees'\)\.addEventListener\('click', \(\) => checks\.showEmployeeCheck\(\)\)/);
   assert.match(checks, /#ck-back'\)\.addEventListener\('click', showHome\)/);
   assert.match(app, /storage: typeof localStorage === 'undefined' \? null : localStorage/);
-  assert.match(page, /<link rel="modulepreload" href="src\/supervisorChecks\.js">/);
+  // fetched with the supervisor screens, only for staff (boot-preload.test.mjs)
+  assert.doesNotMatch(page, /<link rel="modulepreload" href="src\/supervisorChecks\.js">/);
 });
 
 test('the sheet styles sit before the Handler block, and the wide layout puts the note on the line', () => {
