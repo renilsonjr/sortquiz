@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createLanguage } from '../src/i18n.js';
 import {
   CAR_KEY, CAR_MAX_DIGITS, CAR_NOTE_MAX, cleanNumber, compareNumbers, sortNumbers, sortCars, readCarList, tenure, sortPeople,
+  TRAINING_DAYS, cleanDay, sortHires,
 } from '../src/supervisorChecks.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -84,7 +85,8 @@ test('Employee check asks before removing a name or starting a new day', () => {
   assert.match(checks, /function confirmNewDay\(\)/);
   assert.match(checks, /confirmClearCars\(\)/);
   assert.match(checks, /function confirmRemoveDay\(day\)/);
-  assert.equal(checks.match(/id="ck-keep" class="primary"/g).length, 4);
+  assert.match(checks, /function confirmRemoveHire\(person\)/);
+  assert.equal(checks.match(/id="ck-keep" class="primary"/g).length, 5);
 });
 
 test('what a person typed is drawn as text, and the limits match the server', () => {
@@ -126,7 +128,7 @@ test('the two tools speak Spanish', () => {
 });
 
 test('a closed day is read in History for 30 days, and never changed there', () => {
-  const history = checks.slice(checks.indexOf('// -- Employee check: the days that were closed'));
+  const history = checks.slice(checks.indexOf('// -- Employee check: the days that were closed'), checks.indexOf('// -- New hires'));
   assert.match(history, /api\('\/supervisor\/employees\/history'\)/);
   assert.match(history, /apiSend\('DELETE', `\/supervisor\/employees\/history\/\$\{day\.id\}`\)/);
   // read only: the one write is removing a day
@@ -182,4 +184,62 @@ test('the Since field is sent like every other change, and the order is only a v
   es.set('es');
   assert.equal(es.text('Seniority'), 'Antigüedad');
   assert.equal(es.text('{y} yr {m} mo', { y: 7, m: 8 }), '7 a 8 m');
+});
+
+test('New hires reads a training day as a whole number inside the pack', () => {
+  assert.equal(TRAINING_DAYS, 30);
+  assert.match(read('../backend/auth/new_hires.py'), /^TRAINING_DAYS = 30$/m);
+  assert.equal(cleanDay('12'), 12);
+  assert.equal(cleanDay(' 0 '), 0);
+  assert.equal(cleanDay('30'), 30);
+  for (const bad of ['31', '-1', '2.5', '', 'ten', null, undefined, '1e1']) assert.equal(cleanDay(bad), null, String(bad));
+});
+
+test('New hires sorts A to Z, by start date and by training day', () => {
+  const list = [
+    { id: 'a', name: 'maria', since: '2026-11-20', day: 12 },
+    { id: 'b', name: 'Andre', since: '', day: 0 },
+    { id: 'c', name: 'Zoe', since: '2026-10-01', day: 30 },
+    { id: 'd', name: 'Ben', since: '2026-11-20', day: 0 },
+  ];
+  const ids = (order) => sortHires(list, order).map((person) => person.id).join('');
+  assert.equal(ids('name'), 'bdac');
+  // earliest start first, no date last, equal dates in the order added
+  assert.equal(ids('since'), 'cadb');
+  // fewest days first; day 0 is a value, not a blank
+  assert.equal(ids('day'), 'bdac');
+  assert.equal(ids(''), 'abcd');
+  assert.equal(list.map((person) => person.id).join(''), 'abcd');
+});
+
+test('New hires opens from Home, saves every change, and asks before removing', () => {
+  assert.match(screens, /tool\('sv-go-hires', 't-hires', ART\.hires, t\('New hires'\)/);
+  assert.match(screens, /#sv-go-hires'\)\.addEventListener\('click', \(\) => checks\.showNewHires\(\)\)/);
+  const hires = checks.slice(checks.indexOf('// -- New hires'));
+  assert.match(hires, /api\('\/supervisor\/new-hires'\)/);
+  assert.match(hires, /apiSend\('POST', '\/supervisor\/new-hires', \{ name \}\)/);
+  assert.match(hires, /apiSend\('PUT', `\/supervisor\/new-hires\/\$\{person\.id\}`, \{ \[name\]: value \}\)/);
+  assert.match(hires, /apiSend\('DELETE', `\/supervisor\/new-hires\/\$\{person\.id\}`\)/);
+  // a day that is not one is never sent
+  assert.match(hires, /value = cleanDay\(value\);\s+if \(value === null\) \{[\s\S]{0,260}?return;\s+\}\s+\}\s+const result = await apiSend\('PUT'/);
+  assert.match(hires, /type="number" inputmode="numeric" min="0" max="\$\{TRAINING_DAYS\}"/);
+  assert.match(hires, /<progress max="\$\{TRAINING_DAYS\}" value="\$\{day\}"/);
+  assert.match(hires, /value="\$\{esc\(person\.name\)\}"/);
+  for (const order of ['name', 'since', 'day']) assert.ok(hires.includes(`data-order="${order}"`), order);
+  assert.match(hires, /view\.querySelector\('#ck-back'\)\.addEventListener\('click', showHome\)/);
+});
+
+test('New hires has its styles before the Handler block, a wide layout, and Spanish', () => {
+  const handler = page.indexOf('Handler, the conveyor mini-game (#395)');
+  assert.ok(page.indexOf('.ck-hire .ck-note') > 0 && page.indexOf('.ck-hire .ck-note') < handler);
+  assert.ok(page.indexOf('.t-hires') < handler);
+  const wide = page.slice(page.lastIndexOf('@media (min-width: 900px)'));
+  assert.match(wide, /\.ck-hire \.ck-top, \.ck-hire \.ck-note \{ display: contents; \}/);
+  assert.match(wide, /\.oh-tools \{ grid-template-columns: repeat\(5, 1fr\); \}/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('New hires'), 'Nuevos empleados');
+  assert.equal(es.text('{n} days left', { n: 18 }), 'Faltan 18 días');
+  assert.equal(es.text('Training done'), 'Capacitación terminada');
+  assert.equal(es.text('{done} of {all} finished training', { done: 1, all: 4 }), '1 de 4 terminaron la capacitación');
 });

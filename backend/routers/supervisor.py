@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from backend.auth import employee_check, notices, social, test_results
+from backend.auth import employee_check, new_hires, notices, social, test_results
 from backend.routers.deps import current_account, get_db, require_recent_reauth, utc
 from backend.text_input import PlainText
 
@@ -472,3 +472,86 @@ def social_unlike(post_id: str, account: dict = Depends(current_account), conn=D
         raise _social_refusal(error) from None
     conn.commit()
     return found
+
+
+# New hires: the supervisor's own list of people in their training pack.
+# The rule lives in backend/auth/new_hires.py. Every route acts on the
+# session's own account, and nobody else reads the list.
+class HireChange(BaseModel):
+    # only the fields that are sent are changed; a start date sent as null
+    # or "" clears it
+    name: PlainText | None = None
+    since: PlainText | None = None
+    # the day of the training pack the person has reached
+    day: int | None = None
+
+
+def hire_json(row) -> dict:
+    return {
+        "id": str(row["id"]),
+        "name": row["hire_name"],
+        "since": row["start_date"].isoformat() if row["start_date"] else "",
+        "day": row["training_day"],
+    }
+
+
+@router.get("/new-hires")
+def my_new_hires(account: dict = Depends(current_account), conn=Depends(get_db)):
+    try:
+        rows = new_hires.mine(conn, account["id"])
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    return {
+        "hires": [hire_json(row) for row in rows],
+        "kept_days": new_hires.RETENTION_DAYS,
+        "training_days": new_hires.TRAINING_DAYS,
+        "limits": {"name": new_hires.NAME_MAX},
+    }
+
+
+@router.post("/new-hires", status_code=status.HTTP_201_CREATED)
+def add_new_hire(
+    payload: EmployeeRequest, account: dict = Depends(current_account), conn=Depends(get_db)
+):
+    try:
+        row = new_hires.add(conn, account["id"], name=payload.name)
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    conn.commit()
+    return hire_json(row)
+
+
+@router.put("/new-hires/{row_id}")
+def change_new_hire(
+    row_id: str,
+    payload: HireChange,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    wanted = _employee_id(row_id)
+    # a name or a day sent as null is not a change; a start date sent as
+    # null is: it clears it
+    changes = {
+        field: getattr(payload, field)
+        for field in payload.model_fields_set
+        if getattr(payload, field) is not None or field == "since"
+    }
+    try:
+        row = new_hires.change(conn, account["id"], wanted, changes)
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    conn.commit()
+    return hire_json(row)
+
+
+@router.delete("/new-hires/{row_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_new_hire(
+    row_id: str, account: dict = Depends(current_account), conn=Depends(get_db)
+):
+    wanted = _employee_id(row_id)
+    try:
+        new_hires.remove(conn, account["id"], wanted)
+    except employee_check.CheckError as error:
+        raise check_refusal(error) from None
+    conn.commit()
+    return None

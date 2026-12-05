@@ -253,7 +253,7 @@ export function createSupervisorScreens(deps) {
           </details>`;
   }
 
-  // Home's four pictures, one per tool, drawn for this screen (owner,
+  // Home's five pictures, one per tool, drawn for this screen (owner,
   // 2026-12-04). They take the theme's own ink, panel and gold, so they
   // follow day and night; each tile adds one colour of its own (--tint).
   const ART = {
@@ -288,6 +288,13 @@ export function createSupervisorScreens(deps) {
       <circle class="gold" cx="23" cy="41" r="6"/><rect class="soft" x="33" y="38" width="16" height="6" rx="3"/><rect class="tint" x="58" y="35" width="11" height="11" rx="3.5"/><path class="ink" d="m60.5 40.500 2.3 2.3 4-4.600"/>
       <circle class="paper" cx="23" cy="57" r="6"/><rect class="soft" x="33" y="54" width="22" height="6" rx="3"/><rect class="paper" x="58" y="51" width="11" height="11" rx="3.5"/>
       <circle class="gold" cx="86" cy="26" r="15"/><path class="ink" d="M86 17v9l6 4"/>
+    </svg>`,
+    // someone new, the star that marks them, and how far along the pack they are
+    hires: `<svg class="ill" viewBox="0 0 108 80" aria-hidden="true">
+      <circle class="tint" cx="32" cy="24" r="12"/><path class="tint" d="M10 66a22 20 0 0 1 44 0z"/>
+      <path class="gold" d="m82 5 4.200 8.600 9.400 1.300-6.800 6.600 1.600 9.400L82 26.500l-8.400 4.400 1.600-9.400-6.800-6.600 9.400-1.300z"/>
+      <rect class="paper" x="60" y="44" width="42" height="12" rx="6"/><path class="gold" d="M66 44h18v12H66a6 6 0 0 1 0-12z"/>
+      <path class="ink" d="M10 72h92"/>
     </svg>`,
     megaphone: '<svg class="ill" viewBox="0 0 36 36" aria-hidden="true"><path class="gold" d="M6 14h6l12-7v22l-12-7H6z"/><path class="ink" d="M11 22l2 8h4l-2-8M28 13a6 6 0 0 1 0 10"/></svg>',
   };
@@ -328,7 +335,8 @@ export function createSupervisorScreens(deps) {
             tool('sv-go-tests', 't-test', ART.test, t('Quick test'), t('Hand over your phone for a 5-question or full test'))
             }${tool('sv-go-social', 't-talk', ART.talk, t('Sort Social'), owner ? t('Posts from your supervisors') : t('Talk with the other supervisors'))
             }${tool('sv-go-cars', 't-cars', ART.cars, t('Car check'), t('Type the car numbers, put them in order'))
-            }${tool('sv-go-employees', 't-cards', ART.cards, t('Time cards'), t('Tick who arrived, times in and out, notes'))}
+            }${tool('sv-go-employees', 't-cards', ART.cards, t('Time cards'), t('Tick who arrived, times in and out, notes'))
+            }${tool('sv-go-hires', 't-hires', ART.hires, t('New hires'), t('Start dates and training pack days'))}
           </div>
         </section>
         <aside class="lab-disclaimer" aria-label="${esc(t('Independent practice'))}">
@@ -340,6 +348,7 @@ export function createSupervisorScreens(deps) {
     view.querySelector('#sv-go-social').addEventListener('click', () => showSocial());
     view.querySelector('#sv-go-cars').addEventListener('click', () => checks.showCarCheck());
     view.querySelector('#sv-go-employees').addEventListener('click', () => checks.showEmployeeCheck());
+    view.querySelector('#sv-go-hires').addEventListener('click', () => checks.showNewHires());
     if (owner) {
       view.querySelector('#oh-new-notice').addEventListener('click', () => showOwnerNotices());
       view.querySelector('#oh-board-open').addEventListener('click', () => showLeaderboard());
