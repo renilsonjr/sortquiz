@@ -2754,7 +2754,9 @@ async function fillHomeNotices(section) {
   if (!section) return;
   const body = await api('/supervisor/notices');
   if (!body || !section.isConnected) return;
-  const notices = body.notices ?? [];
+  // Home shows the pinned notices only: the short list under them pushed the
+  // Quiz Cup card off the first screen, and the owner asked for it gone.
+  const notices = (body.notices ?? []).filter((notice) => notice.pinned);
   if (notices.length === 0) return;
   section.querySelector('#home-notices-list').innerHTML = noticeBoardMarkup(notices, { t, esc, language });
   section.hidden = false;
