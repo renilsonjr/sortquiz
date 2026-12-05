@@ -1489,6 +1489,17 @@
   /* Theme toggle button in the header (sun/moon), matching the glass language
      buttons. */
   .lab-top-actions { display: flex; align-items: center; gap: 7px; }
+  /* The header's one button and the panel it opens (2026-12-05). The panel
+     hangs under the header and over the page, so opening it moves nothing:
+     on a timed question the label and the belts stay where the thumb
+     expects them. Its surface is the opaque panel colour, not the glass,
+     so the page does not show through the three rows. */
+  .lab-top { position: relative; }
+  .lab-quick { position: absolute; z-index: 30; top: calc(100% - 6px); left: 18px; right: 18px; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: var(--r-sm); border: 1px solid var(--glass-border); background: var(--panel); box-shadow: var(--glass-shadow); }
+  .lab-quick[hidden] { display: none; }
+  .lab-quick-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px 4px 12px; font-size: 15px; font-weight: 800; }
+  .lab-quick-row + .lab-quick-row { border-top: 1px solid var(--glass-border-subtle, var(--glass-border)); }
+  #top-quick[aria-expanded="true"] { border-color: var(--gold-ring, var(--gold)); }
   .lab-theme-btn { background: var(--glass-surface-sub); border: 1px solid var(--glass-border); color: var(--gold); border-radius: var(--r-sm); padding: 8px 11px; font-size: 16px; line-height: 1; cursor: pointer; backdrop-filter: var(--blur-md); -webkit-backdrop-filter: var(--blur-md); }
 
 
