@@ -224,8 +224,12 @@ test('every poll stops when its screen leaves the page', () => {
 
 test('Versus is a tab for signed-in players only', () => {
   const tabs = appSource.slice(appSource.indexOf('function navTabs()'), appSource.indexOf('function labPage('));
-  assert.ok(tabs.indexOf("tabs.push(['versus'") > tabs.indexOf('if (signedIn())'));
-  assert.match(appSource, /else if \(button\.dataset\.nav === 'versus'\) showVersus\(\);/);
+  // 2026-12-05: Versus is reached from the Play tab, which only a
+  // signed-in player has; a guest's tabs do not name it at all.
+  const guest = tabs.slice(tabs.lastIndexOf('return ['));
+  assert.doesNotMatch(guest, /versus|'play'/);
+  assert.match(tabs, /if \(signedIn\(\)\) \{\s*return \[[\s\S]*\['play', ICONS\.play, t\('Play'\)\]/);
+  assert.match(appSource, /if \(mode === 'versus'\) showVersus\(\);/);
 });
 
 // ------------------------------------------------------------- the language

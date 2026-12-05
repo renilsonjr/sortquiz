@@ -121,7 +121,9 @@ test('the app speaks English and Spanish, and these screens add no third languag
 test('Home shows the bar under the Quiz Cup card, for a signed-in player only', () => {
   const home = app.slice(app.indexOf('function showStart()'), app.indexOf('async function fillLaunchCallout'));
   const hero = home.slice(home.indexOf('home-split-hero'), home.indexOf('home-split-board'));
-  assert.match(hero, /\$\{signedIn\(\) \? '<div id="home-chart" hidden><\/div>' : ''\}/);
+  // 2026-12-05: the chart is one of two tiles under the card, beside the
+  // standings. Still for a signed-in player only, still hidden until read.
+  assert.match(hero, /\$\{signedIn\(\) \? `<div class="home-tiles">\s*<div id="home-chart" hidden><\/div>/);
   assert.ok(hero.indexOf('id="home-ranked"') < hero.indexOf('id="home-chart"'), 'the bar sits under the Quiz Cup card');
   assert.match(home, /fillHomeCard\(view\.querySelector\('#home-chart'\), \(\) => showChartProgress\(showStart, 'home'\)\)/);
 });

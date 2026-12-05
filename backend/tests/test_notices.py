@@ -66,9 +66,10 @@ class NoticeBoardTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200, res.text)
         return client
 
-    def _write(self, owner, title, body="", pinned=False):
+    def _write(self, owner, title, body="", pinned=False, audience="supervisors"):
         res = owner.post(
-            "/api/ranked/owner/notices", json={"title": title, "body": body, "pinned": pinned}
+            "/api/ranked/owner/notices",
+            json={"title": title, "body": body, "pinned": pinned, "audience": audience},
         )
         self.assertEqual(res.status_code, 201, res.text)
         return res.json()
@@ -107,24 +108,78 @@ class NoticeBoardTests(unittest.TestCase):
         titles = [n["title"] for n in owner.get("/api/supervisor/notices").json()["notices"]]
         self.assertEqual(titles, ["pinned", "last", "first"])
 
-    def test_a_player_cannot_read_the_board(self):
+    def test_a_player_reads_only_what_is_for_everyone(self):
         owner, _ = self._owner()
         self._write(owner, "for supervisors")
+        self._write(owner, "for the building", "Parking lot B is closed.", audience="everyone")
         player, _ = self._player("just_a_player")
-        self.assertEqual(player.get("/api/supervisor/notices").status_code, 403)
+        found = player.get("/api/supervisor/notices")
+        self.assertEqual(found.status_code, 200, found.text)
+        self.assertEqual([n["title"] for n in found.json()["notices"]], ["for the building"])
         # asking to be a supervisor is not being one
         asked, _ = self._player("only_asked", supervisor=True)
-        self.assertEqual(asked.get("/api/supervisor/notices").status_code, 403)
+        titles = [n["title"] for n in asked.get("/api/supervisor/notices").json()["notices"]]
+        self.assertEqual(titles, ["for the building"])
+        # a guest has no account and reads nothing
         anonymous = TestClient(self.app, headers=BROWSER)
         self.assertEqual(anonymous.get("/api/supervisor/notices").status_code, 401)
 
-    def test_a_removed_supervisor_stops_reading(self):
+    def test_a_player_with_nothing_to_read_gets_an_empty_board(self):
         owner, _ = self._owner()
+        self._write(owner, "for supervisors")
+        player, _ = self._player("just_a_player")
+        self.assertEqual(player.get("/api/supervisor/notices").json(), {"notices": []})
+
+    def test_staff_read_both_audiences(self):
+        owner, _ = self._owner()
+        sam = self._supervisor(owner)
+        self._write(owner, "staff only")
+        self._write(owner, "all hands", audience="everyone")
+        for reader in (owner, sam):
+            found = {n["title"]: n["audience"] for n in reader.get("/api/supervisor/notices").json()["notices"]}
+            self.assertEqual(found, {"staff only": "supervisors", "all hands": "everyone"})
+
+    def test_a_notice_is_for_supervisors_unless_the_owner_says_everyone(self):
+        owner, _ = self._owner()
+        # a page that does not send the field (an older tab) publishes to nobody new
+        res = owner.post("/api/ranked/owner/notices", json={"title": "old page"})
+        self.assertEqual(res.status_code, 201, res.text)
+        self.assertEqual(res.json()["audience"], "supervisors")
+        player, _ = self._player("just_a_player")
+        self.assertEqual(player.get("/api/supervisor/notices").json(), {"notices": []})
+
+    def test_the_owner_can_open_a_notice_to_everyone_and_close_it_again(self):
+        owner, _ = self._owner()
+        notice = self._write(owner, "Hours", "Mon-Thu 5 PM")
+        player, _ = self._player("just_a_player")
+        opened = owner.put(
+            f"/api/ranked/owner/notices/{notice['id']}",
+            json={"title": "Hours", "body": "Mon-Thu 5 PM", "pinned": False, "audience": "everyone"},
+        )
+        self.assertEqual(opened.status_code, 200, opened.text)
+        self.assertEqual(len(player.get("/api/supervisor/notices").json()["notices"]), 1)
+        closed = owner.put(
+            f"/api/ranked/owner/notices/{notice['id']}",
+            json={"title": "Hours", "body": "Mon-Thu 5 PM", "pinned": False, "audience": "supervisors"},
+        )
+        self.assertEqual(closed.status_code, 200, closed.text)
+        self.assertEqual(player.get("/api/supervisor/notices").json(), {"notices": []})
+
+    def test_an_unknown_audience_is_refused(self):
+        owner, _ = self._owner()
+        res = owner.post("/api/ranked/owner/notices", json={"title": "x", "audience": "guests"})
+        self.assertEqual(res.status_code, 422, res.text)
+
+    def test_a_removed_supervisor_reads_as_a_player_again(self):
+        owner, _ = self._owner()
+        self._write(owner, "staff only")
+        self._write(owner, "all hands", audience="everyone")
         sam, sam_id = self._player("sam_super", supervisor=True)
         owner.post(f"/api/ranked/owner/supervisors/{sam_id}/approve")
-        self.assertEqual(sam.get("/api/supervisor/notices").status_code, 200)
+        self.assertEqual(len(sam.get("/api/supervisor/notices").json()["notices"]), 2)
         self.assertEqual(owner.delete(f"/api/ranked/owner/supervisors/{sam_id}").status_code, 204)
-        self.assertEqual(sam.get("/api/supervisor/notices").status_code, 403)
+        titles = [n["title"] for n in sam.get("/api/supervisor/notices").json()["notices"]]
+        self.assertEqual(titles, ["all hands"])
 
     # -- writing -------------------------------------------------------
 
