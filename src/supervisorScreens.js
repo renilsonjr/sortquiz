@@ -7,6 +7,7 @@
 // (#568) is the feed supervisors and the owner share. Car check and
 // Employee check, two tools on Home, live in supervisorChecks.js.
 import { createSupervisorChecks } from './supervisorChecks.js';
+import { noticeBoardMarkup } from './noticeBoard.js';
 
 export function createSupervisorScreens(deps) {
   const {
@@ -230,29 +231,6 @@ export function createSupervisorScreens(deps) {
     return view;
   }
 
-  // One notice, as the owner typed it. The text is escaped and its line
-  // breaks are kept by the stylesheet (.sv-body), so a list of hours stays
-  // a list. Shared with nobody: the owner's screen draws its own rows.
-  // A pinned notice is a card with the megaphone; the others are a short
-  // list, one line each, that opens to the whole text.
-  const posted = (notice) => esc(t('Posted {date}', { date: language.date(notice.created_at) }));
-  function noticeCard(notice) {
-    return `
-        <article class="oh-note">${ART.megaphone}
-          <b>${esc(notice.title)}</b>
-          ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
-          <span class="sv-meta">${esc(t('Pinned'))} · ${posted(notice)}</span>
-        </article>`;
-  }
-  function noticeBrief(notice) {
-    return `
-          <details class="oh-brief">
-            <summary><i class="oh-dot" aria-hidden="true"></i><span><b>${esc(notice.title)}</b>${notice.body ? `<small class="oh-clip">${esc(notice.body)}</small>` : ''}</span></summary>
-            ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
-            <span class="sv-meta">${posted(notice)}</span>
-          </details>`;
-  }
-
   // Home's five pictures, one per tool, drawn for this screen (owner,
   // 2026-12-04). They take the theme's own ink, panel and gold, so they
   // follow day and night; each tile adds one colour of its own (--tint).
@@ -296,7 +274,6 @@ export function createSupervisorScreens(deps) {
       <rect class="paper" x="60" y="44" width="42" height="12" rx="6"/><path class="gold" d="M66 44h18v12H66a6 6 0 0 1 0-12z"/>
       <path class="ink" d="M10 72h92"/>
     </svg>`,
-    megaphone: '<svg class="ill" viewBox="0 0 36 36" aria-hidden="true"><path class="gold" d="M6 14h6l12-7v22l-12-7H6z"/><path class="ink" d="M11 22l2 8h4l-2-8M28 13a6 6 0 0 1 0 10"/></svg>',
   };
   const tool = (id, tint, art, name, blurb) => `
             <button id="${id}" class="oh-tool ${tint}" type="button"><span class="oh-art">${art}</span><b>${esc(name)}</b><small>${esc(blurb)}</small></button>`;
@@ -383,10 +360,7 @@ export function createSupervisorScreens(deps) {
       box.innerHTML = `<p class="lab-intro">${esc(t('No notices yet.'))}</p>`;
       return;
     }
-    const pinned = notices.filter((notice) => notice.pinned);
-    const rest = notices.filter((notice) => !notice.pinned);
-    box.innerHTML = pinned.map(noticeCard).join('')
-      + (rest.length ? `<div class="oh-briefs">${rest.map(noticeBrief).join('')}</div>` : '');
+    box.innerHTML = noticeBoardMarkup(notices, { t, esc, language });
   }
 
   function showPlay() {

@@ -17,6 +17,7 @@ import { weakSpotRound } from './weakSpots.js';
 import { labelFor, labelForQuestion, labelMarkup } from './label.js';
 import { currentColorVision, setColorVision, beltPaint, beltName } from './colorVision.js';
 import { escapeHtml as esc } from './common.js';
+import { noticeBoardMarkup } from './noticeBoard.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
 import { createAttemptClient } from './attemptClient.js';
@@ -2487,6 +2488,15 @@ function showStart() {
       </div>` : ''}
       ${seasonBubbleMarkup('launch-callout')}
       ${seasonBubbleMarkup('home-hat-notice')}
+      ${/* The owner's announcements that are written for everyone (owner,
+            2026-12-05). The same board a supervisor reads, drawn the same
+            way. Hidden until the read comes back with something: a player
+            with no notice to read sees no empty box. A guest has no account
+            to read as. */ ''}
+      ${signedIn() ? `<section class="home-stripe" id="home-notices" hidden>
+        <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
+        <div class="sv-stack" id="home-notices-list"></div>
+      </section>` : ''}
       <div id="home-tiebreak" hidden></div>
       <div class="home-split">
       <!-- One card says where the player stands and how to play: the balance
@@ -2598,7 +2608,21 @@ function showStart() {
   view.querySelector('#viewlog').addEventListener('click', showLog);
   fillLaunchCallout(view);
   if (signedIn()) fillHatNotice(view.querySelector('#home-hat-notice'));
+  if (signedIn()) fillHomeNotices(view.querySelector('#home-notices'));
   if (signedIn()) fillTiebreakCallout(view.querySelector('#home-tiebreak'), { onlyToPlay: true });
+}
+
+// The notice board on a player's Home. The server decides what this account
+// may read; a failed read or an empty board leaves the section hidden,
+// because "could not load the notices" is not something a player came for.
+async function fillHomeNotices(section) {
+  if (!section) return;
+  const body = await api('/supervisor/notices');
+  if (!body || !section.isConnected) return;
+  const notices = body.notices ?? [];
+  if (notices.length === 0) return;
+  section.querySelector('#home-notices-list').innerHTML = noticeBoardMarkup(notices, { t, esc, language });
+  section.hidden = false;
 }
 
 // How far through the current badge the balance is, as a percentage for the

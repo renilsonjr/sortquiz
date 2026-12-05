@@ -18,6 +18,7 @@ def notice_json(row) -> dict:
         "title": row["title"],
         "body": row["body"],
         "pinned": row["pinned"],
+        "audience": row["audience"],
         "created_at": utc(row["created_at"]),
         "updated_at": utc(row["updated_at"]) if row["updated_at"] else None,
     }
@@ -35,10 +36,12 @@ def notice_refusal(error: notices.NoticeError) -> HTTPException:
 
 @router.get("/notices")
 def notice_board(account: dict = Depends(current_account), conn=Depends(get_db)):
-    """The board, for an approved supervisor's Home and the owner's screen.
+    """The board, as this account may read it.
 
-    Read from the table on every request, so a notice the owner just wrote
-    is there the next time a supervisor opens Home, with no new deploy.
+    An approved supervisor and the owner get every notice. A player gets
+    the ones written for everyone, for their Home. Read from the table on
+    every request, so a notice the owner just wrote is there the next time
+    Home opens, with no new deploy.
     """
     try:
         rows = notices.board(conn, account["id"])

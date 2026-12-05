@@ -123,13 +123,17 @@ test('a supervisor opens on their own Home: a welcome and the notice board', () 
 test('the board is asked for each time Home opens, and drawn as the owner typed it', () => {
   assert.match(screens, /const body = await api\('\/supervisor\/notices'\);/);
   // every word of a notice goes through esc(): the owner's text is never markup
-  assert.match(screens, /<b>\$\{esc\(notice\.title\)\}<\/b>/);
-  assert.match(screens, /<p class="sv-body">\$\{esc\(notice\.body\)\}<\/p>/);
+  // The drawing moved to src/noticeBoard.js (2026-12-05) so a player's Home
+  // draws the same board; this screen hands it the notices.
+  assert.match(screens, /box\.innerHTML = noticeBoardMarkup\(notices, \{ t, esc, language \}\);/);
+  const board = read('../src/noticeBoard.js');
+  assert.match(board, /<b>\$\{esc\(notice\.title\)\}<\/b>/);
+  assert.match(board, /<p class="sv-body">\$\{esc\(notice\.body\)\}<\/p>/);
   // a pinned notice is a card of its own; the others open from a short list
-  assert.match(screens, /const pinned = notices\.filter\(\(notice\) => notice\.pinned\);/);
-  assert.match(screens, /<article class="oh-note">\$\{ART\.megaphone\}/);
-  assert.match(screens, /<details class="oh-brief">/);
-  assert.match(screens, /<small class="oh-clip">\$\{esc\(notice\.body\)\}<\/small>/);
+  assert.match(board, /const pinned = list\.filter\(\(notice\) => notice\.pinned\);/);
+  assert.match(board, /<article class="oh-note">\$\{MEGAPHONE\}/);
+  assert.match(board, /<details class="oh-brief">/);
+  assert.match(board, /<small class="oh-clip">\$\{esc\(notice\.body\)\}<\/small>/);
   assert.match(screens, /t\('No notices yet\.'\)/);
   const html = read('../index.html');
   // line breaks the owner typed are kept

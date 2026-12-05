@@ -536,6 +536,10 @@
   .sv-notice-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .sv-notice-head b { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
   .sv-pin { flex: none; color: var(--gold-ring); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+  /* Who a notice is for, beside "Pinned" on the owner's list (2026-12-05).
+     Muted, so it reads as a fact about the notice and not as a second pin. */
+  .sv-audience { color: var(--muted); }
+  .notice-audience-note { margin: -4px 0 4px; font-size: 13px; }
   .sv-body { margin: 0; font-size: 15px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
   .sv-meta { color: var(--muted); font-size: 12px; }
   .sv-card-acts { flex-wrap: wrap; margin-top: 6px; }
