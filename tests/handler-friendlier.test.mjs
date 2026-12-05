@@ -82,7 +82,7 @@ test('the tip follows the round: waiting, not reading, or nothing', () => {
   assert.equal(roundTip({ sorts: 0, missorts: 0, drops: 0 }), '');
 });
 
-test('everything new is in the Handler skin, dark in both themes', () => {
+test('everything new takes its colour from the Handler tokens, not from a theme selector', () => {
   // Plain string matching on purpose: no pattern is built from the names.
   const selectors = html.split('\n')
     .filter((line) => line.startsWith('  ') && line.includes(' {'))

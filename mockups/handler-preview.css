@@ -2850,11 +2850,15 @@
   /* ---------------------------------------------------------------------
      Handler, the conveyor mini-game (#395).
 
-     Handler has a SKIN OF ITS OWN and stays dark in both app themes (owner
-     decision, 2026-11-26). It is a game inside the app, not another app
+     Handler has a SKIN OF ITS OWN. It is a game inside the app, not another app
      screen, and this is the look the owner approved on the prototype. That is
-     why this block declares its own tokens on .hd instead of using the app's:
-     nothing here should follow html[data-theme="day"].
+     why this block declares its own tokens on .hd instead of using the app's.
+
+     It has a day version too (owner decision 2026-12-05, which replaced the
+     2026-11-26 one that kept it dark in both themes). The day version is the
+     ONE rule right under .hd that re-declares the same tokens for
+     html[data-theme="day"]; nothing else in this block names the theme. A
+     new rule takes its colour from a token, never from a theme selector.
 
      Two rules in this block are owner corrections, not taste:
        * .hd-combo is pinned to the RIGHT and sits ABOVE the destinations. It
@@ -2868,6 +2872,8 @@
     --hd-ink: #f6e8d2; --hd-ink-soft: #c7a988; --hd-ink-faint: #9b7f61;
     --hd-900: #1d1310; --hd-800: #2a1b15; --hd-700: #3a271d; --hd-600: #4d3425;
     --hd-orange: #dc8542; --hd-gold: #ffca6a; --hd-spark: #9fe8ff; --hd-dark: #0b2230;
+    --hd-on-gold: #2a1c10; --hd-veil: #1d1310c4;
+    --hd-line: rgba(255, 255, 255, 0.1); --hd-wash: rgba(255, 255, 255, 0.04);
     display: flex; flex-direction: column; gap: 12px;
     color: var(--hd-ink);
     /* Handler brings its own dark ground with it. Its ink is cream, so on the
@@ -2876,6 +2882,16 @@
        ground reach into the page's own padding, so the stage keeps the width
        stageLayout() was measured for. */
     background: var(--hd-900); margin: -12px; padding: 12px; border-radius: 22px;
+  }
+  /* Day: the app's cream page and brown ink. Gold as a word is 2.7:1 on
+     cream, so --hd-gold becomes the deeper brown-gold the rest of the day
+     theme uses for gold text (5:1), and what sits ON a gold fill turns cream.
+     The canvas takes the same palette from SKIN_DAY in conveyor/view.js. */
+  html[data-theme="day"] .hd {
+    --hd-ink: #2b1c10; --hd-ink-soft: #6a5342; --hd-ink-faint: #7a6650;
+    --hd-900: transparent; --hd-800: #fffaf2; --hd-700: #f1e4d1; --hd-600: #d3bf9f;
+    --hd-gold: #8a5a12; --hd-on-gold: #fffaf2; --hd-veil: #fbf4e8d9;
+    --hd-line: rgba(120, 90, 50, 0.18); --hd-wash: rgba(120, 90, 50, 0.06);
   }
   .hd-play-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .hd-leave {
@@ -2917,10 +2933,10 @@
   .hd-mode-name { font-weight: 800; letter-spacing: -.01em; }
   .hd-mode-best { flex: none; color: var(--hd-ink-soft); font-size: 0.84rem; white-space: nowrap; }
   .hd-mode-best strong { margin-left: 4px; font-size: 1.05rem; color: var(--hd-gold); }
-  /* The Handler's "Understand the rules" pill, in the Handler's own dark
-     colours: the Handler stays dark in day too. */
+  /* The Handler's "Understand the rules" pill, in the Handler's own
+     colours, through its tokens. */
   .hd .rules-open { width: 100%; justify-content: flex-start; min-height: 58px; margin: 0; border-radius: 14px; background: var(--hd-800); border-color: var(--hd-700); color: var(--hd-ink); }
-  .hd .rules-open span { background: var(--hd-gold); }
+  .hd .rules-open span { background: var(--hd-gold); color: var(--hd-on-gold); }
   .hd .rules-open:focus-visible { outline: 3px solid var(--hd-gold); outline-offset: 3px; }
   /* The leaderboard is a row like the modes above it, not a wide gold button. */
   .hd-board-open { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 14px; text-align: left; }
@@ -2946,7 +2962,7 @@
   .hd-edges span { font-size: 8.5px; letter-spacing: .14em; color: var(--hd-ink-faint); font-weight: 700; }
   .hd-paused {
     position: absolute; inset: 0; margin: 0; display: grid; place-items: center;
-    background: #1d1310c4; color: var(--hd-ink); font-weight: 800; font-size: 1.2rem;
+    background: var(--hd-veil); color: var(--hd-ink); font-weight: 800; font-size: 1.2rem;
   }
 
   /* The destinations: tabs on the belt's own edges, where the thumbs are. */
@@ -3025,15 +3041,15 @@
   .hd-icon-btn[aria-pressed="false"] { opacity: .72; }
   .hd-hint { margin: 0; color: var(--hd-ink-faint); font-size: 11px; }
   /* Handler, friendlier (owner pick, 2026-12-02). In the Handler's own skin:
-     its inks and its gold, dark in both app themes (rule 23).
+     its inks and its gold, in both app themes (rule 23).
      The hint line, while it says where a missed package belonged. Larger
      and centred so it can be read at a glance, on a line box pinned to the
      hint's own 15px, so nothing on the stage moves. */
   .hd-hint.is-teach { color: var(--hd-gold); font-size: 13px; font-weight: 900; line-height: 15px; text-align: center; }
   /* How to play: three steps across, over the mode list. */
   .hd-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .hd-how li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 1px solid var(--hd-line, rgba(255, 255, 255, 0.1)); background: rgba(255, 255, 255, 0.04); text-align: center; }
-  .hd-how b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hd-gold); color: #2a1c10; font-size: 13px; font-weight: 900; }
+  .hd-how li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 14px; border: 1px solid var(--hd-line); background: var(--hd-wash); text-align: center; }
+  .hd-how b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--hd-gold); color: var(--hd-on-gold); font-size: 13px; font-weight: 900; }
   .hd-how span { color: var(--hd-ink, #f1e6d6); font-size: 12.5px; font-weight: 800; line-height: 1.3; text-wrap: balance; }
   .hd-count-tip { margin: 18px 0 0; color: var(--hd-ink-soft); font-size: 15px; font-weight: 700; text-align: center; text-wrap: balance; }
   .hd-tip { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--hd-gold); color: var(--hd-ink, #f1e6d6); font-size: 14px; font-weight: 700; line-height: 1.45; }

@@ -62,11 +62,11 @@ export const LEAN = 0.0012;
 export const BURST_S = 0.42;
 // A gesture counts as a swipe past this much travel, in pixels.
 export const SWIPE_MIN = 52;
-// Handler has a skin of its own and stays dark in both app themes (owner
-// decision, 2026-11-26). It is a game inside the app, not another app screen,
-// and the look is the one the owner approved on the prototype. These are the
+// Handler has a skin of its own: a game inside the app, not another app
+// screen, in the look the owner approved on the prototype. These are the
 // prototype's colours, kept here rather than in index.html because the canvas
-// cannot read a token.
+// cannot read a token. SKIN is the night palette; SKIN_DAY below is the day
+// one (owner decision 2026-12-05, replacing the 2026-11-26 dark-in-both rule).
 export const SKIN = {
   room: '#2a1b15',
   roomLine: '#3d2a1e',
@@ -93,6 +93,22 @@ export const SKIN = {
   barcode: '#38261a',
   ink: '#c7a988',
 };
+// Day: only the room and the belt change. The package, its label and the
+// toothed edge are the same cardboard and the same warning stripe in daylight.
+export const SKIN_DAY = {
+  ...SKIN,
+  room: '#f1e4d1',
+  roomLine: '#e4d3b8',
+  frameOuter: '#a07a50',
+  frameOuterLine: '#86633d',
+  frameInner: '#7d5f40',
+  belt: '#d8c4a4',
+  slatDark: '#c2ab88',
+  slatLight: '#e8d9bf',
+  guide: '#a07a50',
+  ink: '#6a5342',
+};
+export function skinFor(theme) { return theme === 'day' ? SKIN_DAY : SKIN; }
 
 // Rule 19, the owner's correction, enforced by geometry rather than by eye.
 // The badge keeps a column on the right, and the belt is narrow and centred --
@@ -843,18 +859,20 @@ export function createHandlerScreen({
   function paintBelt(clock) {
     const layout = stageLayout(size.w);
     const edge = size.h - 42;
+    // Read every frame, so the header's theme button repaints a paused belt too.
+    const skin = skinFor(canvas?.ownerDocument?.documentElement?.getAttribute?.('data-theme'));
 
-    ctx.fillStyle = SKIN.room;
+    ctx.fillStyle = skin.room;
     ctx.fillRect(0, 0, size.w, size.h);
-    ctx.strokeStyle = SKIN.roomLine;
+    ctx.strokeStyle = skin.roomLine;
     ctx.lineWidth = 1;
     for (let y = 25; y < size.h; y += 42) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size.w, y); ctx.stroke();
     }
 
-    roundRect(layout.frameLeft, -20, layout.beltW + FRAME_PAD * 2, edge + 35, 17, SKIN.frameOuter, SKIN.frameOuterLine);
-    roundRect(layout.beltLeft - 9, -20, layout.beltW + 18, edge + 27, 12, SKIN.frameInner);
-    roundRect(layout.beltLeft, -20, layout.beltW, edge + 19, 8, SKIN.belt);
+    roundRect(layout.frameLeft, -20, layout.beltW + FRAME_PAD * 2, edge + 35, 17, skin.frameOuter, skin.frameOuterLine);
+    roundRect(layout.beltLeft - 9, -20, layout.beltW + 18, edge + 27, 12, skin.frameInner);
+    roundRect(layout.beltLeft, -20, layout.beltW, edge + 19, 8, skin.belt);
 
     ctx.save();
     ctx.beginPath();
@@ -864,12 +882,12 @@ export function createHandlerScreen({
     // when no package is on it.
     const offset = reducedMotion() ? 0 : clock / 24 % 26;
     for (let y = -30 + offset; y < edge + 30; y += 26) {
-      ctx.fillStyle = SKIN.slatDark; ctx.fillRect(layout.beltLeft, y, layout.beltW, 3);
-      ctx.fillStyle = SKIN.slatLight; ctx.fillRect(layout.beltLeft, y + 3, layout.beltW, 1);
+      ctx.fillStyle = skin.slatDark; ctx.fillRect(layout.beltLeft, y, layout.beltW, 3);
+      ctx.fillStyle = skin.slatLight; ctx.fillRect(layout.beltLeft, y + 3, layout.beltW, 1);
     }
     ctx.restore();
 
-    ctx.strokeStyle = SKIN.guide;
+    ctx.strokeStyle = skin.guide;
     ctx.setLineDash([4, 13]);
     ctx.beginPath();
     ctx.moveTo(layout.beltLeft - 13, 0); ctx.lineTo(layout.beltLeft - 13, edge);
@@ -877,12 +895,12 @@ export function createHandlerScreen({
     ctx.stroke();
     ctx.setLineDash([]);
 
-    roundRect(layout.frameLeft, edge + 3, layout.beltW + FRAME_PAD * 2, 16, 5, SKIN.edge);
+    roundRect(layout.frameLeft, edge + 3, layout.beltW + FRAME_PAD * 2, 16, 5, skin.edge);
     ctx.save();
     ctx.beginPath();
     ctx.rect(layout.frameLeft, edge + 4, layout.beltW + FRAME_PAD * 2, 14);
     ctx.clip();
-    ctx.fillStyle = SKIN.edgeTeeth;
+    ctx.fillStyle = skin.edgeTeeth;
     for (let x = layout.frameLeft - 22; x < layout.frameRight + 22; x += 25) {
       ctx.beginPath();
       ctx.moveTo(x, edge + 3); ctx.lineTo(x + 12, edge + 3);
@@ -891,7 +909,7 @@ export function createHandlerScreen({
     }
     ctx.restore();
 
-    ctx.fillStyle = SKIN.ink;
+    ctx.fillStyle = skin.ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.font = '700 9px system-ui, sans-serif';
