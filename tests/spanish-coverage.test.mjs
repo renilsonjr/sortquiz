@@ -33,12 +33,13 @@ function literalKeys() {
 // 'Quiz Code' is the name of the login secret; the owner keeps it untranslated
 // so it reads as one identity in both languages (#265).
 // 'Handler' is the mini-game's name, taken from the job title, and it stays
-// 'Handler' in Spanish for the same reason (#396).
+// 'Handler' in Spanish for the same reason (#396). 'Loader' is the second
+// mini-game and the second job title (#589).
 // 'Versus' is the 1 vs 1 mode's name and reads the same in Spanish.
 // 'Quiz Cup' is the points mode's name since 2026-12-04 (it was 'Ranked',
 // 'Clasificatorio' in Spanish); the owner's name for it, kept in both languages.
 // 'Supervisor', 'Social' and 'Sort Social' are the same word in Spanish (#564).
-const SAME = new Set(['Twilight', 'Ranked ID', 'Quiz Code', 'Handler', 'Versus', 'Quiz Cup', 'Supervisor', 'Social', 'Sort Social']);
+const SAME = new Set(['Twilight', 'Ranked ID', 'Quiz Code', 'Handler', 'Loader', 'Versus', 'Quiz Cup', 'Supervisor', 'Social', 'Sort Social']);
 
 test('every sentence the screens show has a Spanish entry', () => {
   const es = createLanguage(null);

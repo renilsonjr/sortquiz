@@ -37,10 +37,10 @@ test('an approved supervisor gets five tabs: Home, Tests, Social, Play, Profile'
   assert.match(app, /function isStaff\(\) \{\s*return isSupervisor\(\) \|\| isOwner\(\);/);
 });
 
-test('a screen written for Quiz Cup, Handler or Versus lights Play; Practice lights Tests', () => {
+test('a screen written for Quiz Cup, Handler, Loader or Versus lights Play; Practice lights Tests', () => {
   const map = app.match(/const SUPERVISOR_TAB = (\{[^}]*\});/)[1];
   assert.deepEqual(new Function(`return ${map}`)(), {
-    ranked: 'play', handler: 'play', versus: 'play', practice: 'tests',
+    ranked: 'play', handler: 'play', loader: 'play', versus: 'play', practice: 'tests',
   });
   assert.match(app, /\$\{dockTab\(active\) === id \? 'aria-current="page"' : ''\}/);
 });
