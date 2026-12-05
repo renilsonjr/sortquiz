@@ -9,6 +9,11 @@
 // on the server under the supervisor's account (backend/auth/employee_check.py)
 // and every change is sent as it is made. Starting a new day keeps the
 // day that was closed in a history the supervisor can read for 30 days.
+//
+// New hires is the list of people in their 30-day training pack: a name,
+// the date the person started and the day of the pack they have reached,
+// which the supervisor types from the company's own training app. It names
+// people too, so it is kept on the server (backend/auth/new_hires.py).
 
 export const CAR_KEY = 'sortlab-car-check';
 export const CAR_MAX_ROWS = 200;
@@ -86,6 +91,31 @@ export function sortPeople(list, order) {
       const by = key === 'name' ? x.localeCompare(y, undefined, { sensitivity: 'base' }) : (x < y ? -1 : x > y ? 1 : 0);
       return by || a.index - b.index;
     })
+    .map((entry) => entry.person);
+}
+
+// The training pack every new hire goes through, in days.
+export const TRAINING_DAYS = 30;
+
+// What was typed as a training day: a whole number from 0 to the length of
+// the pack, or null when it is not one.
+export function cleanDay(value) {
+  const text = String(value ?? '').trim();
+  if (!/^\d{1,3}$/.test(text)) return null;
+  const day = Number(text);
+  return day <= TRAINING_DAYS ? day : null;
+}
+
+// New hires in the order asked for. 'name' is A to Z, 'since' puts the
+// person who started first on top (a line with no date goes last), 'day'
+// the person with the fewest training days done. Equal lines keep the
+// order they were added in. '' is that order.
+export function sortHires(list, order) {
+  if (order === 'name' || order === 'since') return sortPeople(list, order === 'name' ? 'name' : 'seniority');
+  if (order !== 'day') return [...list];
+  return list
+    .map((person, index) => ({ person, index }))
+    .sort((a, b) => (a.person.day ?? 0) - (b.person.day ?? 0) || a.index - b.index)
     .map((entry) => entry.person);
 }
 
@@ -516,5 +546,178 @@ export function createSupervisorChecks(deps) {
     return view;
   }
 
-  return { showCarCheck, showEmployeeCheck };
+  // -- New hires ---------------------------------------------------------
+  let hireOrder = '';
+  const daysLeftText = (day) => {
+    if (day >= TRAINING_DAYS) return t('Training done');
+    if (day <= 0) return t('Not started');
+    const left = TRAINING_DAYS - day;
+    return left === 1 ? t('1 day left') : t('{n} days left', { n: left });
+  };
+
+  function hireLine(person) {
+    const day = person.day ?? 0;
+    return `
+          <div class="ck-line${day >= TRAINING_DAYS ? ' ck-done' : ''}" data-row="${esc(person.id)}">
+            <div class="ck-top">
+              <input class="ck-cell ck-name" type="text" data-field="name" maxlength="40" autocomplete="off" value="${esc(person.name)}" aria-label="${esc(t('Name'))}">
+              <label class="ck-day"><input class="ck-cell" type="number" inputmode="numeric" min="0" max="${TRAINING_DAYS}" step="1" data-field="day" value="${day}" aria-label="${esc(t('Training day for {name}, out of {total}', { name: person.name, total: TRAINING_DAYS }))}"><span aria-hidden="true">/ ${TRAINING_DAYS}</span></label>
+            </div>
+            <div class="ck-note">
+              <label class="ck-since"><span>${esc(t('Started'))}</span><input class="ck-cell" type="date" data-field="since" min="1950-01-01" max="${isoToday()}" value="${esc(person.since ?? '')}" aria-label="${esc(t('Start date for {name}', { name: person.name }))}"></label>
+              <span class="ck-prog"><progress max="${TRAINING_DAYS}" value="${day}" aria-label="${esc(t('Training pack progress for {name}', { name: person.name }))}"></progress><small>${esc(daysLeftText(day))}</small></span>
+              <button class="ck-x" type="button" data-remove aria-label="${esc(t('Remove {name}', { name: person.name }))}">×</button>
+            </div>
+          </div>`;
+  }
+
+  function showNewHires({ said = '', bad = false } = {}) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen ck-hire">
+        ${backLink('ck-back')}
+        <p class="lab-eyebrow">${esc(t('Supervisor'))}</p>
+        <h1 class="lab-title tab-title">${esc(t('New hires'))}</h1>
+        <p class="lab-intro tab-intro">${esc(t('Write the day of the {total}-day training pack each person has reached.', { total: TRAINING_DAYS }))}</p>
+        ${said ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(said)}</p></div>` : ''}
+        <div class="ck-add">
+          <label class="sr-only" for="hire-new">${esc(t('Add a name'))}</label>
+          <input id="hire-new" type="text" autocomplete="off" maxlength="40" placeholder="${esc(t('Add a name'))}">
+          <button id="hire-add" class="primary sv-post-btn" type="button">${esc(t('Add'))}</button>
+        </div>
+        <div class="ck-bar">
+          <span class="ck-count ck-count-first" id="hire-count" role="status"></span>
+        </div>
+        <div class="ck-bar ck-sort" role="group" aria-label="${esc(t('Sort by'))}">
+          <span class="ck-sort-label" aria-hidden="true">${esc(t('Sort by'))}</span>
+          <button class="ghost" type="button" data-order="name" aria-pressed="false">${esc(t('A to Z'))}</button>
+          <button class="ghost" type="button" data-order="since" aria-pressed="false">${esc(t('Start date'))}</button>
+          <button class="ghost" type="button" data-order="day" aria-pressed="false">${esc(t('Training'))}</button>
+        </div>
+        <p class="notice" id="hire-said" role="status" hidden></p>
+        <div class="ck-sheet">
+          <div class="ck-sheet-head" aria-hidden="true"><span>${esc(t('Name'))}</span><span>${esc(t('Day'))}</span><span class="ck-wide">${esc(t('Started'))}</span><span class="ck-wide">${esc(t('Progress'))}</span><span class="ck-wide"></span></div>
+          <div id="hire-rows"><p class="ck-empty" role="status">${esc(t('Loading…'))}</p></div>
+        </div>
+        <p class="sv-meta" id="hire-kept"></p>
+      </section>
+    `, 'home', () => showNewHires());
+    const rows = view.querySelector('#hire-rows');
+    const field = view.querySelector('#hire-new');
+    const note = view.querySelector('#hire-said');
+    let people = [];
+    const tell = (text) => { note.hidden = !text; note.textContent = text; };
+    const refused = (result) => `${result.reason || t('That did not work.')} ${t('Nothing was changed.')}`;
+    const count = () => {
+      view.querySelector('#hire-count').textContent = people.length === 0
+        ? ''
+        : t('{done} of {all} finished training', { done: people.filter((person) => person.day >= TRAINING_DAYS).length, all: people.length });
+    };
+    const draw = () => {
+      rows.innerHTML = people.length === 0
+        ? `<p class="ck-empty">${esc(t('No names yet. Add the first one above.'))}</p>`
+        : sortHires(people, hireOrder).map(hireLine).join('');
+      view.querySelectorAll('[data-order]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.order === hireOrder));
+      });
+      view.querySelector('.ck-sort').hidden = people.length < 2;
+      count();
+    };
+    // pressing the order that is on puts the list back as it was added
+    view.querySelector('.ck-sort').addEventListener('click', (event) => {
+      const order = event.target.closest('[data-order]')?.dataset.order;
+      if (!order) return;
+      hireOrder = hireOrder === order ? '' : order;
+      draw();
+    });
+
+    view.querySelector('#ck-back').addEventListener('click', showHome);
+    (async () => {
+      const body = await api('/supervisor/new-hires');
+      if (!rows.isConnected) return;
+      if (!body) {
+        rows.innerHTML = `<p class="ck-empty" role="status">${esc(t('Could not load the list. Try again in a moment.'))}</p>`;
+        return;
+      }
+      people = body.hires ?? [];
+      view.querySelector('#hire-kept').textContent = t('Saved to your account. Only you see this list. A name you do not use for {days} days is removed.', { days: body.kept_days ?? 90 });
+      draw();
+    })();
+
+    const add = async () => {
+      const name = field.value.trim();
+      if (!name) { field.focus(); return; }
+      view.querySelector('#hire-add').disabled = true;
+      const result = await apiSend('POST', '/supervisor/new-hires', { name });
+      view.querySelector('#hire-add').disabled = false;
+      if (!result.ok || !result.data) { tell(refused(result)); return; }
+      tell('');
+      field.value = '';
+      people.push(result.data);
+      draw();
+      field.focus();
+    };
+    view.querySelector('#hire-add').addEventListener('click', add);
+    field.addEventListener('keydown', (event) => { if (event.key === 'Enter') add(); });
+
+    // Every change goes to the server as it is made. If the server says
+    // no, the row goes back to what the server last agreed to.
+    rows.addEventListener('change', async (event) => {
+      const line = event.target.closest('[data-row]');
+      const name = event.target.dataset.field;
+      if (!line || !name) return;
+      const person = people.find((entry) => entry.id === line.dataset.row);
+      if (!person) return;
+      let value = event.target.value;
+      if (name === 'day') {
+        value = cleanDay(value);
+        if (value === null) {
+          tell(`${t('Type a day from 0 to {total}.', { total: TRAINING_DAYS })} ${t('Nothing was changed.')}`);
+          line.outerHTML = hireLine(person);
+          return;
+        }
+      }
+      const result = await apiSend('PUT', `/supervisor/new-hires/${person.id}`, { [name]: value });
+      if (!rows.isConnected) return;
+      if (result.ok && result.data) {
+        Object.assign(person, result.data);
+        tell('');
+      } else {
+        tell(refused(result));
+      }
+      // a change to what the list is sorted by moves the row
+      if (hireOrder === name) { draw(); return; }
+      line.outerHTML = hireLine(person);
+      count();
+    });
+    rows.addEventListener('click', (event) => {
+      if (!event.target.closest('[data-remove]')) return;
+      const person = people.find((entry) => entry.id === event.target.closest('[data-row]')?.dataset.row);
+      if (person) confirmRemoveHire(person);
+    });
+    return view;
+  }
+
+  function confirmRemoveHire(person) {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('New hires'))}</p>
+        <h1 class="lab-title">${esc(t('Remove {name} from the list?', { name: person.name }))}</h1>
+        <p class="lab-intro">${esc(t('The name, the start date and the training day are removed.'))} ${esc(t('It cannot be brought back.'))}</p>
+        <button id="ck-keep" class="primary" type="button">${esc(t('Keep it'))}</button>
+        <button id="ck-go" class="ghost owner-danger" type="button">${esc(t('Remove'))}</button>
+      </section>
+    `, 'home', () => confirmRemoveHire(person));
+    view.querySelector('#ck-keep').addEventListener('click', () => showNewHires());
+    view.querySelector('#ck-go').addEventListener('click', async (event) => {
+      event.currentTarget.disabled = true;
+      const sent = await apiSend('DELETE', `/supervisor/new-hires/${person.id}`);
+      showNewHires(sent.ok
+        ? { said: t('{name} was removed from the list.', { name: person.name }) }
+        : { said: `${sent.reason || t('That did not work.')} ${t('Nothing was changed.')}`, bad: true });
+    });
+    return view;
+  }
+
+  return { showCarCheck, showEmployeeCheck, showNewHires };
 }

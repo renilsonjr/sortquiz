@@ -711,6 +711,21 @@
   .ck-sheet .ck-since input.ck-cell { min-height: 24px; padding: 0; font-size: 12.5px; font-variant-numeric: tabular-nums; }
   .ck-sort-label { color: var(--muted); font-size: 12px; font-weight: 800; }
   .ck-sort[hidden] { display: none; }
+  .ck-hire .ck-sheet-head, .ck-hire .ck-top { display: grid; grid-template-columns: 1fr 96px; align-items: center; }
+  .ck-hire .ck-sheet-head .ck-wide { display: none; }
+  .ck-hire .ck-note { grid-template-columns: 118px 1fr 44px; }
+  .ck-day { display: flex; align-items: center; align-self: stretch; min-width: 0; padding-right: 10px; border-left: 1px solid var(--line); }
+  .ck-sheet .ck-day input.ck-cell { padding: 10px 4px 10px 6px; font-size: 16px; font-weight: 900; text-align: right; appearance: textfield; -moz-appearance: textfield; }
+  .ck-day input::-webkit-outer-spin-button, .ck-day input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+  .ck-day span { flex: none; color: var(--muted); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  .ck-prog { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; padding: 6px 10px; }
+  .ck-prog progress { display: block; width: 100%; height: 8px; overflow: hidden; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); appearance: none; -webkit-appearance: none; }
+  .ck-prog progress::-webkit-progress-bar { background: transparent; }
+  .ck-prog progress::-webkit-progress-value { border-radius: 999px; background: var(--gold); }
+  .ck-prog progress::-moz-progress-bar { border-radius: 999px; background: var(--gold); }
+  .ck-done .ck-prog progress::-webkit-progress-value { background: var(--good, #2e9e55); }
+  .ck-done .ck-prog progress::-moz-progress-bar { background: var(--good, #2e9e55); }
+  .ck-prog small { color: var(--muted); font-size: 11.5px; font-weight: 800; line-height: 1.2; text-align: left; white-space: nowrap; }
   /* a day in the Employee check history: read only */
   .ck-day-head { display: flex; align-items: center; gap: 10px; }
   .ck-day-head .who, .ck-day-list .who { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
@@ -795,6 +810,7 @@
   .t-talk { --tint: #6aa9ff; }
   .t-cars { --tint: #b98a5a; }
   .t-cards { --tint: #5cc98a; }
+  .t-hires { --tint: #b79cf5; }
   .ill .ink { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .ill .paper { fill: var(--panel); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
   .ill .gold { fill: var(--gold); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
@@ -3102,8 +3118,13 @@
     .ck-emp .ck-since { border-right: 0; border-left: 1px solid var(--line); }
     .ck-emp .ck-sheet-head .ck-wide { display: block; }
     .ck-emp .ck-sheet .ck-note input.ck-cell { border-left: 1px solid var(--line); font-size: 14.5px; }
+    .ck-hire .ck-sheet-head, .ck-hire .ck-line { display: grid; grid-template-columns: 1.2fr 104px 132px 1.6fr 44px; align-items: center; }
+    .ck-hire .ck-top, .ck-hire .ck-note { display: contents; }
+    .ck-hire .ck-since { border-right: 0; border-left: 1px solid var(--line); }
+    .ck-hire .ck-prog { align-self: stretch; border-left: 1px solid var(--line); }
+    .ck-hire .ck-sheet-head .ck-wide { display: block; }
     /* Home for a supervisor and the owner: the four tools in one row */
-    .oh-tools { grid-template-columns: repeat(4, 1fr); }
+    .oh-tools { grid-template-columns: repeat(5, 1fr); }
     /* The shell fills the window: the sidebar is chrome and belongs against
        the edge, like every app with one. The reading width is held further
        in, on the content itself (--desk-col below), so a wide monitor buys
