@@ -2842,9 +2842,45 @@
   .ld-chip { display: inline-block; padding: 1px 8px; border-radius: 6px; }
   .ld-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ld-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* The Loader leaderboard: one board per level, per season. It says Loader
+     and the season in its title so it is never read as the Quiz Cup's. */
+  .ld-board-open {
+    min-height: 48px; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 800;
+    background: var(--ld-panel); color: var(--ld-ink); border: 1px solid var(--ld-line);
+    transition: scale .12s ease-out;
+  }
+  .ld-board-open::after { content: " \2192"; color: var(--ld-gold); font-size: 18px; }
+  .ld-board-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ld-board-tab {
+    min-height: 44px; padding: 0 4px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 800; font-size: 13px;
+    background: var(--ld-panel); color: var(--ld-ink-soft); border: 1px solid var(--ld-line);
+    transition: scale .12s ease-out, background-color .15s ease-out;
+  }
+  .ld-board-tab[aria-pressed="true"] { background: var(--ld-orange); color: #2b1c10; border-color: #b4632a; }
+  .ld-board-open:active, .ld-board-tab:active { scale: .96; }
+  .ld-board-open:focus-visible, .ld-board-tab:focus-visible { outline: 3px solid var(--ld-gold); outline-offset: 3px; }
+  .ld-board-you { color: var(--ld-ink); font-weight: 700; }
+  .ld-board-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; transition: opacity .15s ease-out; }
+  .ld-board-rows[aria-busy="true"] { opacity: .5; }
+  .ld-board-row {
+    display: grid; grid-template-columns: 34px 32px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    min-height: 48px; padding: 6px 12px; border-radius: 12px;
+    background: var(--ld-panel); border: 1px solid var(--ld-line);
+  }
+  .ld-board-row.is-you { border-color: var(--ld-gold); background: var(--ld-raised); }
+  .ld-board-place { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ld-ink-soft); }
+  .ld-board-place abbr { text-decoration: none; margin-left: 1px; color: var(--ld-ink-faint); }
+  .ld-board-icon {
+    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--ld-raised); border: 1px solid var(--ld-line); font-weight: 800; font-size: 15px; line-height: 1;
+  }
+  .ld-board-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .ld-board-name small { color: var(--ld-ink-faint); font-weight: 600; margin-left: 2px; }
+  .ld-board-name em { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ld-gold); margin-left: 4px; }
+  .ld-board-score { font-size: 1.15rem; color: var(--ld-gold); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) {
     .ld-pkg.is-bad, .ld-crate, .ld-float { animation: none; }
-    .ld-btn:active, .ld-level:active { scale: 1; }
+    .ld-btn:active, .ld-level:active, .ld-board-open:active, .ld-board-tab:active { scale: 1; }
   }
 
   /* ---------------------------------------------------------------------

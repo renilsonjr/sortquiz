@@ -41,19 +41,12 @@ export function fillText(loaded, slots, t = source => source) {
   return `${Math.round((loaded / slots) * 100)}%`;
 }
 
+// Without a store the best lives in this page's memory, and says it is not
+// saved. The app passes Handler's own store pointed at Loader's routes, so a
+// best belongs to the account and the season (owner, 2026-12-05).
 function memoryBest() {
   const scores = {};
-  return { get: level => scores[level] ?? 0, set: (level, score) => { scores[level] = score; } };
-}
-
-// The best score per level, kept in this browser only (#589 slice 1). A
-// browser that refuses storage still plays; it just forgets.
-export function createLocalBest(storage = globalThis.localStorage) {
-  const key = level => `sort-loader-best-${level}`;
-  return {
-    get(level) { try { return Number(storage?.getItem(key(level))) || 0; } catch { return 0; } },
-    set(level, score) { try { storage?.setItem(key(level), String(score)); } catch { /* plays on, unsaved */ } },
-  };
+  return { get: level => scores[level] ?? 0, set: (level, score) => { scores[level] = score; }, saved: false, betweenSeasons: false };
 }
 
 export function createLoaderScreen({
@@ -62,6 +55,10 @@ export function createLoaderScreen({
   engine,
   routes,
   best = memoryBest(),
+  // The leaderboard's read and the app's way of drawing a player's icon.
+  // Without a board the button is simply not offered.
+  board = null,
+  avatarOf = () => '',
   // The app's own sound switch and its tone maker, so the header's switch
   // silences this game too.
   sound = { isEnabled: () => false, toggle: () => false, tone: () => {} },
@@ -85,6 +82,8 @@ export function createLoaderScreen({
   let last = null;
   let paused = false;
   let timers = [];
+  let boardRequest = 0;
+  let screenName = 'levels';
   // Package id -> its button, for the ones still on the belt.
   const nodes = new Map();
 
@@ -103,6 +102,7 @@ export function createLoaderScreen({
 
   function showLevels() {
     stop();
+    screenName = 'levels';
     root.innerHTML = `
       <div class="ld">
         <p class="ld-eyebrow">${esc(t('One minute at the truck'))}</p>
@@ -118,19 +118,104 @@ export function createLoaderScreen({
             return `
           <li><button type="button" class="ld-level" data-ld-level="${level}">
             <span class="ld-level-name">${esc(levelName(level))}</span>
-            <span class="ld-level-best">${score > 0 ? `${esc(t('Best'))} <strong>${score}</strong>` : esc(t('Not played yet'))}</span>
+            <span class="ld-level-best">${score > 0 ? `${esc(t('Your best'))} <strong>${score}</strong>` : esc(t('Not played yet'))}</span>
           </button></li>`;
           }).join('')}
         </ul>
-        <p class="ld-note">${esc(t('Your best score is kept on this phone only.'))}</p>
+        ${board ? `<button type="button" class="ld-board-open" data-ld-board-open>${esc(t('Loader leaderboard'))}</button>` : ''}
+        ${best.saved === false && best.known !== false
+          ? `<p class="ld-note">${esc(best.betweenSeasons
+            ? t('The season is over. Scores count again when the next season starts.')
+            : t('Sign in to save your score.'))}</p>`
+          : ''}
       </div>`;
     for (const button of root.querySelectorAll('[data-ld-level]')) {
       button.addEventListener('click', () => start(button.dataset.ldLevel));
     }
+    root.querySelector('[data-ld-board-open]')?.addEventListener('click', () => showBoard(LEVEL_ORDER[0]));
+  }
+
+  // The leaderboard: one board per level, for the newest season. The same
+  // rules and the same three answers as Handler's (the board, a guest who
+  // must sign in, a failure that is said rather than drawn as empty).
+  function showBoard(which) {
+    stop();
+    screenName = 'board';
+    root.innerHTML = `
+      <div class="ld ld-board">
+        <p class="ld-eyebrow" data-ld-board-season>${esc(t('Loader'))}</p>
+        <h1 class="ld-title">${esc(t('Loader leaderboard'))}</h1>
+        <div class="ld-board-tabs" role="group" aria-label="${esc(t('Level'))}">
+          ${LEVEL_ORDER.map(level => `
+            <button type="button" class="ld-board-tab" data-ld-board-level="${level}" aria-pressed="false">${esc(levelName(level))}</button>`).join('')}
+        </div>
+        <p class="ld-note" data-ld-board-note></p>
+        <ol class="ld-board-rows" data-ld-board-rows></ol>
+        <p class="ld-note ld-board-you" data-ld-board-you hidden></p>
+        <button type="button" class="ld-btn" data-ld-back>${esc(t('Back to levels'))}</button>
+        <p class="ld-sr" data-ld-live role="status" aria-live="polite"></p>
+      </div>`;
+    for (const tab of root.querySelectorAll('[data-ld-board-level]')) {
+      tab.addEventListener('click', () => loadBoard(tab.dataset.ldBoardLevel));
+    }
+    root.querySelector('[data-ld-back]').addEventListener('click', showLevels);
+    return loadBoard(which);
+  }
+
+  async function loadBoard(which) {
+    const request = boardRequest += 1;
+    for (const tab of root.querySelectorAll('[data-ld-board-level]')) {
+      tab.setAttribute('aria-pressed', String(tab.dataset.ldBoardLevel === which));
+    }
+    const note = root.querySelector('[data-ld-board-note]');
+    const list = root.querySelector('[data-ld-board-rows]');
+    const you = root.querySelector('[data-ld-board-you]');
+    if (!note || !list || !you) return;
+    list.setAttribute('aria-busy', 'true');
+    const answer = await board.load(which);
+    // A slower answer for a level the player has already left is dropped,
+    // and so is one that arrives after the screen has moved on.
+    if (request !== boardRequest || !root.contains(list)) return;
+    list.removeAttribute('aria-busy');
+    you.hidden = true;
+    if (answer.state !== 'ok') {
+      list.innerHTML = '';
+      note.textContent = answer.state === 'guest'
+        ? t('Sign in to see the Loader leaderboard.')
+        : t('The leaderboard could not be loaded. Try again in a moment.');
+      say(note.textContent);
+      return;
+    }
+    const season = root.querySelector('[data-ld-board-season]');
+    if (season && answer.seasonLabel) season.textContent = `${t('Loader')} · ${answer.seasonLabel}`;
+    const name = levelName(which);
+    note.textContent = answer.rows.length === 0
+      ? t('Nobody has scored in {mode} this season yet.', { mode: name })
+      : answer.open
+        ? t('Best one-minute score in {mode} this season.', { mode: name })
+        : t('The season is over. This is how {mode} finished.', { mode: name });
+    list.innerHTML = answer.rows.map((row) => {
+      const icon = avatarOf(row.avatar);
+      return `
+        <li class="ld-board-row${row.you ? ' is-you' : ''}">
+          <span class="ld-board-place">${esc(row.place)}${row.tied ? `<abbr title="${esc(t('Tied'))}">=</abbr>` : ''}</span>
+          <span class="ld-board-icon" aria-hidden="true">${icon || esc(String(row.username).slice(0, 1).toUpperCase())}</span>
+          <span class="ld-board-name">${esc(row.username)}<small>#${esc(row.tag)}</small>${row.you ? ` <em>${esc(t('You'))}</em>` : ''}</span>
+          <strong class="ld-board-score">${esc(row.score)}</strong>
+        </li>`;
+    }).join('');
+    // Past the cut the reader still learns where they stand.
+    if (answer.you && !answer.rows.some(row => row.you)) {
+      you.hidden = false;
+      you.textContent = t('Your place: {place} of {players}, with {score}.',
+        { place: answer.you.place, players: answer.players, score: answer.you.score });
+    }
+    say(note.textContent);
   }
 
   function start(level) {
     stop();
+    screenName = 'round';
     game = createLoaderGame({ level, pool: routes.routePool(LEVELS[level].deck), random });
     const belt = game.state.belt;
     root.innerHTML = `
@@ -305,15 +390,24 @@ export function createLoaderScreen({
     const beaten = result.score > previous;
     if (beaten) best.set(result.level, result.score);
     stop();
+    screenName = 'summary';
     const name = levelName(result.level);
     root.innerHTML = `
       <div class="ld">
         <p class="ld-eyebrow">${esc(name)} · ${esc(t('One minute at the truck'))}</p>
         <h1 class="ld-title">${esc(t('Truck closed'))}</h1>
         <p class="ld-final"><span>${esc(t('Score'))}</span><strong>${result.score}</strong></p>
-        <p class="ld-muted">${esc(beaten
-          ? t('A new best for {level}.', { level: name })
-          : t('Your best for {level} is {score}.', { level: name, score: previous }))}</p>
+        <p class="ld-muted">${esc(best.saved === false
+          // A guest, or a round played between seasons, is told plainly
+          // rather than shown a silent zero.
+          ? (best.betweenSeasons
+            ? t('The season is over, so this score is not saved. Scores count again when the next season starts.')
+            : t('Scores are kept only while you are signed in. This one is not saved.'))
+          : beaten
+            ? (previous > 0
+              ? t('{n} more than your last best in {mode} ({previous}).', { n: result.score - previous, mode: name, previous })
+              : t('A new best for {mode}.', { mode: name }))
+            : t('Your best for {mode} is {score}.', { mode: name, score: previous }))}</p>
         <dl class="ld-stats">
           <div><dt>${esc(t('Truck'))}</dt><dd><span class="ld-chip" style="${esc(beltPaint(result.belt))}">${beltName(result.belt, esc)}</span></dd></div>
           <div><dt>${esc(t('Loaded'))}</dt><dd>${result.loaded}</dd></div>
@@ -342,7 +436,10 @@ export function createLoaderScreen({
 
   return {
     showLevels,
+    showBoard,
     start,
+    // For the page: may the level list be redrawn with fresh bests?
+    onLevels: () => screenName === 'levels',
     // For the page: is a minute running right now?
     isLive: () => game !== null,
     unmount() {

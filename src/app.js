@@ -29,7 +29,7 @@ import { createHandlerAudio } from './conveyor/audio.js';
 import { createBestScores } from './conveyor/bestScores.js';
 import { createHandlerBoard } from './conveyor/board.js';
 import * as loaderEngine from './loader/engine.js';
-import { createLoaderScreen, createLocalBest } from './loader/view.js';
+import { createLoaderScreen } from './loader/view.js';
 import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom } from './versus/logic.js';
@@ -744,14 +744,26 @@ function showLoader() {
     </section>
   `, 'loader', showLoader);
   unmountLoader();
-  loaderScreen = createLoaderScreen({
+  // Handler's own store and board, pointed at Loader's routes and levels:
+  // the best belongs to the account and the season, as Handler's does.
+  const best = createBestScores({ base: '/api/loader', modes: loaderEngine.LEVEL_ORDER });
+  const screen = createLoaderScreen({
     root: view.querySelector('[data-loader-root]'),
     t: (source, values) => t(source, values),
     engine: loaderEngine,
     routes: conveyorRoutes,
-    best: createLocalBest(),
+    best,
+    board: createHandlerBoard({ base: '/api/loader' }),
+    avatarOf: avatarEmoji,
     sound: { isEnabled: isSoundEnabled, toggle: toggleSound, tone: playTone },
     onRound: (live) => holdHandlerDock(view, live),
+  });
+  loaderScreen = screen;
+  // The stored bests arrive after the first paint, so the level list is
+  // redrawn once they do -- unless the player has already started a round,
+  // opened the board or left.
+  best.load().then(() => {
+    if (loaderScreen === screen && screen.onLevels()) screen.showLevels();
   });
 }
 

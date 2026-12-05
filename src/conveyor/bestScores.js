@@ -11,9 +11,10 @@
 // screen this round; the cache is still right for the rest of the session.
 export const MODES = ['easy', 'medium', 'hard', 'expert'];
 
-const blank = () => Object.fromEntries(MODES.map(mode => [mode, 0]));
-
-export function createBestScores({ fetchFn = (...args) => fetch(...args), base = '/api/handler' } = {}) {
+// Loader (#589) keeps its score the same way, on its own routes and with its
+// own three levels: it passes `base` and `modes`.
+export function createBestScores({ fetchFn = (...args) => fetch(...args), base = '/api/handler', modes = MODES } = {}) {
+  const blank = () => Object.fromEntries(modes.map(mode => [mode, 0]));
   let cache = blank();
   // null until load() has been answered: "not known yet" is not "guest".
   let signedIn = null;
@@ -51,7 +52,7 @@ export function createBestScores({ fetchFn = (...args) => fetch(...args), base =
   }
 
   function set(mode, score) {
-    if (!MODES.includes(mode) || !Number.isInteger(score) || score < 0) return;
+    if (!modes.includes(mode) || !Number.isInteger(score) || score < 0) return;
     if (score <= get(mode)) return;
     cache[mode] = score;
     if (signedIn === false) return;
@@ -72,6 +73,9 @@ export function createBestScores({ fetchFn = (...args) => fetch(...args), base =
     get saved() { return signedIn === true && inSeason; },
     // Why not, when it is not: the two cases get different words on screen.
     get betweenSeasons() { return signedIn === true && !inSeason; },
+    // False until load() has been answered: "not known yet" is not "guest",
+    // and a screen that says "sign in" must not say it to someone who is.
+    get known() { return signedIn !== null; },
     get lastError() { return lastError; },
   };
 }

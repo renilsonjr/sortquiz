@@ -9,7 +9,7 @@ const [viewSource, app, html, supervisor, i18n] = await Promise.all([
 ]);
 const { modules: [view], cleanup } = await loadAppModules(['src/loader/view.js']);
 after(cleanup);
-const { codeSize, createLocalBest, fillText, formatClock } = view;
+const { codeSize, fillText, formatClock } = view;
 
 const block = html.slice(html.indexOf('Loader, the second mini-game (#589)'), html.indexOf('Handler, the conveyor mini-game'));
 const rules = block.slice(block.indexOf('*/') + 2).replace(/\/\*[\s\S]*?\*\//g, '');
@@ -39,17 +39,29 @@ test('the truck says how full it is, and what went on top once it is full', () =
   assert.equal(fillText(33, 30, (source, values) => source.replace('{extra}', values.extra)), 'FULL +3');
 });
 
-test('the best score is kept in this browser, and a browser that refuses storage still plays', () => {
-  const kept = new Map();
-  const best = createLocalBest({ getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) });
-  assert.equal(best.get('easy'), 0);
-  best.set('easy', 12);
-  assert.equal(best.get('easy'), 12);
-  assert.equal(best.get('expert'), 0);
-  assert.deepEqual([...kept.keys()], ['sort-loader-best-easy']);
-  const refused = createLocalBest({ getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } });
-  assert.equal(refused.get('easy'), 0);
-  assert.doesNotThrow(() => refused.set('easy', 3));
+test('the best belongs to the account and the season, through Handler\'s own store', () => {
+  const page = app.slice(app.indexOf('function showLoader()'), app.indexOf('function showHandler()'));
+  assert.match(page, /createBestScores\(\{ base: '\/api\/loader', modes: loaderEngine\.LEVEL_ORDER \}\)/);
+  assert.match(page, /board: createHandlerBoard\(\{ base: '\/api\/loader' \}\)/);
+  // Fresh bests redraw the level list only while it is the screen in view.
+  assert.match(page, /if \(loaderScreen === screen && screen\.onLevels\(\)\) screen\.showLevels\(\);/);
+});
+
+test('a guest and a round between seasons are told the score is not saved', () => {
+  assert.match(viewSource, /t\('Scores are kept only while you are signed in\. This one is not saved\.'\)/);
+  assert.match(viewSource, /t\('The season is over, so this score is not saved\. Scores count again when the next season starts\.'\)/);
+  assert.match(viewSource, /t\('Sign in to save your score\.'\)/);
+});
+
+test('the leaderboard has one tab per level and three plain answers', () => {
+  assert.match(viewSource, /LEVEL_ORDER\.map\(level => `\n\s+<button type="button" class="ld-board-tab" data-ld-board-level/);
+  assert.match(viewSource, /if \(request !== boardRequest \|\| !root\.contains\(list\)\) return;/, 'a late answer is dropped');
+  assert.match(viewSource, /t\('Sign in to see the Loader leaderboard\.'\)/);
+  assert.match(viewSource, /t\('The leaderboard could not be loaded\. Try again in a moment\.'\)/);
+  // Names come from other players: every one is escaped.
+  assert.match(viewSource, /\$\{esc\(row\.username\)\}<small>#\$\{esc\(row\.tag\)\}<\/small>/);
+  assert.match(rules, /\.ld-board-tabs \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  assert.match(rules, /\.ld-board-tab \{\n\s+min-height: 44px;/);
 });
 
 test('a package is a button, answered on the touch itself', () => {
@@ -94,7 +106,6 @@ test('Loader is one of the Play games, and a guest reaches it beside Handler', (
 test('the page takes the dock away for the minute, with the same question on the way out', () => {
   const page = app.slice(app.indexOf('function showLoader()'), app.indexOf('function showHandler()'));
   assert.match(page, /onRound: \(live\) => holdHandlerDock\(view, live\)/);
-  assert.match(page, /best: createLocalBest\(\)/);
   assert.match(page, /sound: \{ isEnabled: isSoundEnabled, toggle: toggleSound, tone: playTone \}/);
 });
 
@@ -104,7 +115,7 @@ test('a supervisor finds Loader in the Play list', () => {
 });
 
 test('the words that carry a name keep their placeholder in Spanish', () => {
-  for (const source of ['goes to {belt}', 'Wrong. That one goes to {belt}.', 'A new best for {level}.', 'Your best for {level} is {score}.', 'FULL +{extra}']) {
+  for (const source of ['goes to {belt}', 'Wrong. That one goes to {belt}.', 'Right. {belt}.', 'FULL +{extra}']) {
     const line = i18n.split('\n').find(candidate => candidate.startsWith(`  '${source}':`));
     assert.ok(line, source);
     for (const name of source.match(/\{\w+\}/g)) assert.ok(line.split(':').slice(1).join(':').includes(name), `${source} lost ${name}`);
