@@ -47,7 +47,9 @@ test('a screen written for Quiz Cup, Handler or Versus lights Play; Practice lig
 
 test('the three new tabs go somewhere', () => {
   assert.match(app, /button\.dataset\.nav === 'tests'\) staffScreen\(supervisorScreens, \(s\) => s\.showTests\(\)\)/);
-  assert.match(app, /button\.dataset\.nav === 'play'\) staffScreen\(supervisorScreens, \(s\) => s\.showPlay\(\)\)/);
+  // A player has a Play tab too now; the supervisor's own Play screen is
+  // reached only by staff.
+  assert.match(app, /button\.dataset\.nav === 'play' && isStaff\(\)\) staffScreen\(supervisorScreens, \(s\) => s\.showPlay\(\)\)/);
   assert.match(app, /button\.dataset\.nav === 'social'\) staffScreen\(supervisorScreens, \(s\) => s\.showSocial\(\)\)/);
 });
 

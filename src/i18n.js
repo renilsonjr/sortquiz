@@ -200,6 +200,8 @@ const ES = {
   'Learn the chart': 'Aprende la tabla',
   '{total} routes. We keep track of the ones you know.': '{total} rutas. Llevamos la cuenta de las que ya sabes.',
   'Prize and standings': 'Premio y clasificación',
+  'Your place this season': 'Tu puesto esta temporada',
+  'Play once to get a place': 'Juega una vez para tener un puesto',
   'Train': 'Entrenar',
   'You missed {missed} of your {seen} Quiz Cup answers on {row}.': 'Fallaste {missed} de tus {seen} respuestas de la Quiz Cup en {row}.',
   '{n} questions. Practice never changes Quiz Cup points.': '{n} preguntas. La práctica nunca cambia los puntos de la Quiz Cup.',

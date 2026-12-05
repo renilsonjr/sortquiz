@@ -2207,6 +2207,15 @@
      slightly smaller one.
      --------------------------------------------------------------------- */
   .lab-nav-tight button { font-size: 10px; }
+  /* The switch at the top of the Play screens (2026-12-05): three games,
+     one pressed. The pressed one takes the same gold as the dock's own
+     current tab, so the two say "you are here" the same way. */
+  .play-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 0 0 16px; border-radius: var(--r-sm); border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
+  .play-switch button { min-height: 44px; padding: 0 6px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+  .play-switch button[aria-pressed="true"] { background: linear-gradient(135deg, var(--gold) 0%, #d89115 100%); color: #2a1c10; }
+  .play-switch button:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  /* A Handler round hides the dock; the switch goes with it. */
+  #app.hd-live .play-switch { display: none; }
 
   /* ---------------------------------------------------------------------
      Gold as a word, in the day theme (owner report 2026-11-27).
@@ -2433,6 +2442,25 @@
   html[data-theme="day"] .pf-miles i { border-color: rgba(120, 90, 50, 0.4); }
   .pf-miles-next { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--glass-border); color: var(--muted); font-size: 13.5px; font-weight: 800; }
   .pf-miles-next b { color: var(--ink); }
+  /* Home's two tiles: the chart and the standings, side by side under the
+     Quiz Cup card (2026-12-05). A tile whose read has not answered is
+     [hidden] and out of the grid, so the other one takes the whole row. */
+  .home-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+  .home-tiles > [hidden] { display: none; }
+  .home-tiles .cp-card { height: 100%; min-height: 132px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; text-align: left; }
+  .home-tile-num { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .home-tiles .cp-line { align-items: flex-end; font-size: 13px; line-height: 1.3; }
+  /* Section titles in sentence case (owner, 2026-12-05). They were 11px
+     gold capitals, tracked wide, over every block: the same gold as the
+     arrows, the icons and the buttons, so nothing stood out. They read as
+     titles now, in ink; gold is left for what can be pressed. Placed after
+     every older .lab-eyebrow rule, the day one included, to win over them. */
+  .lab-eyebrow, html[data-theme="day"] .lab-eyebrow { color: var(--ink); font-size: 17px; font-weight: 800; letter-spacing: -.01em; text-transform: none; }
+  /* Over a screen's own title it is a label for where you are, not a
+     second title: small and quiet. */
+  .lab-eyebrow:has(+ .lab-title), html[data-theme="day"] .lab-eyebrow:has(+ .lab-title) { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0; }
+  /* The question counter beside the clock is a count, not a title. */
+  .tb-top .lab-eyebrow, html[data-theme="day"] .tb-top .lab-eyebrow { color: var(--muted); font-size: 14px; font-weight: 700; letter-spacing: 0; }
   .cp-round { display: flex; flex-direction: column; gap: 12px; }
   .cp-why { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.45; }
   .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
