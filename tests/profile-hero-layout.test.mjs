@@ -45,7 +45,7 @@ test('three figures in a row, the label over the figure', () => {
   assert.match(overview, /<div class="pf-stat"><small>\$\{esc\(label\)\}<\/small><b/);
   assert.match(html, /\n  \.pf-stats \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); gap: 8px; \}/);
   // Sentence case at 11px: the 10px capitals were the smallest text in the app.
-  assert.match(html, /\n  \.pf-stat small \{ margin: 0; font-size: 11px; letter-spacing: 0; text-transform: none;/);
+  assert.match(html, /\n  \.pf-stat small \{ margin: 0; font-size: 11px; letter-spacing: -\.03em; text-transform: none;/);
 });
 
 test('under 360px the three become rows, so no Spanish word breaks', () => {
