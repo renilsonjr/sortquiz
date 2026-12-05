@@ -65,6 +65,7 @@ Confirmation: “Quit this ranked quiz? Your current score will count, and you�
 - Current question clock keeps running; timeout deducts normally. Send no next question until reconnection. No deductions for future questions never sent. Owner clarification: a sent question can time out even if a connection failure prevents its display; its server clock starts at first send, never client acknowledgment.
 - Confirmed server-wide outage voids affected normal Ranked/promotion attempts: zero adjustment, no Quit penalty or suspicious flag, no resume. Fresh attempts after recovery remain subject to season admission.
 - Server loss/outage evidence and cadence defaults are in [[2026-11-07-ranked-security-operations-design]] (Q8 proposal). A failed request alone does not prove a server-wide outage.
+- Owner recording settled (2026-12-05): the owner records a confirmed outage from Owner tools → Server outage, with the Quiz Code re-entered and a second confirmation screen. The window is at most 2 hours long, must already be over (no future end), must start within the last 7 days, and may not overlap an outage already recorded. Attempts already settled are never reversed.
 
 ## Decision 6 — active attempt and original session
 

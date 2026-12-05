@@ -9,7 +9,7 @@
 //
 // So this builds the screens with stand-ins for everything app.js hands
 // over, presses every button each screen wires up, and checks that all
-// fifteen screens were drawn without anything throwing -- once with the
+// sixteen screens were drawn without anything throwing -- once with the
 // server answering, once with it refusing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,6 +79,7 @@ const EVERY_SCREEN = [
   'Start the official season', 'The official season has started',
   'Prize selection', 'Give the hat to', 'Case review', 'Close · network instability?',
   'Access recovery', 'Recovery messages', 'Ana · #K7Q2MX', 'Hand this over now',
+  'Server outage',
 ];
 
 test('every owner screen can be drawn and every button pressed', async () => {
@@ -91,7 +92,7 @@ test('a server that refuses everything breaks no screen', async () => {
   // with nothing loaded there are no rows to press, so only the screens
   // reached from the menu itself are expected
   for (const title of ['Owner tools', 'Prize eligibility', 'Accounts', 'Start the official season',
-    'Prize selection', 'Case review', 'Access recovery', 'Recovery messages']) {
+    'Prize selection', 'Case review', 'Access recovery', 'Recovery messages', 'Server outage']) {
     assert.ok(titles.includes(title), `never drawn: ${title}`);
   }
 });

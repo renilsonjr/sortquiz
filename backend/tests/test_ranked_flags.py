@@ -198,7 +198,7 @@ class OutageRecordingTests(FlagTestCase):
             starts_at=start,
             ends_at=end,
             clock=self.clock,
-        )
+        ).flags_removed
 
     def _outage_count(self):
         row = migrate.fetch_one(self.conn, "SELECT COUNT(*) AS n FROM confirmed_outages")
@@ -228,7 +228,8 @@ class OutageRecordingTests(FlagTestCase):
 
     def test_an_outage_elsewhere_leaves_flags_alone(self):
         attempt_id = self._flagged_quiz()
-        self.assertEqual(self._record(at(100), at(110)), 0)
+        # before the quiz began; an outage cannot be recorded until it is over
+        self.assertEqual(self._record(at(-110), at(-100)), 0)
         self.assertEqual(self._flag(attempt_id), (at(3), at(15)))
 
     def test_an_outage_voids_and_settles_quizzes_it_interrupted(self):
@@ -342,7 +343,7 @@ class FlagReviewTests(FlagTestCase):
         removed = outages.record_outage(
             self.conn, acting_account_id=self._owner_id(),
             starts_at=at(6), ends_at=at(8), clock=self.clock
-        )
+        ).flags_removed
         self.assertEqual(removed, 1)
         self.assertIsNone(self._flag(attempt_id))
 
