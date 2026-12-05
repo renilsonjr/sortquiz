@@ -367,7 +367,7 @@ export function createOwnerScreens(deps) {
     }
     panel.innerHTML = notices.map((notice, index) => `
       <article class="sv-card">
-        <div class="sv-notice-head"><b>${esc(notice.title)}</b>${notice.pinned ? `<span class="sv-pin">${esc(t('Pinned'))}</span>` : ''}</div>
+        <div class="sv-notice-head"><b>${esc(notice.title)}</b>${notice.pinned ? `<span class="sv-pin">${esc(t('Pinned'))}</span>` : ''}<span class="sv-pin sv-audience">${esc(t(notice.audience === 'everyone' ? 'Everyone' : 'Supervisors only'))}</span></div>
         ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
         <span class="sv-meta">${esc(t('Posted {date}', { date: language.date(notice.created_at) }))}</span>
         <span class="sup-acts sv-card-acts">
@@ -388,7 +388,9 @@ export function createOwnerScreens(deps) {
         const notice = picked(button);
         panel.querySelectorAll('button').forEach((other) => { other.disabled = true; });
         const result = await apiSendOwner('PUT', `/ranked/owner/notices/${notice.id}`, {
-          title: notice.title, body: notice.body, pinned: !notice.pinned,
+          // The whole notice goes back: a field left out would be reset,
+          // and a pin must not change who reads the notice.
+          title: notice.title, body: notice.body, pinned: !notice.pinned, audience: notice.audience,
         });
         showOwnerNotices(
           result.ok ? t(notice.pinned ? 'Unpinned.' : 'Pinned to the top.') : (result.reason || t('That did not work. Nothing has been changed.')),
@@ -415,6 +417,15 @@ export function createOwnerScreens(deps) {
           <span class="check-box" aria-hidden="true"></span>
           <span class="check-label">${esc(t('Pin to the top'))}</span>
         </label>
+        ${/* Who reads it. A new notice is for everyone unless the owner
+              unticks this; an existing one keeps what it had. Notices
+              written before this choice existed are supervisors only. */ ''}
+        <label class="check-row" for="notice-everyone">
+          <input id="notice-everyone" type="checkbox"${(notice ? notice.audience === 'everyone' : true) ? ' checked' : ''}>
+          <span class="check-box" aria-hidden="true"></span>
+          <span class="check-label">${esc(t('Show to players too'))}</span>
+        </label>
+        <p class="lab-intro notice-audience-note">${esc(t('Unticked, only supervisors and you can read it.'))}</p>
         <p class="notice" id="notice-said" role="status" hidden></p>
         <button id="notice-save" class="primary" type="button">${esc(t(notice ? 'Save the notice' : 'Post the notice'))}</button>
         <button id="notice-cancel" class="ghost" type="button">${esc(t('Cancel'))}</button>
@@ -428,6 +439,7 @@ export function createOwnerScreens(deps) {
         title: view.querySelector('#notice-title').value,
         body: view.querySelector('#notice-body').value,
         pinned: view.querySelector('#notice-pinned').checked,
+        audience: view.querySelector('#notice-everyone').checked ? 'everyone' : 'supervisors',
       };
       if (!payload.title.trim()) {
         said.hidden = false;

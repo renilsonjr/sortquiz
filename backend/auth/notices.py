@@ -5,8 +5,11 @@ building. Approved supervisors read them on their Home. A notice is shown
 as the owner typed it, in the language the owner typed it in; nothing is
 translated. A notice can be pinned, and pinned ones are read first.
 
-Players never see the board: the read is refused for an account that is
-neither an approved supervisor nor the owner.
+Each notice has an audience (migration 0055). 'supervisors' is read by
+approved supervisors and the owner, as every notice was at first.
+'everyone' is also read by any signed-in player, on their Home. A player's
+read is never refused: it returns the notices meant for everyone, which
+may be none. A guest has no account and reads nothing.
 """
 from uuid import UUID
 
@@ -18,6 +21,7 @@ TITLE_MAX = 80
 BODY_MAX = 1000
 # a board, not an archive: the owner removes what is old
 MAX_NOTICES = 30
+AUDIENCES = ("supervisors", "everyone")
 
 
 class NoticeError(Exception):
@@ -49,23 +53,37 @@ def _clean(title: str, body: str) -> tuple[str, str]:
     return title, body
 
 
-_COLUMNS = "id, title, body, pinned, created_at, updated_at"
+def _audience(value: str) -> str:
+    if value not in AUDIENCES:
+        raise NoticeError("Choose who the notice is for.")
+    return value
+
+
+_COLUMNS = "id, title, body, pinned, audience, created_at, updated_at"
 
 
 def board(conn, account_id) -> list[dict]:
-    """Every notice, pinned first, then newest first."""
-    if not (supervisors.is_supervisor(conn, account_id) or is_active_owner(conn, account_id)):
-        raise NoticeError("The notice board is for supervisors.", forbidden=True)
+    """What this account may read, pinned first, then newest first.
+
+    A supervisor and the owner read every notice. Anyone else reads only
+    the notices whose audience is 'everyone'. The filter is in the query,
+    so a supervisors-only notice never leaves the database for a player.
+    """
+    staff = supervisors.is_supervisor(conn, account_id) or is_active_owner(conn, account_id)
     return migrate.fetch_all(
         conn,
         f"SELECT {_COLUMNS} FROM supervisor_notices"
-        " ORDER BY pinned DESC, created_at DESC, id",
+        + ("" if staff else " WHERE audience = 'everyone'")
+        + " ORDER BY pinned DESC, created_at DESC, id",
     )
 
 
-def write(conn, owner_account_id, *, title: str, body: str, pinned: bool) -> dict:
+def write(
+    conn, owner_account_id, *, title: str, body: str, pinned: bool, audience: str = "supervisors"
+) -> dict:
     _require_owner(conn, owner_account_id)
     title, body = _clean(title, body)
+    audience = _audience(audience)
     count = migrate.fetch_one(conn, "SELECT count(*) AS n FROM supervisor_notices")["n"]
     if count >= MAX_NOTICES:
         raise NoticeError(
@@ -73,20 +91,30 @@ def write(conn, owner_account_id, *, title: str, body: str, pinned: bool) -> dic
         )
     return migrate.fetch_one(
         conn,
-        "INSERT INTO supervisor_notices (title, body, pinned) VALUES (%s, %s, %s)"
+        "INSERT INTO supervisor_notices (title, body, pinned, audience) VALUES (%s, %s, %s, %s)"
         f" RETURNING {_COLUMNS}",
-        (title, body, pinned),
+        (title, body, pinned, audience),
     )
 
 
-def edit(conn, owner_account_id, notice_id: UUID, *, title: str, body: str, pinned: bool) -> dict:
+def edit(
+    conn,
+    owner_account_id,
+    notice_id: UUID,
+    *,
+    title: str,
+    body: str,
+    pinned: bool,
+    audience: str = "supervisors",
+) -> dict:
     _require_owner(conn, owner_account_id)
     title, body = _clean(title, body)
+    audience = _audience(audience)
     row = migrate.fetch_one(
         conn,
-        "UPDATE supervisor_notices SET title = %s, body = %s, pinned = %s, updated_at = now()"
-        f" WHERE id = %s RETURNING {_COLUMNS}",
-        (title, body, pinned, notice_id),
+        "UPDATE supervisor_notices SET title = %s, body = %s, pinned = %s, audience = %s,"
+        f" updated_at = now() WHERE id = %s RETURNING {_COLUMNS}",
+        (title, body, pinned, audience, notice_id),
     )
     if row is None:
         raise NoticeError("That notice is no longer on the board.", missing=True)

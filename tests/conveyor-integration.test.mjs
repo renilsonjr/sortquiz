@@ -12,14 +12,19 @@ after(cleanup);
 // Where Handler lives: a tab of its own and a stripe of its own.
 // ---------------------------------------------------------------------------
 
-test('Handler is a fifth tab, and a guest gets it too', () => {
+test('a guest has Handler as a tab; a signed-in player finds it under Play', () => {
   const tabs = app.slice(app.indexOf('function navTabs()'), app.indexOf('function labPage'));
-  const beforeSignIn = tabs.slice(0, tabs.indexOf('if (signedIn())'));
-  assert.match(beforeSignIn, /\['handler', ICONS\.handler, t\('Handler'\)\]/,
+  // 2026-12-05: a signed-in player's three games share the Play tab. A
+  // guest can play Handler and nothing else of the three, so for a guest
+  // it is still a tab of its own, after Practice.
+  const guest = tabs.slice(tabs.lastIndexOf('return ['));
+  assert.match(guest, /\['handler', ICONS\.handler, t\('Handler'\)\]/,
     'a guest can play, so the tab cannot sit behind signedIn()');
-  // It sits with Practice, because it is practice, and before Quiz Cup.
-  assert.ok(beforeSignIn.indexOf("'practice'") < beforeSignIn.indexOf("'handler'"));
-  assert.ok(tabs.indexOf("'handler'") < tabs.indexOf("'ranked'"));
+  assert.ok(guest.indexOf("'practice'") < guest.indexOf("'handler'"));
+  const player = tabs.slice(tabs.indexOf('if (signedIn())'), tabs.lastIndexOf('return ['));
+  assert.match(player, /\['play', ICONS\.play, t\('Play'\)\]/);
+  assert.doesNotMatch(player, /'handler'/);
+  assert.match(app, /const PLAY_MODES = \['ranked', 'versus', 'handler'\];/);
   assert.match(app, /button\.dataset\.nav === 'handler'\) showHandler\(\)/);
   assert.match(app, /handler: '<svg viewBox="0 0 24 24"/, 'the tab needs an icon from the same set');
 });

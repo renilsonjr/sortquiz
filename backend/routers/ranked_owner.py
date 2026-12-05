@@ -230,6 +230,9 @@ class NoticeRequest(BaseModel):
     title: PlainText
     body: PlainText = ""
     pinned: bool = False
+    # 'supervisors' when a client does not say: an older page, still open
+    # in a tab, must not publish to players by leaving the field out.
+    audience: str = "supervisors"
 
 
 def _notice_uuid(notice_id: str) -> UUID:
@@ -252,7 +255,12 @@ def write_notice(
     require_recent_reauth(request, conn)
     try:
         row = notices.write(
-            conn, account["id"], title=payload.title, body=payload.body, pinned=payload.pinned
+            conn,
+            account["id"],
+            title=payload.title,
+            body=payload.body,
+            pinned=payload.pinned,
+            audience=payload.audience,
         )
     except notices.NoticeError as error:
         raise notice_refusal(error) from None
@@ -278,6 +286,7 @@ def edit_notice(
             title=payload.title,
             body=payload.body,
             pinned=payload.pinned,
+            audience=payload.audience,
         )
     except notices.NoticeError as error:
         raise notice_refusal(error) from None

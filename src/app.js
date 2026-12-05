@@ -17,6 +17,7 @@ import { weakSpotRound } from './weakSpots.js';
 import { labelFor, labelForQuestion, labelMarkup } from './label.js';
 import { currentColorVision, setColorVision, beltPaint, beltName } from './colorVision.js';
 import { escapeHtml as esc } from './common.js';
+import { noticeBoardMarkup } from './noticeBoard.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
 import { createAttemptClient } from './attemptClient.js';
@@ -499,8 +500,31 @@ function isStaff() {
 // behind Play, and Practice behind Tests. A screen still names the tab it
 // was written for; this says which of the supervisor's tabs that is.
 const SUPERVISOR_TAB = { ranked: 'play', handler: 'play', versus: 'play', practice: 'tests' };
+// A signed-in player's three ways to play share one dock tab, Play (owner,
+// 2026-12-05): six tabs did not fit a phone, and "Quiz Cup" was set at 10px
+// to squeeze in. A guest keeps Handler as a tab of its own, because it is
+// the only one of the three a guest can open.
+const PLAY_MODES = ['ranked', 'versus', 'handler'];
+let lastPlayMode = 'ranked';
+function playsUnderOneTab() {
+  return signedIn() && !isStaff();
+}
 function dockTab(active) {
-  return isStaff() ? SUPERVISOR_TAB[active] ?? active : active;
+  if (isStaff()) return SUPERVISOR_TAB[active] ?? active;
+  return playsUnderOneTab() && PLAY_MODES.includes(active) ? 'play' : active;
+}
+function openPlayMode(mode) {
+  if (mode === 'versus') showVersus();
+  else if (mode === 'handler') showHandler();
+  else showRanked();
+}
+// The switch at the top of the three Play screens: which game, said once,
+// with the one in view pressed.
+function playSwitch(active) {
+  const names = { ranked: t('Quiz Cup'), versus: t('Versus'), handler: t('Handler') };
+  return `<div class="play-switch" role="group" aria-label="${esc(t('Play'))}">${PLAY_MODES.map((mode) => `
+        <button type="button" data-play="${mode}" aria-pressed="${mode === active}">${esc(names[mode])}</button>`).join('')}
+      </div>`;
 }
 
 function navTabs() {
@@ -513,21 +537,22 @@ function navTabs() {
       ['profile', ICONS.profile, t('Profile')],
     ];
   }
-  const tabs = [
+  if (signedIn()) {
+    return [
+      ['home', ICONS.home, t('Home')],
+      ['practice', ICONS.practice, t('Practice')],
+      // Quiz Cup, Versus and Handler, chosen on the screen itself.
+      ['play', ICONS.play, t('Play')],
+      ['profile', ICONS.profile, t('Profile')],
+    ];
+  }
+  return [
     ['home', ICONS.home, t('Home')],
     ['practice', ICONS.practice, t('Practice')],
-    // Handler sits with Practice because it is practice: a guest can play
-    // it, and nothing about it is gated behind signing in. Only the stored
-    // best score needs an account (#396).
+    // A guest can play Handler and nothing else of the three: it stays a
+    // tab of its own. Only the stored best score needs an account (#396).
     ['handler', ICONS.handler, t('Handler')],
   ];
-  if (signedIn()) {
-    tabs.push(['ranked', ICONS.ranked, t('Quiz Cup')]);
-    // Versus needs two named accounts, so it is a signed-in tab like Ranked.
-    tabs.push(['versus', ICONS.versus, t('Versus')]);
-    tabs.push(['profile', ICONS.profile, t('Profile')]);
-  }
-  return tabs;
 }
 
 function labPage(content, active = 'home', rerender = showStart, { onBrand = null } = {}) {
@@ -567,7 +592,7 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
           <button type="button" class="lab-settings-btn" id="top-settings"><span class="lab-btn-ic" aria-hidden="true">${ICONS.settings}</span> ${esc(t('Settings'))}</button>
         </div>` : ''}
       </header>
-      <main class="lab-main">${content}</main>
+      <main class="lab-main">${playsUnderOneTab() && PLAY_MODES.includes(active) && !attemptLive ? playSwitch(active) : ''}${content}</main>
       ${attemptLive ? '' : `<nav class="lab-nav${navTabs().length > 4 ? ' lab-nav-tight' : ''}" style="grid-template-columns: repeat(${navTabs().length}, 1fr)" aria-label="${esc(t('Main navigation'))}">
         ${navTabs().map(([id, icon, label]) => `
         <button type="button" data-nav="${id}" ${dockTab(active) === id ? 'aria-current="page"' : ''}><i aria-hidden="true">${icon}</i>${esc(label)}</button>`).join('')}
@@ -579,6 +604,10 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
   wireThemeButton(view);
   wireSoundButton(view);
   wireQuickPanel(view);
+  if (PLAY_MODES.includes(active)) lastPlayMode = active;
+  view.querySelectorAll('[data-play]').forEach((button) => button.addEventListener('click', () => {
+    if (button.dataset.play !== active) openPlayMode(button.dataset.play);
+  }));
   view.querySelector('#top-settings')?.addEventListener('click', () => showProfile('settings'));
   view.querySelector('#brand-home')?.addEventListener('click', () => {
     if (onBrand) onBrand();
@@ -592,7 +621,9 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
     // is how a player expects to get back to its first screen.
     if (button.dataset.nav === 'practice') showPractice();
     else if (button.dataset.nav === 'tests') staffScreen(supervisorScreens, (s) => s.showTests());
-    else if (button.dataset.nav === 'play') staffScreen(supervisorScreens, (s) => s.showPlay());
+    else if (button.dataset.nav === 'play' && isStaff()) staffScreen(supervisorScreens, (s) => s.showPlay());
+    // Back to the game the player was last in; Quiz Cup the first time.
+    else if (button.dataset.nav === 'play') openPlayMode(lastPlayMode);
     else if (button.dataset.nav === 'social') staffScreen(supervisorScreens, (s) => s.showSocial());
     else if (button.dataset.nav === 'handler') showHandler();
     else if (button.dataset.nav === 'ranked') showRanked();
@@ -2522,6 +2553,15 @@ function showStart() {
       </div>` : ''}
       ${seasonBubbleMarkup('launch-callout')}
       ${seasonBubbleMarkup('home-hat-notice')}
+      ${/* The owner's announcements that are written for everyone (owner,
+            2026-12-05). The same board a supervisor reads, drawn the same
+            way. Hidden until the read comes back with something: a player
+            with no notice to read sees no empty box. A guest has no account
+            to read as. */ ''}
+      ${signedIn() ? `<section class="home-stripe" id="home-notices" hidden>
+        <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
+        <div class="sv-stack" id="home-notices-list"></div>
+      </section>` : ''}
       <div id="home-tiebreak" hidden></div>
       <div class="home-split">
       <!-- One card says where the player stands and how to play: the balance
@@ -2547,7 +2587,18 @@ function showStart() {
         </div>
         ${/* How much of the chart the player knows, from their Ranked answers.
               Drawn once the read answers; a guest has no answers to count. */ ''}
-        ${signedIn() ? '<div id="home-chart" hidden></div>' : ''}
+        ${/* Two tiles under the card (owner, 2026-12-05): what the player
+              knows of the chart, and where they stand. Each is a way in to
+              its own screen. The chart tile is filled by its read and stays
+              out of the row until then; the other then takes the row. */ ''}
+        ${signedIn() ? `<div class="home-tiles">
+          <div id="home-chart" hidden></div>
+          <button id="home-place" class="cp-card home-tile" type="button" hidden>
+            <span class="cp-head"><strong>${esc(t('Standings'))}</strong></span>
+            <b class="home-tile-num" id="home-place-num"></b>
+            <span class="cp-line"><span id="home-place-line"></span><span class="lab-arrow" aria-hidden="true">→</span></span>
+          </button>
+        </div>` : ''}
       </section>
       <!-- The standings on the first screen: the podium, and over it the
            prize the podium wins. A guest has no board to read (the standings
@@ -2618,6 +2669,7 @@ function showStart() {
   if (signedIn()) {
     view.querySelector('#home-ranked').addEventListener('click', showRanked);
     view.querySelector('#home-board-open').addEventListener('click', showLeaderboard);
+    view.querySelector('#home-place').addEventListener('click', showLeaderboard);
     fillHomeIdentity(view);
     fillHomePodium(view.querySelector('#home-podium'));
     fillHomeWinners(view.querySelector('#home-winners'));
@@ -2633,7 +2685,21 @@ function showStart() {
   view.querySelector('#viewlog').addEventListener('click', showLog);
   fillLaunchCallout(view);
   if (signedIn()) fillHatNotice(view.querySelector('#home-hat-notice'));
+  if (signedIn()) fillHomeNotices(view.querySelector('#home-notices'));
   if (signedIn()) fillTiebreakCallout(view.querySelector('#home-tiebreak'), { onlyToPlay: true });
+}
+
+// The notice board on a player's Home. The server decides what this account
+// may read; a failed read or an empty board leaves the section hidden,
+// because "could not load the notices" is not something a player came for.
+async function fillHomeNotices(section) {
+  if (!section) return;
+  const body = await api('/supervisor/notices');
+  if (!body || !section.isConnected) return;
+  const notices = body.notices ?? [];
+  if (notices.length === 0) return;
+  section.querySelector('#home-notices-list').innerHTML = noticeBoardMarkup(notices, { t, esc, language });
+  section.hidden = false;
 }
 
 // How far through the current badge the balance is, as a percentage for the
@@ -2715,6 +2781,15 @@ async function fillHomeIdentity(view) {
     play.hidden = true;
     const closed = view.querySelector('#home-ranked-closed');
     if (closed) closed.hidden = false;
+  }
+  // The standings tile. Drawn only when the stats read answered: a failed
+  // read is not "no place yet", so the tile stays out rather than say so.
+  const place = view.querySelector('#home-place');
+  if (place && stats) {
+    const has = stats.place != null;
+    view.querySelector('#home-place-num').textContent = has ? `#${language.number(stats.place)}` : '—';
+    view.querySelector('#home-place-line').textContent = t(has ? 'Your place this season' : 'Play once to get a place');
+    place.hidden = false;
   }
   const box = view.querySelector('#home-ident');
   if (!box || !entry) return;
