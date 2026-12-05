@@ -188,7 +188,7 @@ test('a player with no Quiz Cup answers is told why the chart is empty', () => {
   assert.ok(screens.includes('Practice does not count here.'));
 });
 
-test('the styles sit before the Handler block, which is dark in both themes', () => {
+test('the styles sit before the Handler block', () => {
   assert.ok(page.indexOf('.cp-card {') > 0);
   assert.ok(page.indexOf('.cp-card {') < page.indexOf('Handler, the conveyor mini-game'));
 });
