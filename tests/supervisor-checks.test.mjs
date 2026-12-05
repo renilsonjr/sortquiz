@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createLanguage } from '../src/i18n.js';
 import {
-  CAR_KEY, CAR_MAX_DIGITS, CAR_NOTE_MAX, cleanNumber, compareNumbers, sortNumbers, sortCars, readCarList,
+  CAR_KEY, CAR_MAX_DIGITS, CAR_NOTE_MAX, cleanNumber, compareNumbers, sortNumbers, sortCars, readCarList, tenure, sortPeople,
 } from '../src/supervisorChecks.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -141,4 +141,45 @@ test('a closed day is read in History for 30 days, and never changed there', () 
   const es = createLanguage(null);
   es.set('es');
   assert.equal(es.text('History'), 'Historial');
+});
+
+test('Time cards says how long since a person started', () => {
+  const today = new Date(2026, 11, 5);
+  assert.deepEqual(tenure('2019-03-15', today), { years: 7, months: 8 });
+  assert.deepEqual(tenure('2019-12-05', today), { years: 7, months: 0 });
+  // the month only counts once its day has come
+  assert.deepEqual(tenure('2019-12-06', today), { years: 6, months: 11 });
+  assert.deepEqual(tenure('2026-11-20', today), { years: 0, months: 0 });
+  for (const none of ['', null, undefined, '15/03/2019', '2027-01-01']) assert.equal(tenure(none, today), null);
+});
+
+test('Time cards sorts A to Z, by seniority and by time in', () => {
+  const people = [
+    { name: 'maria t', since: '2021-06-01', time_in: '17:10' },
+    { name: 'Andre', since: '', time_in: '16:55' },
+    { name: 'Zoe', since: '2015-02-10', time_in: '' },
+    { name: 'andre b', since: '2021-06-01', time_in: '16:55' },
+  ];
+  const names = (order) => sortPeople(people, order).map((person) => person.name);
+  assert.deepEqual(names('name'), ['Andre', 'andre b', 'maria t', 'Zoe']);
+  // who started first is on top; a line with no date goes under the rest,
+  // and two equal lines keep the order they were added in
+  assert.deepEqual(names('seniority'), ['Zoe', 'maria t', 'andre b', 'Andre']);
+  assert.deepEqual(names('time_in'), ['Andre', 'andre b', 'maria t', 'Zoe']);
+  assert.deepEqual(names(''), ['maria t', 'Andre', 'Zoe', 'andre b']);
+  assert.equal(people[0].name, 'maria t', 'the list given is not changed');
+});
+
+test('the Since field is sent like every other change, and the order is only a view', () => {
+  const emp = checks.slice(checks.indexOf('// -- Employee check'));
+  assert.match(emp, /type="date" data-field="since" min="1950-01-01" max="\$\{isoToday\(\)\}" value="\$\{esc\(person\.since \?\? ''\)\}"/);
+  assert.match(emp, /sortPeople\(people, empOrder\)\.map\(employeeLine\)/);
+  // sorting never talks to the server
+  const sort = emp.slice(emp.indexOf("view.querySelector('.ck-sort').addEventListener"), emp.indexOf("view.querySelector('#ck-back')"));
+  assert.doesNotMatch(sort, /api\(|apiSend\(/);
+  for (const order of ['name', 'seniority', 'time_in']) assert.match(emp, new RegExp(`data-order="${order}" aria-pressed="false"`));
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('Seniority'), 'Antigüedad');
+  assert.equal(es.text('{y} yr {m} mo', { y: 7, m: 8 }), '7 a 8 m');
 });

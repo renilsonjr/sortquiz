@@ -58,6 +58,37 @@ export function readCarList(storage) {
   }
 }
 
+// How long since a person started, in whole years and months. A date that
+// is missing, unreadable or still to come gives null.
+export function tenure(since, today = new Date()) {
+  const found = /^(\d{4})-(\d{2})-(\d{2})$/.exec(since ?? '');
+  if (!found) return null;
+  const [year, month, day] = [Number(found[1]), Number(found[2]), Number(found[3])];
+  let months = (today.getFullYear() - year) * 12 + (today.getMonth() + 1 - month);
+  if (today.getDate() < day) months -= 1;
+  if (months < 0) return null;
+  return { years: Math.floor(months / 12), months: months % 12 };
+}
+
+// Time cards in the order asked for. 'name' is A to Z, 'seniority' puts
+// the person who started first on top, 'time_in' the person who arrived
+// first. A line with nothing to sort by goes under the ones that have it,
+// and equal lines keep the order they were added in. '' is that order.
+export function sortPeople(list, order) {
+  const key = { name: 'name', seniority: 'since', time_in: 'time_in' }[order];
+  if (!key) return [...list];
+  return list
+    .map((person, index) => ({ person, index }))
+    .sort((a, b) => {
+      const x = a.person[key] ?? '';
+      const y = b.person[key] ?? '';
+      if (!x !== !y) return x ? -1 : 1;
+      const by = key === 'name' ? x.localeCompare(y, undefined, { sensitivity: 'base' }) : (x < y ? -1 : x > y ? 1 : 0);
+      return by || a.index - b.index;
+    })
+    .map((entry) => entry.person);
+}
+
 export function createSupervisorChecks(deps) {
   const { labPage, t, esc, language, api, apiSend, backLink, stopQuizClock, storage, showHome } = deps;
 
@@ -194,6 +225,20 @@ export function createSupervisorChecks(deps) {
   }
 
   // -- Employee check ----------------------------------------------------
+  // the order the list is shown in; kept while the page is open, so it is
+  // still there after a name is removed or a new day starts
+  let empOrder = '';
+  const isoToday = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  };
+  // "7 yr 9 mo", said short because it sits in a narrow cell
+  const tenureText = (since) => {
+    const found = tenure(since);
+    if (!found) return t('Since');
+    if (found.years === 0) return found.months === 0 ? t('New') : t('{m} mo', { m: found.months });
+    return found.months === 0 ? t('{y} yr', { y: found.years }) : t('{y} yr {m} mo', { y: found.years, m: found.months });
+  };
   const timeNow = () => {
     const now = new Date();
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -209,7 +254,7 @@ export function createSupervisorChecks(deps) {
               <input class="ck-cell" type="time" data-field="time_out" value="${esc(person.time_out)}" aria-label="${esc(t('Time out for {name}', { name: person.name }))}">
             </div>
             <div class="ck-note">
-              <span aria-hidden="true">✎</span>
+              <label class="ck-since"><span>${esc(tenureText(person.since))}</span><input class="ck-cell" type="date" data-field="since" min="1950-01-01" max="${isoToday()}" value="${esc(person.since ?? '')}" aria-label="${esc(t('Start date for {name}', { name: person.name }))}"></label>
               <input class="ck-cell" type="text" data-field="note" maxlength="120" autocomplete="off" value="${esc(person.note)}" placeholder="${esc(t('Note'))}" aria-label="${esc(t('Note for {name}', { name: person.name }))}">
               <button class="ck-x" type="button" data-remove aria-label="${esc(t('Remove {name}', { name: person.name }))}">×</button>
             </div>
@@ -223,7 +268,7 @@ export function createSupervisorChecks(deps) {
         ${backLink('ck-back')}
         <p class="lab-eyebrow">${esc(t('Supervisor'))}</p>
         <h1 class="lab-title tab-title">${esc(t('Time cards'))}</h1>
-        <p class="lab-intro tab-intro">${esc(t('Tick each person as they arrive.'))}</p>
+        <p class="lab-intro tab-intro">${esc(t('Tick each person as they arrive.'))} ${esc(t('Add the date each person started to see who has been here longest.'))}</p>
         ${said ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(said)}</p></div>` : ''}
         <div class="ck-add">
           <label class="sr-only" for="emp-new">${esc(t('Add a name'))}</label>
@@ -235,9 +280,15 @@ export function createSupervisorChecks(deps) {
           <button id="emp-history" class="ghost" type="button">${esc(t('History'))}</button>
           <button id="emp-new-day" class="ghost" type="button" hidden>${esc(t('New day'))}</button>
         </div>
+        <div class="ck-bar ck-sort" role="group" aria-label="${esc(t('Sort by'))}">
+          <span class="ck-sort-label" aria-hidden="true">${esc(t('Sort by'))}</span>
+          <button class="ghost" type="button" data-order="name" aria-pressed="false">${esc(t('A to Z'))}</button>
+          <button class="ghost" type="button" data-order="seniority" aria-pressed="false">${esc(t('Seniority'))}</button>
+          <button class="ghost" type="button" data-order="time_in" aria-pressed="false">${esc(t('Time in'))}</button>
+        </div>
         <p class="notice" id="emp-said" role="status" hidden></p>
         <div class="ck-sheet">
-          <div class="ck-sheet-head" aria-hidden="true"><span></span><span>${esc(t('Name'))}</span><span>${esc(t('In'))}</span><span>${esc(t('Out'))}</span><span class="ck-wide">${esc(t('Note'))}</span><span class="ck-wide"></span></div>
+          <div class="ck-sheet-head" aria-hidden="true"><span></span><span>${esc(t('Name'))}</span><span>${esc(t('In'))}</span><span>${esc(t('Out'))}</span><span class="ck-wide">${esc(t('Since'))}</span><span class="ck-wide">${esc(t('Note'))}</span><span class="ck-wide"></span></div>
           <div id="emp-rows"><p class="ck-empty" role="status">${esc(t('Loading…'))}</p></div>
         </div>
         <p class="sv-meta" id="emp-kept"></p>
@@ -258,9 +309,20 @@ export function createSupervisorChecks(deps) {
     const draw = () => {
       rows.innerHTML = people.length === 0
         ? `<p class="ck-empty">${esc(t('No names yet. Add the first one above.'))}</p>`
-        : people.map(employeeLine).join('');
+        : sortPeople(people, empOrder).map(employeeLine).join('');
+      view.querySelectorAll('[data-order]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.order === empOrder));
+      });
+      view.querySelector('.ck-sort').hidden = people.length < 2;
       count();
     };
+    // pressing the order that is on puts the list back as it was added
+    view.querySelector('.ck-sort').addEventListener('click', (event) => {
+      const order = event.target.closest('[data-order]')?.dataset.order;
+      if (!order) return;
+      empOrder = empOrder === order ? '' : order;
+      draw();
+    });
 
     view.querySelector('#ck-back').addEventListener('click', showHome);
     (async () => {
@@ -312,8 +374,11 @@ export function createSupervisorChecks(deps) {
       } else {
         tell(refused(result));
       }
-      // only this row is drawn again, so a field being typed in another
-      // row keeps its cursor
+      // A change to what the list is sorted by moves the row, so the whole
+      // list is drawn again. Otherwise only this row is, so a field being
+      // typed in another row keeps its cursor.
+      const sortedBy = { name: 'name', seniority: 'since', time_in: 'time_in' }[empOrder];
+      if (sortedBy && sortedBy in change) { draw(); return; }
       line.outerHTML = employeeLine(person);
       count();
     });

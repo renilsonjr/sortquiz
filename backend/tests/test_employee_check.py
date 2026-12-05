@@ -79,7 +79,7 @@ class EmployeeCheckTests(unittest.TestCase):
         self.assertEqual(res.status_code, 201, res.text)
         self.assertEqual(
             res.json() | {"id": ""},
-            {"id": "", "name": "A. Brooks", "present": False, "time_in": "", "time_out": "", "note": ""},
+            {"id": "", "name": "A. Brooks", "present": False, "time_in": "", "time_out": "", "note": "", "since": ""},
         )
         self._add(sam, "J. Rivera")
         body = sam.get("/api/supervisor/employees").json()
@@ -133,6 +133,27 @@ class EmployeeCheckTests(unittest.TestCase):
         self.assertEqual(sam.delete(f"/api/supervisor/employees/{first['id']}").status_code, 204)
         self.assertEqual([row["name"] for row in self._list(sam)], ["J. Rivera"])
         self.assertEqual(sam.delete(f"/api/supervisor/employees/{first['id']}").status_code, 404)
+
+    def test_a_start_date_is_kept_cleared_and_survives_a_new_day(self):
+        owner, _ = self._owner()
+        sam = self._supervisor(owner)
+        row = self._add(sam).json()
+        self.assertEqual(row["since"], "")
+        path = f"/api/supervisor/employees/{row['id']}"
+        res = sam.put(path, json={"since": "2019-03-15"})
+        self.assertEqual(res.status_code, 200, res.text)
+        self.assertEqual(res.json()["since"], "2019-03-15")
+        # not a date, a year nobody started in, and a day that has not come
+        for bad in ("15/03/2019", "2019-13-01", "1900-01-01", "2999-01-01", "soon"):
+            self.assertEqual(sam.put(path, json={"since": bad}).status_code, 422, bad)
+        self.assertEqual(self._list(sam)[0]["since"], "2019-03-15")
+        # a new day clears the tick, never who the person is
+        sam.put(path, json={"present": True})
+        self.assertEqual(sam.post("/api/supervisor/employees/new-day").status_code, 200)
+        self.assertEqual(self._list(sam)[0]["since"], "2019-03-15")
+        for empty in ("", None):
+            sam.put(path, json={"since": "2019-03-15"})
+            self.assertEqual(sam.put(path, json={"since": empty}).json()["since"], "")
 
     def test_new_day_keeps_the_names_and_clears_the_rest(self):
         owner, _ = self._owner()

@@ -150,6 +150,8 @@ class EmployeeChange(BaseModel):
     time_in: PlainText | None = None
     time_out: PlainText | None = None
     note: PlainText | None = None
+    # the date the person started, 'YYYY-MM-DD'; null or "" clears it
+    since: PlainText | None = None
 
 
 def employee_json(row) -> dict:
@@ -160,6 +162,7 @@ def employee_json(row) -> dict:
         "time_in": row["time_in"] or "",
         "time_out": row["time_out"] or "",
         "note": row["note"],
+        "since": row["seniority_date"].isoformat() if row["seniority_date"] else "",
     }
 
 
@@ -257,11 +260,12 @@ def change_employee(
     conn=Depends(get_db),
 ):
     wanted = _employee_id(row_id)
-    # a name or a tick sent as null is not a change; a time sent as null is
+    # a name or a tick sent as null is not a change; a time or a start date
+    # sent as null is: it clears it
     changes = {
         field: getattr(payload, field)
         for field in payload.model_fields_set
-        if getattr(payload, field) is not None or field in ("time_in", "time_out")
+        if getattr(payload, field) is not None or field in ("time_in", "time_out", "since")
     }
     try:
         row = employee_check.change(conn, account["id"], wanted, changes)
