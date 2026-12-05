@@ -1,7 +1,7 @@
 """Employee check: a supervisor's list of who is here today.
 
-One list per supervisor. A row is a name, a tick for "here", the time in,
-the time out and a note. The supervisor adds, changes and removes rows,
+One list per supervisor. A row is a name, the date the person started, a
+tick for "here", the time in, the time out and a note. The supervisor adds, changes and removes rows,
 and "new day" clears the ticks, times and notes while keeping the names.
 The day that was cleared is kept as history for ``HISTORY_DAYS``, where
 the supervisor can read it and remove it.
@@ -14,7 +14,7 @@ the supervisor can remove one at any time, and deleting the supervisor's
 account removes the whole list.
 """
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 from backend.auth import supervisors
@@ -30,7 +30,9 @@ HISTORY_DAYS = 30
 # far more than thirty days of shifts; it only stops a page stuck in a loop
 HISTORY_MAX = 120
 HHMM = re.compile(r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
-COLUMNS = "id, employee_name, present, time_in, time_out, note, updated_at"
+COLUMNS = "id, employee_name, present, time_in, time_out, note, seniority_date, updated_at"
+# nobody on a shift today started before this; it only refuses a mistyped year
+SINCE_MIN = date(1950, 1, 1)
 # what a change may carry, and the column each one writes
 FIELDS = {
     "name": "employee_name",
@@ -38,6 +40,7 @@ FIELDS = {
     "time_in": "time_in",
     "time_out": "time_out",
     "note": "note",
+    "since": "seniority_date",
 }
 
 
@@ -72,6 +75,23 @@ def _time(value):
     if not isinstance(value, str) or not HHMM.match(value):
         raise CheckError("That is not a time.")
     return value
+
+
+def _since(value):
+    """The date a person started, as 'YYYY-MM-DD'. '' and None clear it."""
+    if value is None or value == "":
+        return None
+    try:
+        found = date.fromisoformat(value) if isinstance(value, str) and len(value) == 10 else None
+    except ValueError:
+        found = None
+    if found is None:
+        raise CheckError("That is not a date.")
+    # a day of slack, because the page's "today" is in the supervisor's
+    # own time zone and the server's is not
+    if found < SINCE_MIN or found > date.today() + timedelta(days=1):
+        raise CheckError("The start date cannot be in the future.")
+    return found
 
 
 def _note(value) -> str:
@@ -125,6 +145,8 @@ def change(conn, account_id, row_id: UUID, changes: dict) -> dict:
                 raise CheckError("That is not a tick.")
         elif field in ("time_in", "time_out"):
             value = _time(value)
+        elif field == "since":
+            value = _since(value)
         else:
             value = _note(value)
         wanted[FIELDS[field]] = value
@@ -155,7 +177,7 @@ def remove(conn, account_id, row_id: UUID) -> None:
 
 
 def new_day(conn, account_id) -> list[dict]:
-    """Keep the names; clear every tick, time and note.
+    """Keep the names and their start dates; clear every tick, time and note.
 
     The day as it stood goes to the history first, as one row. A list with
     nothing ticked or written is not a day worth keeping, so it is not.

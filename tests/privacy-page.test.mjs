@@ -87,6 +87,13 @@ test('the pages say what Employee check keeps, who sees it and for how long', ()
   assert.match(pages.es, /Si estás en la lista de Tarjetas de tiempo de un supervisor y quieres que te quite, pídeselo a ese supervisor\./);
 });
 
+test('the pages say Time cards can hold the date a person started', () => {
+  const rule = readFileSync(new URL('../backend/auth/employee_check.py', import.meta.url), 'utf8');
+  assert.match(rule, /"since": "seniority_date",/);
+  assert.match(pages.en, /Time cards:<\/strong>[^<]*the date the person started \(if the supervisor writes it\)/);
+  assert.match(pages.es, /Tarjetas de tiempo:<\/strong>[^<]*la fecha en que la persona empezó \(si el supervisor la escribe\)/);
+});
+
 test('the pages say the Time cards history is kept 30 days', () => {
   const rule = readFileSync(new URL('../backend/auth/employee_check.py', import.meta.url), 'utf8');
   assert.match(rule, /^HISTORY_DAYS = 30$/m);
