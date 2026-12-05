@@ -13,7 +13,7 @@ export function createSupervisorScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji,
     stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
-    showRanked, showHandler, showVersus, storage,
+    showRanked, showHandler, showLoader, showVersus, storage,
     isOwner, fillPodium, showLeaderboard, showOwnerNotices,
   } = deps;
 
@@ -380,6 +380,11 @@ export function createSupervisorScreens(deps) {
           <span><strong>${esc(t('Handler'))}</strong><small>${esc(t('One minute on the belt'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">→</span>
         </button>
+        <button id="play-loader" class="lab-choice lab-choice-quiz" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.loader}</span>
+          <span><strong>${esc(t('Loader'))}</strong><small>${esc(t('One minute at the truck'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">→</span>
+        </button>
         <button id="play-versus" class="lab-choice lab-choice-quiz" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.versus}</span>
           <span><strong>${esc(t('Versus'))}</strong><small>${esc(t('A duel against one other player.'))}</small></span>
@@ -389,6 +394,7 @@ export function createSupervisorScreens(deps) {
     `, 'play', showPlay);
     view.querySelector('#play-cup').addEventListener('click', () => showRanked());
     view.querySelector('#play-handler').addEventListener('click', () => showHandler());
+    view.querySelector('#play-loader').addEventListener('click', () => showLoader());
     view.querySelector('#play-versus').addEventListener('click', () => showVersus());
     return view;
   }

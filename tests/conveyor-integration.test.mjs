@@ -24,7 +24,7 @@ test('a guest has Handler as a tab; a signed-in player finds it under Play', () 
   const player = tabs.slice(tabs.indexOf('if (signedIn())'), tabs.lastIndexOf('return ['));
   assert.match(player, /\['play', ICONS\.play, t\('Play'\)\]/);
   assert.doesNotMatch(player, /'handler'/);
-  assert.match(app, /const PLAY_MODES = \['ranked', 'versus', 'handler'\];/);
+  assert.match(app, /const PLAY_MODES = \['ranked', 'versus', 'handler', 'loader'\];/);
   assert.match(app, /button\.dataset\.nav === 'handler'\) showHandler\(\)/);
   assert.match(app, /handler: '<svg viewBox="0 0 24 24"/, 'the tab needs an icon from the same set');
 });

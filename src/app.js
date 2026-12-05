@@ -21,13 +21,15 @@ import { noticeBoardMarkup } from './noticeBoard.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
 import { createAttemptClient } from './attemptClient.js';
-import { playCorrectSfx, playIncorrectSfx, isSoundEnabled, toggleSound, setMusicWanted, getAudioContext } from './sound.js';
+import { playCorrectSfx, playIncorrectSfx, isSoundEnabled, toggleSound, setMusicWanted, getAudioContext, playTone } from './sound.js';
 import * as conveyorEngine from './conveyor/engine.js';
 import * as conveyorRoutes from './conveyor/routes.js';
 import { createHandlerScreen } from './conveyor/view.js';
 import { createHandlerAudio } from './conveyor/audio.js';
 import { createBestScores } from './conveyor/bestScores.js';
 import { createHandlerBoard } from './conveyor/board.js';
+import * as loaderEngine from './loader/engine.js';
+import { createLoaderScreen, createLocalBest } from './loader/view.js';
 import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom } from './versus/logic.js';
@@ -189,6 +191,14 @@ function unmountHandler() {
   handlerScreen = null;
   leaving.unmount();
 }
+// Loader (#589) owns an animation frame too, and is left the same ways.
+let loaderScreen = null;
+function unmountLoader() {
+  if (!loaderScreen) return;
+  const leaving = loaderScreen;
+  loaderScreen = null;
+  leaving.unmount();
+}
 
 // Counts screen changes. A screen that has to be fetched first (the staff
 // screens, see staffScreen) only draws if nothing else was shown while it
@@ -198,6 +208,7 @@ function render(node) {
   screenSerial += 1;
   closeLeaveAsk();
   if (!node.querySelector?.('[data-handler-root]')) unmountHandler();
+  if (!node.querySelector?.('[data-loader-root]')) unmountLoader();
   document.documentElement.lang = language.code;
   // #427: the dock goes while a scored attempt is live, the way it already
   // does in Practice (#382) -- a dock under a timed run is a way to lose it,
@@ -398,6 +409,8 @@ const ICONS = {
   versus: '<svg viewBox="0 0 24 24"><path d="M3.5 6.5 9 12l-5.5 5.5"/><path d="M20.5 6.5 15 12l5.5 5.5"/><path d="M12 9.5v5"/></svg>',
   // A box on a belt, drawn on the same 24x24 grid and stroke as the rest of
   // the set so the dock reads as one family.
+  // A truck seen from the side, on the same grid and stroke as the rest.
+  loader: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="11.5" height="10" rx="1.5"/><path d="M14 9.5h4l3.5 3.5v3H14z"/><circle cx="7" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/></svg>',
   handler: '<svg viewBox="0 0 24 24"><rect x="7" y="4.5" width="10" height="8" rx="1.5"/><path d="M12 4.5v8"/><path d="M3 17h18"/><circle cx="6.5" cy="19.5" r="1.8"/><circle cx="12" cy="19.5" r="1.8"/><circle cx="17.5" cy="19.5" r="1.8"/></svg>',
   // The two mini-games, and only them, are drawn in volume: isometric art
   // with its own light, not a line glyph. The box IS the Handler's game --
@@ -499,30 +512,38 @@ function isStaff() {
 // A supervisor's dock keeps five tabs: Quiz Cup, Handler and Versus live
 // behind Play, and Practice behind Tests. A screen still names the tab it
 // was written for; this says which of the supervisor's tabs that is.
-const SUPERVISOR_TAB = { ranked: 'play', handler: 'play', versus: 'play', practice: 'tests' };
+const SUPERVISOR_TAB = { ranked: 'play', handler: 'play', loader: 'play', versus: 'play', practice: 'tests' };
 // A signed-in player's three ways to play share one dock tab, Play (owner,
 // 2026-12-05): six tabs did not fit a phone, and "Quiz Cup" was set at 10px
 // to squeeze in. A guest keeps Handler as a tab of its own, because it is
 // the only one of the three a guest can open.
-const PLAY_MODES = ['ranked', 'versus', 'handler'];
+const PLAY_MODES = ['ranked', 'versus', 'handler', 'loader'];
+// A guest has no Play tab, only Handler's. Loader (#589) is the other game a
+// guest can open, so the two share that tab and a switch of their own.
+const GUEST_PLAY_MODES = ['handler', 'loader'];
+function guestPlays(active) {
+  return !signedIn() && !isStaff() && GUEST_PLAY_MODES.includes(active);
+}
 let lastPlayMode = 'ranked';
 function playsUnderOneTab() {
   return signedIn() && !isStaff();
 }
 function dockTab(active) {
   if (isStaff()) return SUPERVISOR_TAB[active] ?? active;
+  if (guestPlays(active)) return 'handler';
   return playsUnderOneTab() && PLAY_MODES.includes(active) ? 'play' : active;
 }
 function openPlayMode(mode) {
   if (mode === 'versus') showVersus();
   else if (mode === 'handler') showHandler();
+  else if (mode === 'loader') showLoader();
   else showRanked();
 }
 // The switch at the top of the three Play screens: which game, said once,
 // with the one in view pressed.
-function playSwitch(active) {
-  const names = { ranked: t('Quiz Cup'), versus: t('Versus'), handler: t('Handler') };
-  return `<div class="play-switch" role="group" aria-label="${esc(t('Play'))}">${PLAY_MODES.map((mode) => `
+function playSwitch(active, modes = PLAY_MODES) {
+  const names = { ranked: t('Quiz Cup'), versus: t('Versus'), handler: t('Handler'), loader: t('Loader') };
+  return `<div class="play-switch" role="group" aria-label="${esc(t('Play'))}">${modes.map((mode) => `
         <button type="button" data-play="${mode}" aria-pressed="${mode === active}">${esc(names[mode])}</button>`).join('')}
       </div>`;
 }
@@ -592,7 +613,7 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
           <button type="button" class="lab-settings-btn" id="top-settings"><span class="lab-btn-ic" aria-hidden="true">${ICONS.settings}</span> ${esc(t('Settings'))}</button>
         </div>` : ''}
       </header>
-      <main class="lab-main">${playsUnderOneTab() && PLAY_MODES.includes(active) && !attemptLive ? playSwitch(active) : ''}${content}</main>
+      <main class="lab-main">${playsUnderOneTab() && PLAY_MODES.includes(active) && !attemptLive ? playSwitch(active) : ''}${guestPlays(active) ? playSwitch(active, GUEST_PLAY_MODES) : ''}${content}</main>
       ${attemptLive ? '' : `<nav class="lab-nav${navTabs().length > 4 ? ' lab-nav-tight' : ''}" style="grid-template-columns: repeat(${navTabs().length}, 1fr)" aria-label="${esc(t('Main navigation'))}">
         ${navTabs().map(([id, icon, label]) => `
         <button type="button" data-nav="${id}" ${dockTab(active) === id ? 'aria-current="page"' : ''}><i aria-hidden="true">${icon}</i>${esc(label)}</button>`).join('')}
@@ -709,6 +730,30 @@ function holdHandlerDock(view, live) {
   app.classList.toggle('hd-live', live);
 }
 let handlerDock = null;
+
+// Loader, the second mini-game (#589). Like Handler, the page is a mount
+// point: the game lives in src/loader/. The dock goes while the minute runs,
+// and the same "leave this round?" question guards the way out.
+function showLoader() {
+  stopTick();
+  clock = null;
+  handlerDock = null;
+  const view = labPage(`
+    <section class="lab-screen screen-loader">
+      <div data-loader-root></div>
+    </section>
+  `, 'loader', showLoader);
+  unmountLoader();
+  loaderScreen = createLoaderScreen({
+    root: view.querySelector('[data-loader-root]'),
+    t: (source, values) => t(source, values),
+    engine: loaderEngine,
+    routes: conveyorRoutes,
+    best: createLocalBest(),
+    sound: { isEnabled: isSoundEnabled, toggle: toggleSound, tone: playTone },
+    onRound: (live) => holdHandlerDock(view, live),
+  });
+}
 
 function showHandler() {
   stopTick();
@@ -1142,6 +1187,7 @@ const supervisorScreens = lazyModule(async () => {
     clockText, missedMarkup,
     showRanked: () => showRanked(),
     showHandler: () => showHandler(),
+    showLoader: () => showLoader(),
     showVersus: () => showVersus(),
     // Car check keeps its numbers on the phone
     storage: typeof localStorage === 'undefined' ? null : localStorage,
