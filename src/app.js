@@ -233,6 +233,29 @@ function endLiveAttempt() {
   going.stop();
 }
 
+// The panel behind the header's one button. A disclosure, not a dialog: it
+// opens under the header, pushes nothing off the screen it cannot get back,
+// and closes on Escape, on a tap outside it, or on the button again.
+function wireQuickPanel(view) {
+  const button = view.querySelector('#top-quick');
+  const panel = view.querySelector('#top-quick-panel');
+  if (!button || !panel) return;
+  const set = (open) => {
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  };
+  button.addEventListener('click', () => set(panel.hidden));
+  view.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || panel.hidden) return;
+    set(false);
+    button.focus();
+  });
+  view.addEventListener('click', (event) => {
+    if (panel.hidden || panel.contains(event.target) || button.contains(event.target)) return;
+    set(false);
+  });
+}
+
 function languageButtons() {
   return `<div class="lab-language" role="group" aria-label="Language / Idioma">
     <button type="button" data-language="en" aria-label="English" aria-pressed="${language.code === 'en'}"><span>EN</span></button>
@@ -526,7 +549,18 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
           ${attemptLive && !onBrand
             ? '<div class="lab-brand"><span class="lab-mark">RJ</span> <span class="lab-wordmark">Sort Quiz</span></div>'
             : `<button type="button" class="lab-brand" id="brand-home" aria-label="Sort Quiz · ${esc(t('Home'))}"><span class="lab-mark" aria-hidden="true">RJ</span> <span class="lab-wordmark">Sort Quiz</span></button>`}
-          <div class="lab-top-actions">${languageButtons()}${soundButton()}${themeButton()}</div>
+          ${/* Language, sound and theme are set once and then left alone, and
+                they were four buttons across the top of every screen: the
+                widest thing in the header, on a quiz screen too. One button
+                opens them. They are the same controls, wired the same way. */ ''}
+          <div class="lab-top-actions">
+            <button type="button" class="lab-theme-btn" id="top-quick" aria-label="${esc(t('Language, sound and theme'))}" aria-expanded="false" aria-controls="top-quick-panel"><span class="lab-btn-ic" aria-hidden="true">${ICONS.settings}</span></button>
+          </div>
+        </div>
+        <div class="lab-quick" id="top-quick-panel" hidden>
+          <div class="lab-quick-row"><span>${esc(t('Language'))}</span>${languageButtons()}</div>
+          <div class="lab-quick-row"><span>${esc(t('Sound'))}</span>${soundButton()}</div>
+          <div class="lab-quick-row"><span>${esc(t('Day or night'))}</span>${themeButton()}</div>
         </div>
         ${active === 'profile' ? `
         <div class="lab-site-row">
@@ -545,6 +579,7 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
   wireLanguageButtons(view, rerender);
   wireThemeButton(view);
   wireSoundButton(view);
+  wireQuickPanel(view);
   view.querySelector('#top-settings')?.addEventListener('click', () => showProfile('settings'));
   view.querySelector('#brand-home')?.addEventListener('click', () => {
     if (onBrand) onBrand();
