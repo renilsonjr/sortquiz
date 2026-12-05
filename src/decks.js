@@ -455,7 +455,3 @@ export function deckLabel(deck) {
 export function deckById(id) {
   return DECKS.find((deck) => deck.id === id) ?? null;
 }
-
-export function availableDecks() {
-  return DECKS.filter((deck) => deck.verified);
-}

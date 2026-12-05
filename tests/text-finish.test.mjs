@@ -53,7 +53,7 @@ test('body text is smoothed on macOS and iOS', () => {
 });
 
 test('headings balance and body copy avoids orphans', () => {
-  const balance = css.match(/\n  h1, h2, \.home-spot-title \{([^}]*)\}/);
+  const balance = css.match(/\n  h1, h2 \{([^}]*)\}/);
   assert.ok(balance, 'the balance rule is gone or its selector changed');
   assert.match(balance[1], /text-wrap:\s*balance/);
 
@@ -65,14 +65,11 @@ test('headings balance and body copy avoids orphans', () => {
 });
 
 test('balance is not applied to a class nothing renders', () => {
-  // `.lab-section-heading` is styled four times in this file and never put in
-  // the DOM -- the eyebrow labels are `.lab-eyebrow`. Adding a declaration to
-  // it would be dead CSS of exactly the kind this group removes.
-  assert.doesNotMatch(
-    css,
-    /h1, h2, \.home-spot-title, \.lab-section-heading/,
-    'balance is back on a selector that never renders',
-  );
+  // `.lab-section-heading` and `.home-spot-title` were styled here but never
+  // put in the DOM -- the eyebrow labels are `.lab-eyebrow`. Their rules
+  // were removed as dead CSS; they must not come back.
+  assert.doesNotMatch(css, /\.(?:lab-section-heading|home-spot-title)(?![\w-])/,
+    'a heading class that never renders is styled again');
 });
 
 test('`pretty` is not sprayed across all body text', () => {
