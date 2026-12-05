@@ -1,6 +1,6 @@
 // The owner's screens: prize eligibility, access recovery, recovery
-// messages, prize selection, case review, accounts, and the one-time start
-// of the official season. Only an owner account is ever shown the way in,
+// messages, prize selection, case review, accounts, confirmed server
+// outages, and the one-time start of the official season. Only an owner account is ever shown the way in,
 // and every route these screens call checks the owner again on the server.
 //
 // Everything the app already owns arrives through `deps` -- the page shell,
@@ -54,6 +54,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Case review'))}</strong><small>${esc(t('Tickets players opened, and connection flags.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">→</span>
         </button>
+        <button id="owner-outage" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.outage}</span>
+          <span><strong>${esc(t('Server outage'))}</strong><small>${esc(t('Cancel the Quiz Cup quizzes a confirmed outage cut off.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-accounts" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.accounts}</span>
           <span><strong>${esc(t('Accounts'))}</strong><small>${esc(t('Remove an account that should not exist.'))}</small></span>
@@ -87,6 +92,7 @@ export function createOwnerScreens(deps) {
       </section>
     `, 'profile', showOwnerTools);
     view.querySelector('#owner-accounts').addEventListener('click', () => showOwnerAccounts());
+    view.querySelector('#owner-outage').addEventListener('click', () => showOwnerOutage());
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
     view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
     view.querySelector('#owner-test-results').addEventListener('click', () => showOwnerTestResults());
@@ -1125,6 +1131,165 @@ export function createOwnerScreens(deps) {
       </section>
     `, 'profile', () => showHandover(handover));
     view.querySelector('#rec-done').addEventListener('click', () => showRecovery());
+    return view;
+  }
+
+  // Confirmed server outage (Decision 5). The player rules promise "If the
+  // server goes down, the quiz is cancelled and no points change"; the app
+  // does that by itself after a restart, and this screen is for the outage
+  // it cannot see, such as the database going away with the server still up.
+  //
+  // Two steps, because recording one cancels quizzes for every player in
+  // the window and nothing takes it back: the times are entered here, read
+  // back in words on the next screen, and only that screen sends them, with
+  // the Quiz Code asked again (apiSendOwner). The limits are the server's
+  // (backend/ranked/outages.py); this screen checks them first only so the
+  // owner hears about a typo before re-entering the Quiz Code.
+  const OUTAGE_MAX_MINUTES = 120;
+  const OUTAGE_LOOKBACK_DAYS = 7;
+
+  // <input type="datetime-local"> gives the phone's own time with no zone;
+  // the Date built from it is that local moment, sent to the server in UTC.
+  function outageMoment(value) {
+    if (!value) return null;
+    const when = new Date(value);
+    return Number.isNaN(when.getTime()) ? null : when;
+  }
+
+  function outageWindowProblem(start, end, now = new Date()) {
+    if (!start || !end) return t('Enter when the outage started and when it ended.');
+    if (end < start) return t('An outage cannot end before it starts.');
+    if (end > now) return t('An outage can only be recorded once it is over: the end cannot be in the future.');
+    if (end - start > OUTAGE_MAX_MINUTES * 60 * 1000) return t('An outage window can be at most 2 hours long.');
+    if (start < now - OUTAGE_LOOKBACK_DAYS * 24 * 60 * 60 * 1000) return t('An outage can only be recorded within 7 days of its start.');
+    return null;
+  }
+
+  function showOwnerOutage(message = null, bad = false, entered = { start: '', end: '' }) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('outage-back')}
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Server outage'))}</h1>
+        ${message ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(message)}</p></div>` : ''}
+        <p class="lab-intro">${esc(t('Record an outage only when you are sure the whole server was down, not one player’s connection. Every Quiz Cup quiz being played in that window is cancelled with no points change.'))}</p>
+        <div class="owner-form">
+          <label class="field"><span>${esc(t('Outage started'))}</span>
+            <input id="outage-start" type="datetime-local" value="${esc(entered.start)}"></label>
+          <label class="field"><span>${esc(t('Outage ended'))}</span>
+            <input id="outage-end" type="datetime-local" value="${esc(entered.end)}"></label>
+          <p class="lab-study-meta">${esc(t('In this phone’s time. At most 2 hours long, already over, and started within the last 7 days.'))}</p>
+          <p class="notice" id="outage-error" role="status" hidden></p>
+          <button id="outage-review" class="primary" type="button">${esc(t('Review'))}</button>
+        </div>
+        <h2 class="lab-eyebrow owner-count">${esc(t('Recorded outages'))}</h2>
+        <div id="outage-list"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
+      </section>
+    `, 'profile', () => showOwnerOutage(message, bad, entered));
+    view.querySelector('#outage-back').addEventListener('click', showOwnerTools);
+    const startInput = view.querySelector('#outage-start');
+    const endInput = view.querySelector('#outage-end');
+    const error = view.querySelector('#outage-error');
+    view.querySelector('#outage-review').addEventListener('click', () => {
+      const start = outageMoment(startInput.value);
+      const end = outageMoment(endInput.value);
+      const problem = outageWindowProblem(start, end);
+      if (problem) {
+        error.textContent = problem;
+        error.hidden = false;
+        return;
+      }
+      confirmOutage(start, end, { start: startInput.value, end: endInput.value });
+    });
+    fillOutages(view.querySelector('#outage-list'));
+    return view;
+  }
+
+  async function fillOutages(panel) {
+    const body = await api('/ranked/owner/outages');
+    if (!body) {
+      panel.innerHTML = `<p class="lab-intro">${esc(t('Could not load the recorded outages.'))}</p>`;
+      return;
+    }
+    const rows = body.outages ?? [];
+    panel.innerHTML = rows.length === 0
+      ? `<p class="lab-intro">${esc(t('No outage has been recorded.'))}</p>`
+      : `<ul class="approved">${rows.map((row) => `
+          <li><span class="approved-who">
+            <b>${esc(language.dateTime(row.starts_at))} – ${esc(language.dateTime(row.ends_at))}</b>
+            <small>${esc(t('Recorded'))} ${esc(language.dateTime(row.recorded_at))}</small>
+          </span></li>`).join('')}</ul>`;
+  }
+
+  // The second step. Keeping things as they are is the easy answer.
+  function confirmOutage(start, end, entered) {
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Record this outage?'))}</h1>
+        <div class="owner-form">
+          <p class="acct-name"><b>${esc(language.dateTime(start))} – ${esc(language.dateTime(end))}</b></p>
+        </div>
+        <div class="delete-warn">
+          <h2>${esc(t('This cannot be undone'))}</h2>
+          <p>${esc(t('Every Quiz Cup quiz that was being played in this window is cancelled, for every player. No points change and there is no Quit penalty.'))}</p>
+          <p>${esc(t('A prize tie-break round being played starts again for everybody in it, with new questions and a new 24-hour window.'))}</p>
+          <p>${esc(t('Quizzes already scored are not changed.'))}</p>
+        </div>
+        <p class="notice" id="outage-confirm-error" role="status" hidden></p>
+        <button id="outage-keep" class="primary" type="button">${esc(t('Go back'))}</button>
+        <button id="outage-go" class="ghost owner-danger" type="button">${esc(t('Record outage'))}</button>
+      </section>
+    `, 'profile', () => confirmOutage(start, end, entered));
+    const go = view.querySelector('#outage-go');
+    const error = view.querySelector('#outage-confirm-error');
+    view.querySelector('#outage-keep').addEventListener('click', () => showOwnerOutage(null, false, entered));
+    go.addEventListener('click', async () => {
+      go.disabled = true;
+      error.hidden = true;
+      const result = await apiSendOwner('POST', '/ranked/owner/outages', {
+        starts_at: start.toISOString(),
+        ends_at: end.toISOString(),
+      });
+      if (result.ok) {
+        // attempts were cancelled and rounds restarted: kept copies are stale
+        clearReadCache();
+        showOutageDone(result.data);
+        return;
+      }
+      go.disabled = false;
+      error.textContent = result.reason ? t(result.reason) : t('That did not work. Nothing has been changed.');
+      error.hidden = false;
+    });
+    return view;
+  }
+
+  function countLine(n, one, many) {
+    return n === 1 ? t(one) : `${language.number(n)} ${t(many)}`;
+  }
+
+  function showOutageDone(done) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Outage recorded'))}</h1>
+        <div class="owner-form">
+          <p class="acct-name"><b>${esc(language.dateTime(done.starts_at))} – ${esc(language.dateTime(done.ends_at))}</b></p>
+        </div>
+        <h2 class="owner-count">${esc(t('What changed'))}</h2>
+        <ul class="approved">
+          <li><span class="approved-who"><b id="outage-voided">${esc(countLine(done.attempts_voided, '1 quiz cancelled.', 'quizzes cancelled.'))}</b>
+            <small>${esc(t('No points changed for these players.'))}</small></span></li>
+          <li><span class="approved-who"><b id="outage-rounds">${esc(countLine(done.rounds_restarted, '1 tie-break round restarted.', 'tie-break rounds restarted.'))}</b></span></li>
+          <li><span class="approved-who"><b id="outage-flags">${esc(countLine(done.flags_removed, '1 connection flag removed.', 'connection flags removed.'))}</b>
+            <small>${esc(t('Connection losses the outage explains no longer count against a player.'))}</small></span></li>
+        </ul>
+        <button id="outage-done" class="primary" type="button">${esc(t('Done'))}</button>
+      </section>
+    `, 'profile', () => showOutageDone(done));
+    view.querySelector('#outage-done').addEventListener('click', () => showOwnerOutage());
     return view;
   }
 

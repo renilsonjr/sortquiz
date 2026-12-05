@@ -1,9 +1,11 @@
 """The owner's Ranked screens over HTTP: prize approvals, accounts, Quiz Code
-recoveries, recovery messages, tie-break selections and flags.
+recoveries, recovery messages, tie-break selections, flags and confirmed
+server outages.
 
 Same /api/ranked prefix as ranked.py. Every route here checks the owner
 itself, and the rule it carries re-checks inside its own transaction.
 """
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -16,6 +18,8 @@ from backend.auth.deletion_list import DeletionListUnavailable
 from backend.auth.username_filter import is_blocked
 from backend.routers import deps
 from backend.routers.deps import current_account, get_db, require_owner, require_recent_reauth, unprocessable, utc
+from backend.db import migrate
+from backend.ranked import outages as ranked_outages
 from backend.ranked import seasons
 from backend.ranked import tiebreaks as ranked_tiebreaks
 from backend.ranked import flags as ranked_flags
@@ -633,3 +637,76 @@ def close_flag(
     except ranked_flags.FlagNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found") from None
     return {"attempt_id": attempt_id, "outcome": outcome}
+
+
+# Confirmed server outages (Decision 5). The rule, the owner check and the
+# window limits live in backend/ranked/outages.py; this carries them over
+# HTTP. Recording one voids Ranked attempts for every player in the window
+# and restarts interrupted tie-break rounds, and none of it can be undone,
+# so: owner only, and the Quiz Code re-entered within five minutes.
+class OutageRequest(BaseModel):
+    # optional so the owner check runs before any complaint about the body
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+
+
+# How many recorded outages the screen lists, newest first.
+OUTAGES_SHOWN = 20
+
+
+@router.get("/owner/outages")
+def list_outages(account: dict = Depends(current_account), conn=Depends(get_db)):
+    require_owner(account)
+    rows = migrate.fetch_all(
+        conn,
+        "SELECT starts_at, ends_at, recorded_at FROM confirmed_outages"
+        " ORDER BY starts_at DESC LIMIT %s",
+        (OUTAGES_SHOWN,),
+    )
+    conn.commit()
+    return {
+        "max_window_minutes": int(ranked_outages.MAX_WINDOW.total_seconds() // 60),
+        "max_lookback_days": ranked_outages.MAX_LOOKBACK.days,
+        "outages": [
+            {
+                "starts_at": utc(row["starts_at"]),
+                "ends_at": utc(row["ends_at"]),
+                "recorded_at": utc(row["recorded_at"]),
+            }
+            for row in rows
+        ],
+    }
+
+
+@router.post("/owner/outages", status_code=status.HTTP_201_CREATED)
+def record_outage(
+    request: Request,
+    payload: OutageRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    require_owner(account)
+    require_recent_reauth(request, conn)
+    if payload.starts_at is None or payload.ends_at is None:
+        raise unprocessable("Enter when the outage started and when it ended.")
+    if payload.starts_at.tzinfo is None or payload.ends_at.tzinfo is None:
+        raise unprocessable("The start and end need a time zone.")
+    try:
+        result = ranked_outages.record_outage(
+            conn,
+            acting_account_id=account["id"],
+            starts_at=payload.starts_at,
+            ends_at=payload.ends_at,
+            clock=deps.CLOCK,
+        )
+    except ranked_outages.NotOwnerError:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden") from None
+    except ranked_outages.InvalidOutageError as error:
+        raise unprocessable(error.reason) from None
+    return {
+        "starts_at": utc(payload.starts_at),
+        "ends_at": utc(payload.ends_at),
+        "attempts_voided": result.attempts_voided,
+        "rounds_restarted": result.rounds_restarted,
+        "flags_removed": result.flags_removed,
+    }

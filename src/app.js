@@ -419,6 +419,8 @@ const ICONS = {
   prizeEligibility: '<svg viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="16" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.6 13.4 2.4 2.4 4.6-5"/></svg>',
   accessRecovery: '<svg viewBox="0 0 24 24"><circle cx="8" cy="16" r="4.2"/><path d="m11 13 9-9M17.4 6.6 20 9.2M14.8 9.2l2.6 2.6"/></svg>',
   recoveryMessages: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3.2 6.8 8.8 6.4 8.8-6.4"/></svg>',
+  // a confirmed server outage: a server box with a slash through it
+  outage: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M3 3l18 18"/></svg>',
   caseReview: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.3 15.3 5.2 5.2"/></svg>',
   accounts: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4.2"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M16.5 13.5h5"/></svg>',
   createTicket: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>',
