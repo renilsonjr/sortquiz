@@ -286,7 +286,7 @@
     border: 0; background: transparent; color: var(--muted);
     font-size: 14px; font-weight: 800; cursor: pointer;
   }
-  .lab-back:hover { color: var(--ink); }
+  @media (hover: hover) { .lab-back:hover { color: var(--ink); } }
   .deckname { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; margin-top: -10px; }
 
   .progress { font-size: 12px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
@@ -1102,7 +1102,11 @@
        same transition is left alone. */
     .primary:active, .ghost:active, .lab-choice:active,
     .home-short:active, .lab-nav button:active, .belt:active,
-    .belts .belt:active { transform: none; }
+    .belts .belt:active,
+    .play-switch button:active, .lab-theme-btn:active, .lab-language button:active,
+    .cp-card:active, .pf-pick:active, .cv-mode:active, .avatar-pick:active { transform: none; }
+    /* The header's panel appears and goes without travelling. */
+    .lab-quick { transition: none; }
     .lab-choice:hover { transform: none; }
     /* The tie-break bar jumps between lengths instead of sliding. */
     .tb-bar i { transition: none; }
@@ -1377,12 +1381,12 @@
   .auth-howto > span:first-child { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--gold); color: #2a1c10; font-weight: 900; }
   .auth-howto strong { display: block; font-size: 15px; }
   .auth-howto small { display: block; color: var(--muted); font-size: 12.5px; }
-  .auth-howto:hover { border-color: var(--gold); }
+  @media (hover: hover) { .auth-howto:hover { border-color: var(--gold); } }
   .auth-howto:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   .auth-footer { margin: 6px 0 0; font-size: 12.5px; text-align: center; }
   .auth-footer-security { margin-top: 4px; }
   .auth-footer-link { color: var(--muted); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 8px 4px; display: inline-block; }
-  .auth-footer-link:hover { color: var(--gold); }
+  @media (hover: hover) { .auth-footer-link:hover { color: var(--gold); } }
   .auth-footer-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 
   /* Login, regrouped (2026-11-27). The mark and the name share a line. The
@@ -1434,6 +1438,14 @@
   .lab-top { position: relative; }
   .lab-quick { position: absolute; z-index: 30; top: calc(100% - 6px); left: 18px; right: 18px; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: var(--r-sm); border: 1px solid var(--glass-border); background: var(--panel); box-shadow: var(--glass-shadow); }
   .lab-quick[hidden] { display: none; }
+  /* It arrives in 150ms from just under the button (2026-12-06); it used
+     to appear whole, over the page, from nowhere. A closed panel is
+     display: none (the app's global [hidden] rule), so the entrance starts
+     from @starting-style: a browser without it shows the panel at once, as
+     before. It leaves at once in every browser, which suits a panel the
+     player has just dismissed. */
+  .lab-quick { transition: opacity .15s ease-out, transform .15s ease-out; }
+  @starting-style { .lab-quick { opacity: 0; transform: translateY(-4px); } }
   .lab-quick-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px 4px 12px; font-size: 15px; font-weight: 800; }
   .lab-quick-row + .lab-quick-row { border-top: 1px solid var(--glass-border-subtle, var(--glass-border)); }
   #top-quick[aria-expanded="true"] { border-color: var(--gold-ring, var(--gold)); }
@@ -1559,6 +1571,20 @@
   .primary:active, .ghost:active, .lab-choice:active,
   .home-short:active, .lab-nav button:active, .belt:active,
   .belts .belt:active { transform: scale(.96); }
+  /* Seven controls that arrived after that list and never joined it
+     (2026-12-06): the Play switch, the header's button and the controls in
+     its panel, Home's two tiles, the profile-icon button, the colour-vision
+     choices and the icon grid. They sat still under a finger beside
+     buttons that did not. Same press, same 120ms, in rules of their own so
+     the list above stays as it was measured. */
+  .play-switch button, .lab-theme-btn, .lab-language button, .cp-card,
+  .pf-pick, .cv-mode, .avatar-pick {
+    transition-property: transform, background-color, color, box-shadow;
+    transition-duration: .12s;
+    transition-timing-function: ease-out;
+  }
+  .play-switch button:active, .lab-theme-btn:active, .lab-language button:active,
+  .cp-card:active, .pf-pick:active, .cv-mode:active, .avatar-pick:active { transform: scale(.96); }
   .primary:disabled:active, .ghost:disabled:active { transform: none; }
 
   /* Ranked feedback: a verdict mark where the avatar used to be */
@@ -1593,6 +1619,11 @@
   .season-bubble h2 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -.02em; text-transform: none; color: var(--ink); }
   .season-bubble p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
   .season-bubble-close { flex: none; width: 32px; height: 32px; margin: -4px -2px 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+  /* The X is drawn at 32px and takes a touch at 44px: the pseudo-element
+     reaches 6px past it on every side (2026-12-06). It is the only way to
+     close the notice, and a 32px target is easy to miss. */
+  .season-bubble-close { position: relative; }
+  .season-bubble-close::after { content: ""; position: absolute; inset: -6px; }
   .season-bubble-close:hover, .season-bubble-close:focus-visible { background: var(--soft-line); color: var(--ink); }
   .auth-screen > .season-bubble { width: 100%; }
   /* #328 asked for a glass surface and a gold eyebrow here. The surface, yes:
@@ -2422,7 +2453,7 @@
   html[data-theme="day"] .rq-cue:not(.over), html[data-theme="day"] .quiz-cue { color: var(--ink); }
   /* Profile, friendlier (owner pick, 2026-12-02).
      The way to the icon picker, under the tag, until an icon is chosen. */
-  .pf-pick { margin-top: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gold-ring); background: var(--soft); color: var(--ink); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
+  .pf-pick { margin-top: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gold-ring); background: var(--soft); color: var(--ink); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer; }
   .pf-pick[hidden] { display: none; }
   .pf-pick:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
   /* Last 7 days: three figures over seven dots, today last. */
@@ -2467,6 +2498,11 @@
   .lab-eyebrow:has(+ .lab-title), html[data-theme="day"] .lab-eyebrow:has(+ .lab-title) { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0; }
   /* The question counter beside the clock is a count, not a title. */
   .tb-top .lab-eyebrow, html[data-theme="day"] .tb-top .lab-eyebrow { color: var(--muted); font-size: 14px; font-weight: 700; letter-spacing: 0; }
+  /* Figures that change, in digits of one width (2026-12-06). The clock in
+     the ring changes every second and a "1" is narrower than a "0", so the
+     number shook inside its ring; the three big totals join the others in
+     the app that already had this. */
+  .rq-ring, .quiz-timer, .home-standing b.home-hero-num, .rq-score-line b, .score-line .big { font-variant-numeric: tabular-nums; }
   .cp-round { display: flex; flex-direction: column; gap: 12px; }
   .cp-why { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.45; }
   .cp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
