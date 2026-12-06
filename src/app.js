@@ -1243,6 +1243,7 @@ const supervisorScreens = lazyModule(async () => {
     isOwner: () => isOwner(),
     fillPodium: (box) => fillHomePodium(box),
     showLeaderboard: () => showLeaderboard(),
+    showSortChart: (back) => showStudy(back),
     showOwnerNotices: () => staffScreen(ownerScreensModule, (o) => o.showOwnerNotices()),
   });
 });
@@ -3154,9 +3155,13 @@ function chartRow([state, code, belt, detail]) {
   </div>`;
 }
 
-function showStudy() {
+// A supervisor or the owner opens this from the toolbox on Home, and then
+// passes the way back: the screen stays under Home and shows a Back link.
+function showStudy(back) {
+  const fromHome = typeof back === 'function';
   const view = labPage(`
     <section class="lab-screen screen-chart">
+      ${fromHome ? backLink('chart-back') : ''}
       <p class="lab-eyebrow">${esc(t('Twilight study guide'))}</p>
       <h1 class="lab-title">${esc(t('Know the chart.'))}</h1>
       <p class="lab-intro">${esc(t('Choose a service, then read its states, ZIP ranges, belts, and exceptions.'))}</p>
@@ -3175,8 +3180,9 @@ function showStudy() {
       <div id="chart-rows"></div>
       <aside class="lab-disclaimer"><strong>${esc(t('Made by RJ.'))}</strong> ${esc(t('This study guide does not replace your current worksite chart or UPS training.'))}</aside>
     </section>
-  `, 'practice', showStudy);
+  `, fromHome ? 'home' : 'practice', fromHome ? () => showStudy(back) : showStudy);
 
+  if (fromHome) view.querySelector('#chart-back').addEventListener('click', back);
   const search = view.querySelector('#chart-search');
   const renderRows = () => {
     const section = searchChart(studyService, search.value);

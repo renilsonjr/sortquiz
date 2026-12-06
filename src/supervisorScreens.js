@@ -14,7 +14,7 @@ export function createSupervisorScreens(deps) {
     labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji,
     stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
     showRanked, showHandler, showLoader, showVersus, storage,
-    isOwner, fillPodium, showLeaderboard, showOwnerNotices,
+    isOwner, fillPodium, showLeaderboard, showOwnerNotices, showSortChart,
   } = deps;
 
   const checks = createSupervisorChecks({
@@ -231,7 +231,7 @@ export function createSupervisorScreens(deps) {
     return view;
   }
 
-  // Home's five pictures, one per tool, drawn for this screen (owner,
+  // Home's six pictures, one per tool, drawn for this screen (owner,
   // 2026-12-04). They take the theme's own ink, panel and gold, so they
   // follow day and night; each tile adds one colour of its own (--tint).
   const ART = {
@@ -274,6 +274,14 @@ export function createSupervisorScreens(deps) {
       <rect class="paper" x="60" y="44" width="42" height="12" rx="6"/><path class="gold" d="M66 44h18v12H66a6 6 0 0 1 0-12z"/>
       <path class="ink" d="M10 72h92"/>
     </svg>`,
+    // the chart itself: a sheet of routes, each ending in its belt's colour
+    chart: `<svg class="ill" viewBox="0 0 108 80" aria-hidden="true">
+      <rect class="paper" x="16" y="8" width="76" height="64" rx="8"/>
+      <rect class="gold" x="24" y="16" width="60" height="9" rx="4.500"/>
+      <rect class="soft" x="24" y="33" width="34" height="6" rx="3"/><rect class="tint" x="66" y="31" width="18" height="10" rx="5"/>
+      <rect class="soft" x="24" y="46" width="26" height="6" rx="3"/><rect class="gold" x="66" y="44" width="18" height="10" rx="5"/>
+      <rect class="soft" x="24" y="59" width="30" height="6" rx="3"/><rect class="tint" x="66" y="57" width="18" height="10" rx="5"/>
+    </svg>`,
   };
   const tool = (id, tint, art, name, blurb) => `
             <button id="${id}" class="oh-tool ${tint}" type="button"><span class="oh-art">${art}</span><b>${esc(name)}</b><small>${esc(blurb)}</small></button>`;
@@ -313,7 +321,8 @@ export function createSupervisorScreens(deps) {
             }${tool('sv-go-social', 't-talk', ART.talk, t('Sort Social'), owner ? t('Posts from your supervisors') : t('Talk with the other supervisors'))
             }${tool('sv-go-cars', 't-cars', ART.cars, t('Car check'), t('Type the car numbers, put them in order'))
             }${tool('sv-go-employees', 't-cards', ART.cards, t('Time cards'), t('Tick who arrived, times in and out, notes'))
-            }${tool('sv-go-hires', 't-hires', ART.hires, t('New hires'), t('Start dates and training pack days'))}
+            }${tool('sv-go-hires', 't-hires', ART.hires, t('New hires'), t('Start dates and training pack days'))
+            }${tool('sv-go-chart', 't-chart', ART.chart, t('Sort chart'), t('States, ZIP ranges and belts for every service'))}
           </div>
         </section>
         <aside class="lab-disclaimer" aria-label="${esc(t('Independent practice'))}">
@@ -326,6 +335,7 @@ export function createSupervisorScreens(deps) {
     view.querySelector('#sv-go-cars').addEventListener('click', () => checks.showCarCheck());
     view.querySelector('#sv-go-employees').addEventListener('click', () => checks.showEmployeeCheck());
     view.querySelector('#sv-go-hires').addEventListener('click', () => checks.showNewHires());
+    view.querySelector('#sv-go-chart').addEventListener('click', () => showSortChart(showHome));
     if (owner) {
       view.querySelector('#oh-new-notice').addEventListener('click', () => showOwnerNotices());
       view.querySelector('#oh-board-open').addEventListener('click', () => showLeaderboard());
