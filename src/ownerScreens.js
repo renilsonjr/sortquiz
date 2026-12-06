@@ -10,7 +10,7 @@ export function createOwnerScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, backLink,
     api, apiSend, apiSendOwner, clearReadCache,
-    stopQuizClock, showSettings, showSocial,
+    stopQuizClock, showSettings, showSocial, feedbackSummaryMarkup,
   } = deps;
 
   // Owner tools (#11), built to the screens approved on 2026-11-15.
@@ -84,6 +84,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Test results'))}</strong><small>${esc(t('The tests every supervisor gave.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-feedback" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.results}</span>
+          <span><strong>${esc(t('Feedback'))}</strong><small>${esc(t('What players say about the app.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-launch" class="lab-choice lab-choice-quiz" type="button" hidden>
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.ranked}</span>
           <span><strong>${esc(t('Start the official season'))}</strong><small>${esc(t('Once, when the Pre-Season ends.'))}</small></span>
@@ -96,6 +101,7 @@ export function createOwnerScreens(deps) {
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
     view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
     view.querySelector('#owner-test-results').addEventListener('click', () => showOwnerTestResults());
+    view.querySelector('#owner-feedback').addEventListener('click', () => showOwnerFeedback());
     view.querySelector('#owner-social').addEventListener('click', () => showSocial(showOwnerTools));
     // a request waits until the owner looks, so the row says when one is there
     api('/ranked/owner/supervisors').then((body) => {
@@ -520,6 +526,31 @@ export function createOwnerScreens(deps) {
             <span class="who"><b>${esc(result.tested_name)}</b><small>${esc(language.deckLabel(result.test_label))} · ${esc(language.dateTime(result.created_at))} · ${esc(t('by {name}', { name: result.supervisor }))}</small></span>
             <span class="sv-score">${result.correct}/${result.total}</span>
           </li>`).join('')}</ul>`;
+  }
+
+  // Feedback: the recommendation score, the comments and the readiness
+  // before and after. Totals only, and no names (backend/feedback).
+  function showOwnerFeedback() {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        ${backLink('feedback-back')}
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Feedback'))}</h1>
+        <div id="feedback-panel"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
+      </section>
+    `, 'profile', showOwnerFeedback);
+    view.querySelector('#feedback-back').addEventListener('click', showOwnerTools);
+    fillOwnerFeedback(view.querySelector('#feedback-panel'));
+    return view;
+  }
+
+  async function fillOwnerFeedback(panel) {
+    const body = await api('/feedback/summary');
+    if (!panel.isConnected) return;
+    panel.innerHTML = body
+      ? feedbackSummaryMarkup(body, { t, esc, language })
+      : `<div class="board-notice board-notice-bad"><p>${esc(t('Could not load the answers. Try again in a moment.'))}</p></div>`;
   }
 
   // Accounts (#271). The owner removes an account that should not exist: a

@@ -33,6 +33,7 @@
 <link rel="modulepreload" href="src/i18n.js?v=chart-destination-20261108-r2">
 <link rel="modulepreload" href="src/idle.js">
 <link rel="modulepreload" href="src/noticeBoard.js">
+<link rel="modulepreload" href="src/feedbackCard.js">
 <link rel="modulepreload" href="src/levels.js?v=sort-change-20261116-r1">
 <link rel="modulepreload" href="src/loader/engine.js">
 <link rel="modulepreload" href="src/loader/view.js">
@@ -2764,6 +2765,37 @@
   dialog.leave-ask p { margin: 0 0 6px; color: var(--muted); }
   dialog.leave-ask button { width: 100%; min-height: 48px; }
   button.lab-brand:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+  /* The Home question and the owner's Feedback screen (src/feedbackCard.js). */
+  .fb-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent); border-radius: 22px; background: var(--panel); }
+  .fb-title { font-size: 16px; font-weight: 900; letter-spacing: -0.02em; }
+  .fb-ask { margin: 0; font-size: 15px; }
+  .fb-scale { display: grid; gap: 4px; }
+  .fb-eleven .fb-scale { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .fb-five .fb-scale { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .fb-mark { min-height: 44px; padding: 0; border: 1px solid var(--glass-border, var(--line)); border-radius: 12px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; }
+  .fb-eleven .fb-mark { border-radius: 9px; font-size: 13px; }
+  .fb-mark[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: var(--on-gold, #2b1c10); }
+  .fb-mark:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  .fb-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+  .fb-note { margin: 0; color: var(--muted); font-size: 13px; }
+  .fb-comment { margin: 0; }
+  .fb-actions { display: flex; flex-direction: column; gap: 8px; }
+  .fb-actions button { width: 100%; }
+  .fb-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fb-stat { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; padding: 14px 16px; border: 1px solid var(--glass-border, var(--line)); border-radius: 22px; background: var(--panel); }
+  .fb-stats .fb-stat { margin-bottom: 0; }
+  .fb-stats { margin-bottom: 10px; }
+  .fb-stat small { color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+  .fb-stat b { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .fb-stat span { color: var(--muted); font-size: 13px; }
+  .fb-split { display: flex; height: 10px; margin: 4px 0; border-radius: 9px; background: var(--line); overflow: hidden; }
+  .fb-pro { background: #5b9a52; } .fb-mid { background: #c9b48f; } .fb-det { background: #c9614f; }
+  .fb-quote { margin: 0; padding-left: 10px; border-left: 3px solid var(--gold); overflow-wrap: anywhere; }
+  .fb-bars { display: flex; align-items: flex-end; gap: 14px; height: 96px; margin-top: 6px; }
+  .fb-bars div { flex: 1; display: flex; justify-content: center; padding-top: 6px; border-radius: 12px 12px 4px 4px; font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .fb-before { background: var(--line); color: var(--ink); }
+  .fb-after { background: var(--gold); color: var(--on-gold, #2b1c10); }
 
   /* ---------------------------------------------------------------------
      Loader, the second mini-game (#589).

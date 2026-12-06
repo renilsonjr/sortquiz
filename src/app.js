@@ -18,6 +18,7 @@ import { labelFor, labelForQuestion, labelMarkup } from './label.js';
 import { currentColorVision, setColorVision, beltPaint, beltName } from './colorVision.js';
 import { escapeHtml as esc } from './common.js';
 import { noticeBoardMarkup } from './noticeBoard.js';
+import { feedbackSummaryMarkup, wireFeedbackCard } from './feedbackCard.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
 import { createAttemptClient } from './attemptClient.js';
@@ -1216,6 +1217,7 @@ const ownerScreensModule = lazyModule(async () => {
     labPage, t, esc, ICONS, language, backLink,
     api, apiSend, apiSendOwner, clearReadCache,
     stopQuizClock: () => { stopTick(); clock = null; },
+    feedbackSummaryMarkup,
     showSettings: () => showProfile('settings'),
     // the owner has no Social tab, so Sort Social opens from Owner tools
     showSocial: (back) => staffScreen(supervisorScreens, (s) => s.showSocial({ back })),
@@ -2620,6 +2622,7 @@ function showStart() {
         <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
         <div class="sv-stack" id="home-notices-list"></div>
       </section>` : ''}
+      ${signedIn() ? '<section class="home-stripe" id="home-feedback" hidden></section>' : ''}
       <div id="home-tiebreak" hidden></div>
       <div class="home-split">
       <!-- One card says where the player stands and how to play: the balance
@@ -2744,12 +2747,22 @@ function showStart() {
   fillLaunchCallout(view);
   if (signedIn()) fillHatNotice(view.querySelector('#home-hat-notice'));
   if (signedIn()) fillHomeNotices(view.querySelector('#home-notices'));
+  if (signedIn()) fillHomeFeedback(view.querySelector('#home-feedback'));
   if (signedIn()) fillTiebreakCallout(view.querySelector('#home-tiebreak'), { onlyToPlay: true });
 }
 
 // The notice board on a player's Home. The server decides what this account
 // may read; a failed read or an empty board leaves the section hidden,
 // because "could not load the notices" is not something a player came for.
+// One question, when the server says one is due (src/feedbackCard.js). A
+// failed read or no question leaves the section hidden.
+async function fillHomeFeedback(section) {
+  if (!section) return;
+  const body = await api('/feedback/prompt');
+  if (!body?.ask || !section.isConnected) return;
+  wireFeedbackCard(section, body.ask, { t, esc, apiSend });
+}
+
 async function fillHomeNotices(section) {
   if (!section) return;
   const body = await api('/supervisor/notices');
