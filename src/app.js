@@ -283,11 +283,29 @@ function wireLanguageButtons(view, rerender) {
   }));
 }
 
-// Day / Night theme. Manual only (does not follow the system): the choice is
-// kept per device and defaults to Night (the twilight look). The CSS reacts to
-// `data-theme` on <html>, so a toggle needs no re-render.
+// Day / Night theme. It follows the phone until the player picks one: a
+// phone in light mode opens in Day, any other in Night (the twilight look).
+// A pick made with the button is kept per device and wins from then on. The
+// CSS reacts to `data-theme` on <html>, so a change needs no re-render.
+//
+// The pick has its own key. The older `sortlab-theme` key was written on
+// every load, chosen or not, so a stored 'night' there says nothing; only a
+// stored 'day' can have come from the button, and is honoured as a pick.
+const THEME_PICK_KEY = 'sortlab-theme-choice';
+function pickedTheme() {
+  try {
+    const pick = localStorage.getItem(THEME_PICK_KEY);
+    if (pick === 'day' || pick === 'night') return pick;
+    return localStorage.getItem('sortlab-theme') === 'day' ? 'day' : null;
+  } catch { return null; }
+}
+function phoneTheme() {
+  try {
+    return globalThis.matchMedia?.('(prefers-color-scheme: light)')?.matches ? 'day' : 'night';
+  } catch { return 'night'; }
+}
 function currentTheme() {
-  try { return localStorage.getItem('sortlab-theme') === 'day' ? 'day' : 'night'; } catch { return 'night'; }
+  return pickedTheme() ?? phoneTheme();
 }
 // The top edge of each theme's page background, which is what the phone's own
 // bar sits against. `color-scheme` in the stylesheet handles the scrollbars and
@@ -301,7 +319,10 @@ function applyTheme(theme) {
     ? document.querySelector('meta[name="theme-color"]')
     : null;
   if (bar && typeof bar.setAttribute === 'function') bar.setAttribute('content', THEME_BAR[next]);
-  try { localStorage.setItem('sortlab-theme', next); } catch { /* private mode: live with the default */ }
+}
+function pickTheme(theme) {
+  applyTheme(theme);
+  try { localStorage.setItem(THEME_PICK_KEY, theme === 'day' ? 'day' : 'night'); } catch { /* private mode: follow the phone */ }
 }
 // Drawn icons, not emoji: see ICONS below (#326). The button shows the theme
 // it is IN, as it always did -- a moon at night, a sun by day.
@@ -315,7 +336,7 @@ function wireThemeButton(view) {
   if (!button) return;
   button.addEventListener('click', () => {
     const next = currentTheme() === 'day' ? 'night' : 'day';
-    applyTheme(next);
+    pickTheme(next);
     // innerHTML, not textContent: the icon is drawn markup now, and
     // textContent would print the SVG source into the button.
     button.innerHTML = `<span class="lab-btn-ic" aria-hidden="true">${themeIcon(next)}</span>`;
@@ -323,6 +344,20 @@ function wireThemeButton(view) {
   });
 }
 if (typeof document !== 'undefined') applyTheme(currentTheme());
+// The phone switching between light and dark while the app is open carries
+// the app with it, unless the player has picked a theme here.
+try {
+  globalThis.matchMedia?.('(prefers-color-scheme: light)')?.addEventListener?.('change', () => {
+    if (pickedTheme() !== null) return;
+    applyTheme(phoneTheme());
+    const button = globalThis.document?.querySelector?.('[data-theme-toggle]');
+    if (button) {
+      const day = currentTheme() === 'day';
+      button.innerHTML = `<span class="lab-btn-ic" aria-hidden="true">${themeIcon(day ? 'day' : 'night')}</span>`;
+      button.setAttribute('aria-pressed', String(day));
+    }
+  });
+} catch { /* no matchMedia: the theme stays as it opened */ }
 // The color vision setting (#532) is marked on <html> from the first paint,
 // like the theme, so the stylesheet can follow it.
 if (typeof document !== 'undefined') setColorVision(currentColorVision());
