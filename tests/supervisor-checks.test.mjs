@@ -236,7 +236,7 @@ test('New hires has its styles before the Handler block, a wide layout, and Span
   assert.ok(page.indexOf('.t-hires') < handler);
   const wide = page.slice(page.lastIndexOf('@media (min-width: 900px)'));
   assert.match(wide, /\.ck-hire \.ck-top, \.ck-hire \.ck-note \{ display: contents; \}/);
-  assert.match(wide, /\.oh-tools \{ grid-template-columns: repeat\(5, 1fr\); \}/);
+  assert.match(wide, /\.oh-tools \{ grid-template-columns: repeat\(3, 1fr\); \}/);
   const es = createLanguage(null);
   es.set('es');
   assert.equal(es.text('New hires'), 'Nuevos empleados');
@@ -266,4 +266,21 @@ test('a time being picked is not drawn over, and each time has a button that cle
   es.set('es');
   assert.equal(es.text('Clear time in for {name}', { name: 'Ana' }), 'Borrar hora de entrada de Ana');
   assert.equal(es.text('Clear time out for {name}', { name: 'Ana' }), 'Borrar hora de salida de Ana');
+});
+
+test('the Sort chart is a tool on Home for a supervisor and the owner', () => {
+  // one toolbox for both, so the tile needs no owner check
+  assert.match(screens, /tool\('sv-go-chart', 't-chart', ART\.chart, t\('Sort chart'\)/);
+  assert.match(screens, /#sv-go-chart'\)\.addEventListener\('click', \(\) => showSortChart\(showHome\)\)/);
+  assert.match(app, /showSortChart: \(back\) => showStudy\(back\)/);
+  // opened from Home it stays under Home and shows the way back; a player's
+  // own way in (a click handler, so an event and not a function) does not
+  const study = app.slice(app.indexOf('function showStudy(back)'), app.indexOf('// One test in the picker.'));
+  assert.match(study, /const fromHome = typeof back === 'function';/);
+  assert.match(study, /\$\{fromHome \? backLink\('chart-back'\) : ''\}/);
+  assert.match(study, /`, fromHome \? 'home' : 'practice', fromHome \? \(\) => showStudy\(back\) : showStudy\);/);
+  assert.match(page, /\.t-chart \{ --tint: #f08a7a; \}/);
+  const es = createLanguage(null);
+  es.set('es');
+  assert.equal(es.text('Sort chart'), 'Tabla de sort');
 });

@@ -892,6 +892,8 @@ const ES = {
   'Time cards': 'Tarjetas de tiempo',
   'New hires': 'Nuevos empleados',
   'Start dates and training pack days': 'Fechas de inicio y días del paquete de capacitación',
+  'Sort chart': 'Tabla de sort',
+  'States, ZIP ranges and belts for every service': 'Estados, rangos ZIP y colores de cada servicio',
   'Write the day of the {total}-day training pack each person has reached.': 'Escribe a qué día del paquete de capacitación de {total} días ha llegado cada persona.',
   'Training day for {name}, out of {total}': 'Día de capacitación de {name}, de {total}',
   'Training pack progress for {name}': 'Avance del paquete de capacitación de {name}',

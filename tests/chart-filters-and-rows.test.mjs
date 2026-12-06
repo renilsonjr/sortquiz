@@ -9,7 +9,7 @@ const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 const study = (() => {
-  const from = app.slice(app.indexOf('function showStudy()'));
+  const from = app.slice(app.indexOf('function showStudy(back)'));
   return from.slice(0, from.indexOf('\n}\n'));
 })();
 
