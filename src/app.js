@@ -19,6 +19,7 @@ import { currentColorVision, setColorVision, beltPaint, beltName } from './color
 import { escapeHtml as esc } from './common.js';
 import { noticeBoardMarkup } from './noticeBoard.js';
 import { feedbackSummaryMarkup, wireFeedbackCard } from './feedbackCard.js';
+import { homeArtMarkup } from './homeArt.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
 import { createAttemptClient } from './attemptClient.js';
@@ -2643,8 +2644,11 @@ function showStart() {
             no name to greet. */ ''}
       ${signedIn() ? `
       <div class="home-hello">
-        <p class="home-hello-name">${esc(t('Hi, {name}', { name: session.username }))}</p>
-        <p class="home-hello-line" id="home-hello-line" hidden></p>
+        ${homeArtMarkup()}
+        <div class="home-hello-text">
+          <p class="home-hello-name">${esc(t('Hi, {name}', { name: session.username }))}</p>
+          <p class="home-hello-line" id="home-hello-line" hidden></p>
+        </div>
       </div>` : ''}
       ${seasonBubbleMarkup('launch-callout')}
       ${seasonBubbleMarkup('home-hat-notice')}
