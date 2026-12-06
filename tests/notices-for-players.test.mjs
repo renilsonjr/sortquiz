@@ -54,8 +54,7 @@ test('a player\'s Home asks for the board and stays hidden without one', () => {
   const fill = app.slice(app.indexOf('async function fillHomeNotices('), app.indexOf('function badgeProgress('));
   assert.match(fill, /if \(!body \|\| !section\.isConnected\) return;/);
   assert.match(fill, /if \(notices\.length === 0\) return;/);
-  // Only the pinned ones reach a player's Home; with none pinned it stays hidden.
-  assert.match(fill, /const notices = \(body\.notices \?\? \[\]\)\.filter\(\(notice\) => notice\.pinned\);/);
+  assert.match(fill, /noticeBoardMarkup\(notices, \{ t, esc, language, fold: true \}\)/);
   assert.ok(fill.indexOf('if (notices.length === 0) return;') < fill.indexOf('section.hidden = false'));
 });
 
@@ -83,7 +82,24 @@ test('pinning a notice does not change who reads it', () => {
 });
 
 test('the new words have their Spanish', () => {
-  for (const key of ['Show to players too', 'Unticked, only supervisors and you can read it. Players see a notice on Home only while it is pinned.', 'Everyone', 'Supervisors only']) {
+  for (const key of ['Show to players too', 'Unticked, only supervisors and you can read it.', 'Everyone', 'Supervisors only']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
+});
+
+test('Home folds every notice after the first, and leaves none out', () => {
+  const html = noticeBoardMarkup([
+    { title: 'Newest', body: 'x', pinned: false, created_at: 'a' },
+    { title: 'Older', body: 'y', pinned: false, created_at: 'b' },
+    { title: 'Oldest', body: '', pinned: false, created_at: 'c' },
+  ], { ...deps, fold: true });
+  assert.equal((html.match(/class="oh-note"/g) ?? []).length, 1);
+  assert.match(html, /<details class="oh-more">/);
+  assert.equal((html.match(/class="oh-brief"/g) ?? []).length, 2);
+  assert.ok(html.indexOf('Newest') < html.indexOf('oh-more'));
+  // an unpinned notice shown whole is not called pinned
+  assert.doesNotMatch(html.slice(0, html.indexOf('oh-more')), /Pinned/);
+  const one = noticeBoardMarkup([{ title: 'Only', body: '', pinned: true, created_at: 'a' }], { ...deps, fold: true });
+  assert.doesNotMatch(one, /oh-more/);
+  assert.equal(noticeBoardMarkup([], { ...deps, fold: true }), '');
 });

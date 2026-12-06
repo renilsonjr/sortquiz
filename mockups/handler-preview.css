@@ -684,6 +684,12 @@
   .oh-note > svg { position: absolute; left: 14px; top: 14px; width: 36px; height: 36px; }
   .oh-note b { font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
   .oh-briefs { border: 1px solid var(--glass-border, var(--line)); border-radius: 22px; background: var(--panel); overflow: hidden; }
+  .oh-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 16px; border: 1px solid var(--glass-border, var(--line)); border-radius: 22px; background: var(--panel); color: var(--muted); font-size: 14px; font-weight: 800; list-style: none; cursor: pointer; }
+  .oh-more > summary::-webkit-details-marker { display: none; }
+  .oh-more > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 3px 0; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); }
+  .oh-more[open] > summary::after { margin-bottom: -3px; transform: rotate(225deg); }
+  .oh-more > summary:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 2px; }
+  .oh-more[open] > summary { margin-bottom: 10px; }
   .oh-brief { display: flex; flex-direction: column; }
   .oh-brief + .oh-brief { border-top: 1px solid var(--line); }
   .oh-brief summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; list-style: none; cursor: pointer; }
