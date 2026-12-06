@@ -2602,22 +2602,15 @@
   /* Home, friendlier (owner pick, 2026-12-02).
      A greeting over everything, at the size of a screen title, and one line
      under it. */
-  /* The greeting is a card with a drawing on top (src/homeArt.js). The
-     drawing's colours are its own tokens, so the day theme can re-declare
-     them in one rule below and the SVG never holds a hex. */
+  /* The greeting is a card with a picture on top (src/homeArt.js). The
+     picture is 16:9 and is shown as a 2:1 strip, cut from the floor up, so
+     the lamp and the character's cap stay in. It is a night scene in both
+     themes: the same picture, by the owner's choice. On a wide window the
+     strip stops at 260px. */
   .home-hello { margin: 0 0 2px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); overflow: hidden; }
   .home-hello-text { padding: 10px 14px 12px; }
-  /* On a wide window the drawing stops growing at 170px and sits centred;
-     the wall and floor carry on to both sides behind it (the floor starts
-     at 86 of 118, so 73%). */
-  .home-art { display: block; width: 100%; height: auto; aspect-ratio: 300 / 118; max-height: 170px;
-    background: linear-gradient(var(--ha-wall) 73%, var(--ha-floor) 73%);
-    --ha-wall: #33230f; --ha-door: #2a1d13; --ha-floor: #1d130c; --ha-belt: #120c07; --ha-roller: #6d4826;
-    --ha-box-a: #c99236; --ha-box-b: #a8744a; --ha-box-c: #e8b84a; --ha-tape: #5a3a20; --ha-label: #fff6e6;
-    --ha-body: #8a5a2c; --ha-vest: #e8b84a; --ha-skin: #c08a5c; --ha-dark: #0b0806; --ha-lamp: #e8b84a; --ha-glow: #e8b84a; }
-  html[data-theme="day"] .home-art {
-    --ha-wall: #ecd9b6; --ha-door: #f6e8cf; --ha-floor: #d9c29b; --ha-belt: #2b1c10; --ha-roller: #a8744a;
-    --ha-label: #fffaf2; --ha-body: #5a3a20; --ha-skin: #a8744a; --ha-dark: #2b1c10; --ha-lamp: #5a3a20; }
+  .home-art { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; max-height: 260px;
+    object-fit: cover; object-position: 50% 30%; background: #1a0f08; }
   .home-hello-name { margin: 0; color: var(--ink); font-size: 26px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
   .home-hello-line { margin: 2px 0 0; color: var(--muted); font-size: 15px; font-weight: 700; }
   .home-hello-line[hidden] { display: none; }
