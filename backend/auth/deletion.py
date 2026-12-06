@@ -17,6 +17,7 @@ from backend.auth import deletion_list
 from backend.auth.credentials import normalize_login_id, verify_login_id
 from backend.db import migrate
 from backend.handler import best_scores as handler_best_scores
+from backend.feedback import answers as feedback_answers
 from backend.loader import best_scores as loader_best_scores
 
 
@@ -120,6 +121,8 @@ def _apply(conn, account_id, now) -> None:
         handler_best_scores.forget_account(conn, account_id)
         # and so do Loader scores (#589)
         loader_best_scores.forget_account(conn, account_id)
+        # and what it answered about the app
+        feedback_answers.forget_account(conn, account_id)
         link = migrate.fetch_one(
             conn,
             "SELECT roster_reference FROM participant_links WHERE account_id = %s",
