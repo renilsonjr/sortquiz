@@ -34,7 +34,7 @@ import * as loaderEngine from './loader/engine.js';
 import { createLoaderScreen } from './loader/view.js';
 import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
-import { HANDLER_DUEL_MODE, seededRandom } from './versus/logic.js';
+import { HANDLER_DUEL_MODE, seededRandom, INVITE_PARAM, inviteCode } from './versus/logic.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 
 const app = document.getElementById('app');
@@ -867,6 +867,25 @@ function showVersus() {
   stopTick();
   clock = null;
   return versus().showVersus();
+}
+
+// An invitation link (?duel=CODE) opens the room it names. Versus needs an
+// account, so the code waits in the address until somebody is signed in;
+// then it is used once and taken out of the address, so a refresh in the
+// middle of a duel does not knock on the same room again.
+function takeDuelInvite() {
+  const place = globalThis.location;
+  const code = inviteCode(place?.search);
+  if (!code) return false;
+  try {
+    const address = new URL(place.href);
+    address.searchParams.delete(INVITE_PARAM);
+    globalThis.history?.replaceState(null, '', `${address.pathname}${address.search}${address.hash}`);
+  } catch { /* an address that cannot be rewritten still opens the room */ }
+  stopTick();
+  clock = null;
+  versus().joinInvite(code);
+  return true;
 }
 
 // A handler duel is the Handler's own screen, started straight into one
@@ -3002,6 +3021,7 @@ function setSession(account) {
   if (isOwner()) ownerScreensModule().catch(() => {});
   if (signedIn()) startIdleWatch();
   else stopIdleWatch();
+  if (signedIn() && takeDuelInvite()) return;
   showStart();
 }
 
