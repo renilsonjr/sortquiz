@@ -2907,12 +2907,41 @@
      picture: the form is the task. */
   @media (max-height: 720px) { .auth-character { display: none; } }
   .auth-screen:has(#auth-form:not([hidden])) .auth-character { display: none; }
+  /* Stage 3: Home, for the player, the supervisor and the owner. Every card
+     on it is the same sheet of glass over the warm backdrop; only the
+     surface changes, no card moves and no words change. Scoped to
+     .home-screen, so the other screens keep their surfaces until their
+     own stage. */
+  .home-screen .home-hello, .home-screen .fb-card, .home-screen .home-spot,
+  .home-screen .cp-card, .home-screen .home-prize, .home-screen .lab-choice,
+  .home-screen .home-short, .home-screen .oh-note, .home-screen .oh-briefs,
+  .home-screen .oh-tool {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  /* The three cards that ask for something keep a wash of gold over the
+     glass: the Quiz Cup card, the pinned notice and the one question. */
+  .home-screen .home-spot, .home-screen .oh-note, .home-screen .fb-card {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border-color: color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+  }
+  /* The glass has its own lit top edge, so the hairline the Quiz Cup card
+     drew for itself would be a second one. */
+  .home-screen .home-spot::before { content: none; }
+  /* Wells: what sits inside a sheet is pressed into it, not a second sheet. */
+  .home-screen .home-short-ic:not(.is-solid), .home-screen .lab-choice-icon:not(.is-solid) { background: var(--mat-well); border-color: var(--mat-edge); }
+  .home-screen .oh-link:not(.oh-link-gold) { background: var(--mat-glass); border-color: var(--mat-edge); }
+  .home-screen .oh-brief + .oh-brief { border-top-color: var(--mat-edge); }
   /* No blur support (older Android WebView): the frame goes back to the
      nearly solid colour it had, instead of see-through text over text. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .lab-top { background: var(--dock-bg); }
     .lab-nav { background: var(--dock-bg) !important; }
-    #auth-panel .auth-card, #auth-panel .auth-howto { background: var(--glass-surface-sub); }
+    #auth-panel .auth-card, #auth-panel .auth-howto { background: var(--glass-surface-sub); }    .home-screen .home-hello, .home-screen .cp-card, .home-screen .home-prize, .home-screen .lab-choice,
+    .home-screen .home-short, .home-screen .oh-briefs, .home-screen .oh-tool { background: var(--glass-surface-sub); }
+    .home-screen .home-spot, .home-screen .oh-note, .home-screen .fb-card { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }
   }
 
   /* ---------------------------------------------------------------------
