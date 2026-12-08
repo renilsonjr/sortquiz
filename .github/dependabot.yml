@@ -26,6 +26,14 @@ updates:
     commit-message:
       prefix: 'deps'
     groups:
+      # The OpenTelemetry packages pin each other to one exact release, so
+      # they only install when they all move together. Their 0.x beta
+      # packages are not counted as a minor or patch bump, which once split
+      # one release across four pull requests that could not pass alone.
+      # This group comes first so it claims all of them.
+      opentelemetry:
+        patterns:
+          - 'opentelemetry-*'
       # One pull request for the routine bumps, so they can be read and
       # merged together; a major version still arrives on its own, because
       # it deserves to be read on its own.
