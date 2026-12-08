@@ -2856,6 +2856,36 @@
   .home-screen .home-short-ic:not(.is-solid), .home-screen .lab-choice-icon:not(.is-solid) { background: var(--mat-well); border-color: var(--mat-edge); }
   .home-screen .oh-link:not(.oh-link-gold) { background: var(--mat-glass); border-color: var(--mat-edge); }
   .home-screen .oh-brief + .oh-brief { border-top-color: var(--mat-edge); }
+  /* Stage 4: Quiz Cup, from the way in to the result. The cards are glass;
+     the four belts and the belt on the answer keep their solid colour,
+     because there the colour is the answer.
+     The shipping label stays a label: black ink, the same boxes, the same
+     bars. Only its paper is toned down from pure white, by a sheet laid
+     over it that multiplies, so every white in it (the gaps in the bars
+     too) takes the same tone and the black stays black. It is the same
+     label wherever a question is asked. */
+  :root { --label-paper: rgb(236, 226, 208); }
+  html[data-theme="day"] { --label-paper: rgb(250, 244, 233); }
+  .sl { position: relative; isolation: isolate; }
+  .sl::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: var(--label-paper); mix-blend-mode: multiply; pointer-events: none; }
+  .play-switch, #ranked-panel .home-spot, #ranked-panel .rules-open, #ranked-panel .home-prize,
+  #ranked-panel .rk-note, #ranked-panel .lab-choice, #rq-play .rq-quit,
+  .lab-screen[data-ranked-music] .rq-cmp, .lab-screen[data-ranked-music] .board-notice,
+  .rq-score, .rq-climb, .lab-screen:has(> .rq-score) .sum, .lab-screen:has(> .rq-score) .board-notice,
+  .rq-pair .ghost {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  /* The two cards that carry the score keep the wash of gold. */
+  #ranked-panel .home-spot, .rq-score {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border-color: color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+  }
+  #ranked-panel .home-spot::before, .rq-score::before { content: none; }
+  #ranked-panel .lab-choice-icon { background: var(--mat-well); border-color: var(--mat-edge); }
+
   /* No blur support (older Android WebView): the frame goes back to the
      nearly solid colour it had, instead of see-through text over text. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2863,7 +2893,10 @@
     .lab-nav { background: var(--dock-bg) !important; }
     #auth-panel .auth-card, #auth-panel .auth-howto { background: var(--glass-surface-sub); }    .home-screen .home-hello, .home-screen .cp-card, .home-screen .home-prize, .home-screen .lab-choice,
     .home-screen .home-short, .home-screen .oh-briefs, .home-screen .oh-tool { background: var(--glass-surface-sub); }
-    .home-screen .home-spot, .home-screen .oh-note, .home-screen .fb-card { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }
+    .home-screen .home-spot, .home-screen .oh-note, .home-screen .fb-card { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    .play-switch, #ranked-panel .rules-open, #ranked-panel .home-prize, #ranked-panel .rk-note, #ranked-panel .lab-choice,
+    #rq-play .rq-quit, .lab-screen[data-ranked-music] .rq-cmp, .lab-screen[data-ranked-music] .board-notice, .rq-climb,
+    .lab-screen:has(> .rq-score) .sum, .lab-screen:has(> .rq-score) .board-notice, .rq-pair .ghost { background: var(--glass-surface-sub); }
+    #ranked-panel .home-spot, .rq-score { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }
   }
 
   /* ---------------------------------------------------------------------

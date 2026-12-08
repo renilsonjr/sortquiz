@@ -9,7 +9,7 @@ const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const supervisor = readFileSync(new URL('../src/supervisorScreens.js', import.meta.url), 'utf8');
 const start = html.indexOf('Stage 3: Home, for the player');
 // From the end of the comment that names the stage, so only rules are read.
-const rules = html.slice(html.indexOf('*/', start) + 2, html.lastIndexOf('/*', html.indexOf('No blur support (older Android WebView)')));
+const rules = html.slice(html.indexOf('*/', start) + 2, html.lastIndexOf('/*', html.indexOf('Stage 4: Quiz Cup')));
 const fallback = html.slice(html.indexOf('No blur support (older Android WebView)'), html.indexOf('Loader, the second mini-game'));
 const CARDS = ['.home-hello', '.fb-card', '.home-spot', '.cp-card', '.home-prize', '.lab-choice', '.home-short', '.oh-note', '.oh-briefs', '.oh-tool'];
 
