@@ -8,7 +8,7 @@
 // draws Versus and nothing else, and app.js stays the one place that
 // knows how a screen gets on the page.
 import { rulesButtonMarkup } from '../rules.js';
-import { POLL_MS, REVIEW_MS, normalizeCode, tugShare, standing } from './logic.js';
+import { POLL_MS, REVIEW_MS, normalizeCode, tugShare, standing, inviteLink } from './logic.js';
 
 const QUESTION_MS = 5000;
 
@@ -119,6 +119,20 @@ export function createVersusScreens(deps) {
     return view;
   }
 
+  // A player who opened an invitation link: the lobby goes up at once, so
+  // there is a screen while the server answers, and the room replaces it.
+  // A link outlives its room, so a refusal says that and leaves the player
+  // where they can create one.
+  async function joinInvite(code) {
+    const lobby = showVersus();
+    const answer = await client.joinRoom(code);
+    if (!lobby.isConnected) return;
+    if (answer.ok) { showRoom(answer.data); return; }
+    showVersus(answer.status === 404
+      ? t('That duel link is not open any more. Ask for a new one, or create a room.')
+      : t('Could not join the room. Try again in a moment.'));
+  }
+
   // -------------------------------------------------------------- the room
 
   // The share sheet exists on phones and on few desktops; the button is
@@ -147,12 +161,12 @@ export function createVersusScreens(deps) {
         <div class="vs-room home-spot">
           <span class="home-short-ic is-solid" aria-hidden="true">${gameIcon(room.game)}</span>
           <p class="vs-code" aria-label="${esc(t('Room code'))}">${esc(room.code)}</p>
-          ${/* Getting the code to the other phone was the player's problem:
-                read it out, or type it into a chat by hand. While the seat
-                is empty the code can be copied, and shared where the phone
-                has a share sheet. */ ''}
+          ${/* Getting the other player in was the player's problem: read
+                the code out, or type it into a chat by hand. While the seat
+                is empty there is a link that opens this room, to copy, and
+                to share where the phone has a share sheet. */ ''}
           ${full ? '' : `<div class="vs-share">
-            <button id="vs-copy" class="vs-share-btn" type="button">${esc(t('Copy code'))}</button>
+            <button id="vs-copy" class="vs-share-btn" type="button">${esc(t('Copy link'))}</button>
             ${canShare() ? `<button id="vs-send" class="vs-share-btn" type="button">${esc(t('Share'))}</button>` : ''}
           </div>
           <p class="vs-share-note" id="vs-share-note" role="status"></p>`}
@@ -166,8 +180,8 @@ export function createVersusScreens(deps) {
         ${full ? '' : `<div class="vs-join-how">
           <p>${esc(t('How they join'))}</p>
           <ol>
-            <li><b aria-hidden="true">1</b><span>${esc(t('Open Sort Quiz and tap Versus'))}</span></li>
-            <li><b aria-hidden="true">2</b><span>${esc(t('Type this code under Join a room'))}</span></li>
+            <li><b aria-hidden="true">1</b><span>${esc(t('Send them the link, or read out the code'))}</span></li>
+            <li><b aria-hidden="true">2</b><span>${esc(t('The link opens this room once they log in'))}</span></li>
             <li><b aria-hidden="true">3</b><span>${esc(t('You start the duel when both are in'))}</span></li>
           </ol>
         </div>`}
@@ -202,11 +216,12 @@ export function createVersusScreens(deps) {
       showVersus();
     });
     const note = view.querySelector('#vs-share-note');
+    const link = inviteLink(globalThis.location?.origin, room.code);
     view.querySelector('#vs-copy')?.addEventListener('click', async () => {
       // A phone may refuse the clipboard (an old browser, a private tab).
-      // The code is on screen either way, so a refusal says to type it.
+      // The code is on screen either way, so a refusal says to read it out.
       try {
-        await globalThis.navigator.clipboard.writeText(room.code);
+        await globalThis.navigator.clipboard.writeText(link);
         note.textContent = t('Copied. Paste it to your opponent.');
       } catch {
         note.textContent = t('Could not copy. Read the code out instead.');
@@ -214,7 +229,9 @@ export function createVersusScreens(deps) {
     });
     view.querySelector('#vs-send')?.addEventListener('click', async () => {
       try {
-        await globalThis.navigator.share({ text: t('Join my Sort Quiz duel. Room code: {code}', { code: room.code }) });
+        // A dare, and the link that takes it up. The address goes in its
+        // own field so the chat app draws it as a link, not as more text.
+        await globalThis.navigator.share({ text: t('Think you can beat me? Prove it in my Sort Quiz duel.'), url: link });
       } catch { /* the player closed the share sheet: nothing to say */ }
     });
     return view;
@@ -606,5 +623,5 @@ export function createVersusScreens(deps) {
     panel.innerHTML = `${placeCard}<section class="home-stripe"><p class="lab-eyebrow">${esc(t('Standings'))}</p><ol class="board">${rows}</ol></section>${youBeyond}<p class="lab-intro tab-intro">${esc(intro)}</p>`;
   }
 
-  return { showVersus, showRoom, showMatch, showResult, showBoard };
+  return { showVersus, joinInvite, showRoom, showMatch, showResult, showBoard };
 }

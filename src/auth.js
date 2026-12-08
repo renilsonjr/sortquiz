@@ -516,7 +516,18 @@ export function initAuthPanel(doc = document) {
       panel.querySelector('#auth-login-btn')?.focus();
     };
   }
-  return createAuthPanel(panel, () => enterApp(null), (account) => enterApp(account));
+  const created = createAuthPanel(panel, () => enterApp(null), (account) => enterApp(account));
+  // Somebody who followed a duel invitation (?duel=CODE) and is not signed
+  // in yet is told why they are looking at this screen. app.js opens the
+  // room once they are in.
+  let invited = false;
+  try { invited = new URLSearchParams(view?.location?.search ?? '').has('duel'); } catch { invited = false; }
+  const message = panel.querySelector('#auth-message');
+  if (invited && message) {
+    message.textContent = 'Log in to join the duel.';
+    message.className = 'warn';
+  }
+  return created;
 }
 
 // Is the FastAPI backend serving this page? On GitHub Pages /health does not
