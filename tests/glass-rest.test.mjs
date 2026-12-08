@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const start = html.indexOf('Stage 6: the rest of the signed-in app');
-const rules = html.slice(html.indexOf('*/', start) + 2, html.lastIndexOf('/*', html.indexOf('No blur support (older Android WebView)')))
+const rules = html.slice(html.indexOf('*/', start) + 2, html.lastIndexOf('/*', html.indexOf('Stage 7: Versus')))
   .replace(/\/\*[\s\S]*?\*\//g, '');
 const fallback = html.slice(html.indexOf('No blur support (older Android WebView)'), html.indexOf('Loader, the second mini-game'));
 const rule = (opening) => rules.slice(rules.indexOf(opening), rules.indexOf('}', rules.indexOf(opening)));
@@ -44,4 +44,13 @@ test('no colour is written by hand, so Day follows by itself', () => {
 test('without blur the cards go back to a nearly solid surface', () => {
   assert.ok(fallback.includes('#app :is(.lab-choice, .cp-card, .decks-card,'));
   assert.ok(fallback.includes('#app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) { background: color-mix('));
+});
+
+// Stage 7: Versus.
+test('the Versus cards join the glass, and the marked scores keep their gold', () => {
+  const versus = html.slice(html.indexOf('Stage 7: Versus'), html.indexOf('No blur support (older Android WebView)'));
+  assert.ok(versus.includes('#app :is(.vs-seat, .vs-final, .vs-join-how, .home-short):not(.hd *, .ld *) {\n    background: var(--mat-glass);'));
+  assert.ok(versus.includes('#app :is(.vs-final-you, .vs-final-won) {'));
+  assert.equal(/#[0-9a-f]{3,8}\b(?![-\w])|rgba?\(/i.test(versus.replace(/\/\*[\s\S]*?\*\//g, '').replace(/#app/g, '')), false);
+  assert.ok(fallback.includes('#app :is(.vs-seat, .vs-final, .vs-join-how, .home-short):not(.hd *, .ld *) { background: var(--glass-surface-sub); }'));
 });

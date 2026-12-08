@@ -2918,6 +2918,22 @@
   #app .home-spot::before { content: none; }
   #app .lab-choice-icon:not(.is-solid) { background: var(--mat-well); border-color: var(--mat-edge); }
 
+  /* Stage 7: Versus. Its own cards (the two seats in a room, the how-to
+     card, the two final scores and the two ways to create a room) join the
+     glass; everything else on its
+     screens is a shared card that stage 6 already covers. The winner's
+     score, and yours, keep the wash of gold that marked them. */
+  #app :is(.vs-seat, .vs-final, .vs-join-how, .home-short):not(.hd *, .ld *) {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  #app :is(.vs-final-you, .vs-final-won) {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border-color: color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+  }
+
   /* No blur support (older Android WebView): the frame goes back to the
      nearly solid colour it had, instead of see-through text over text. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2930,7 +2946,8 @@
     .lab-screen:has(> .rq-score) .sum, .lab-screen:has(> .rq-score) .board-notice, .rq-pair .ghost { background: var(--glass-surface-sub); }
     #ranked-panel .home-spot, .rq-score { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    #app :is(.lab-choice, .cp-card, .decks-card, .cp-chart, .pf-stat, .pf-week, .pf-miles, .sv-card, .sv-seg, .ck-sheet,
       .owner-form, .profile-balance, .sum, #chart-rows, .board li, .ghost):not(.hd *, .ld *, .decks-card *) { background: var(--glass-surface-sub); }
-    #app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }
+    #app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    #app :is(.vs-seat, .vs-final, .vs-join-how, .home-short):not(.hd *, .ld *) { background: var(--glass-surface-sub); }
+    #app :is(.vs-final-you, .vs-final-won) { background: var(--soft); }
   }
 
   /* ---------------------------------------------------------------------
