@@ -187,6 +187,10 @@ export function createAuthPanel(container, onContinueAsGuest, onLoggedIn) {
       ${/* The mark and the name on one line. Stacked, they took 130px
             before the first field and pushed the foot of the screen under
             the fold on an 844px phone. */ ''}
+      ${/* The sorter stands above the name, small (owner, 2026-12-08: on top,
+            not beside the form, and about half the first mock's size).
+            Decorative, so the alt is empty; width and height reserve its box. */ ''}
+      <img class="auth-character" src="assets/sorter-character.webp" alt="" width="152" height="288" decoding="async">
       <div class="auth-brand">
         <div class="brandmark" aria-hidden="true">RJ</div>
         <h1 class="auth-title">Sort Quiz</h1>

@@ -2893,11 +2893,26 @@
      page under the panel came through sharp, text over text (measured in the
      browser, 2026-12-08). It keeps its panel colour and takes the glass edge. */
   .lab-quick { border-color: var(--mat-edge); box-shadow: 0 1px 0 var(--mat-shine) inset, var(--glass-shadow); }
+  /* Stage 2: the login screen. The panel paints the same warm backdrop as
+     the app column (it used to be a flat veil at 86-90%, which is what kept
+     any frosted card on it from reading as glass), and the cards on it are
+     glass. Fields and buttons keep their own surfaces: they are read and
+     typed into. */
+  #auth-panel, html[data-theme="day"] #auth-panel { background: var(--mat-backdrop); background-color: var(--bg); }
+  #auth-panel .auth-card, #auth-panel .auth-howto { background: var(--mat-glass); border: 1px solid var(--mat-edge); -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur); box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow); }
+  /* 88px tall: with the screen's gaps the whole login still ends above the
+     fold of a 390 x 844 phone. The glow is paint on the image's own box. */
+  .auth-character { display: block; width: auto; height: 88px; margin-bottom: -6px; padding: 0 26px; background: radial-gradient(closest-side, rgba(244, 189, 56, 0.34), rgba(244, 189, 56, 0)); filter: drop-shadow(0 6px 8px var(--mat-shadow)); }
+  /* A short phone, or an open sign-up form, needs the room more than the
+     picture: the form is the task. */
+  @media (max-height: 720px) { .auth-character { display: none; } }
+  .auth-screen:has(#auth-form:not([hidden])) .auth-character { display: none; }
   /* No blur support (older Android WebView): the frame goes back to the
      nearly solid colour it had, instead of see-through text over text. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .lab-top { background: var(--dock-bg); }
     .lab-nav { background: var(--dock-bg) !important; }
+    #auth-panel .auth-card, #auth-panel .auth-howto { background: var(--glass-surface-sub); }
   }
 
   /* ---------------------------------------------------------------------
