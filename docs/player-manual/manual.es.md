@@ -86,9 +86,9 @@ Si pierdes puntos, puedes bajar de insignia.
 Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. Un duelo nunca cambia tus puntos de la Quiz Cup, tu insignia ni la carrera por la gorra.
 
 **Empieza un duelo**
-1. Toca **Versus** y elige **Duelo de quiz** o **Duelo de Handler**. Así se abre una sala con un código, como **HAT-42**.
+1. Toca **Jugar**, luego **Versus**, y elige **Duelo de quiz** o **Duelo de Handler**. Así se abre una sala con un código, como **HAT-42**.
 2. Envía el código a tu oponente, o díselo en voz alta.
-3. Tu oponente toca **Versus** y escribe el código en **Entrar a una sala**.
+3. Tu oponente toca **Jugar**, luego **Versus**, y escribe el código en **Entrar a una sala**.
 4. Cuando estén los dos, quien abrió la sala toca **Empezar el duelo**.
 - Una sala espera **5 minutos** y luego se cierra.
 - Solo puedes tener una sala abierta a la vez.

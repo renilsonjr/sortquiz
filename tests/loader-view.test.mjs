@@ -77,14 +77,14 @@ test('the screen gives back its frame and its listener when it is left', () => {
 
 test('Loader has its own tokens, with one day version and no other theme rule', () => {
   assert.ok(block.length > 0, 'the Loader block sits before the Handler block');
-  assert.match(rules, /\n  \.ld \{[^}]*--ld-ground: #1d1310;/);
+  assert.match(rules, /\n  \.ld \{[^}]*--ld-ground: #3b1a5a;/);
   assert.equal(rules.split('data-theme').length - 1, 1);
   const day = rules.match(/html\[data-theme="day"\] \.ld \{([^}]*)\}/);
   assert.ok(day);
   const declared = day[1].split(';').map(part => part.trim()).filter(Boolean);
   assert.ok(declared.every(part => part.startsWith('--ld-')), 'the day rule only re-declares tokens');
-  // Bright gold is 2.7:1 on cream; gold words take the deeper brown-gold.
-  assert.match(day[1], /--ld-gold: #8a5a12/);
+  // In colour (owner, 2026-12-08): by day gold words take a deep burnt orange.
+  assert.match(day[1], /--ld-gold: #7a2e0e/);
 });
 
 test('targets are 44px and motion can be turned off', () => {

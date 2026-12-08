@@ -177,17 +177,21 @@ test('Handler keeps a skin of its own, with one day version of its tokens', () =
   assert.ok(day, 'the day rule is html[data-theme="day"] .hd');
   const declared = day[1].split(';').map(part => part.trim()).filter(Boolean);
   assert.ok(declared.length > 0 && declared.every(part => part.startsWith('--hd-')), 'the day rule only re-declares tokens');
-  // Bright gold is 2.7:1 on cream; gold words take the deeper brown-gold.
-  assert.match(day[1], /--hd-gold: #8a5a12/);
-  assert.match(day[1], /--hd-ink: #2b1c10/);
+  // In colour (owner, 2026-12-08): by day the sky is pale, so the ink is a
+  // dark purple and gold words take a deep burnt orange.
+  assert.match(day[1], /--hd-gold: #7a2e0e/);
+  assert.match(day[1], /--hd-ink: #2b1746/);
+  assert.match(day[1], /--hd-sky: linear-gradient\(/);
   assert.match(block, /\.hd \{[^}]*--hd-900:/, 'the skin must declare its own tokens on .hd');
   // The canvas cannot read a token, so the same palette lives in SKIN.
-  assert.equal(SKIN.room, '#2a1b15');
+  assert.equal(SKIN.room, '#2b1746');
+  assert.equal(SKIN.belt, '#3d2a66');
+  assert.equal(SKIN.frameOuter, '#ffb23e', 'gold rails');
   assert.ok(Object.values(SKIN).every(value => /^#[0-9a-f]{6}$/.test(value)));
   // The day canvas: the same keys, a light room and belt, the same cardboard.
   assert.deepEqual(Object.keys(SKIN_DAY).sort(), Object.keys(SKIN).sort());
   assert.ok(Object.values(SKIN_DAY).every(value => /^#[0-9a-f]{6}$/.test(value)));
-  assert.equal(SKIN_DAY.room, '#f1e4d1');
+  assert.equal(SKIN_DAY.room, '#ece2ff');
   assert.equal(SKIN_DAY.boxFace, SKIN.boxFace);
   assert.equal(SKIN_DAY.label, SKIN.label);
   assert.equal(skinFor('day'), SKIN_DAY);
