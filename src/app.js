@@ -439,7 +439,8 @@ const ICONS = {
   // the supervisor's three tabs (#564), drawn like the rest of the dock
   tests: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9z"/><path d="m8.5 13 2.2 2.2 4.8-4.8"/></svg>',
   social: '<svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H12l-4.5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
-  play: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10.5v4M6 12.5h4"/><circle cx="15.5" cy="11.5" r=".9"/><circle cx="17.8" cy="13.8" r=".9"/></svg>',
+  // a joystick, not a gamepad and never a media "play" triangle (owner, 2026-12-08)
+  play: '<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M12 9v6"/><path d="M5 20v-2a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2z"/><path d="M16 12h2"/></svg>',
   profile: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
   // Versus: two marks facing each other across a gap. A pair of crossed
   // lines was the first idea and reads as "close" at 19px.

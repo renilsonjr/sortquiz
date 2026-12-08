@@ -68,17 +68,17 @@ export const SWIPE_MIN = 52;
 // cannot read a token. SKIN is the night palette; SKIN_DAY below is the day
 // one (owner decision 2026-12-05, replacing the 2026-11-26 dark-in-both rule).
 export const SKIN = {
-  room: '#2a1b15',
-  roomLine: '#3d2a1e',
-  frameOuter: '#7a5536',
-  frameOuterLine: '#996c45',
-  frameInner: '#241610',
-  belt: '#43301f',
-  slatDark: '#32231a',
-  slatLight: '#64462e',
-  guide: '#9b7247',
-  edge: '#c49a62',
-  edgeTeeth: '#38261a',
+  room: '#2b1746',
+  roomLine: '#3b2260',
+  frameOuter: '#ffb23e',
+  frameOuterLine: '#ffd98a',
+  frameInner: '#1c0f30',
+  belt: '#3d2a66',
+  slatDark: '#2f1f52',
+  slatLight: '#5a4490',
+  guide: '#ffca6a',
+  edge: '#ffca6a',
+  edgeTeeth: '#2b1746',
   boxFace: '#c79454',
   boxFaceIdle: '#a98351',
   boxLine: '#6b4527',
@@ -91,22 +91,22 @@ export const SKIN = {
   labelSoft: '#7a6450',
   labelFaint: '#897260',
   barcode: '#38261a',
-  ink: '#c7a988',
+  ink: '#eadcff',
 };
 // Day: only the room and the belt change. The package, its label and the
 // toothed edge are the same cardboard and the same warning stripe in daylight.
 export const SKIN_DAY = {
   ...SKIN,
-  room: '#f1e4d1',
-  roomLine: '#e4d3b8',
-  frameOuter: '#a07a50',
-  frameOuterLine: '#86633d',
-  frameInner: '#7d5f40',
-  belt: '#d8c4a4',
-  slatDark: '#c2ab88',
-  slatLight: '#e8d9bf',
-  guide: '#a07a50',
-  ink: '#6a5342',
+  room: '#ece2ff',
+  roomLine: '#dccdf7',
+  frameOuter: '#f5a623',
+  frameOuterLine: '#c9820e',
+  frameInner: '#6a4fa3',
+  belt: '#b9a3e6',
+  slatDark: '#a58fd6',
+  slatLight: '#cfc0f0',
+  guide: '#f5a623',
+  ink: '#4a2f6e',
 };
 export function skinFor(theme) { return theme === 'day' ? SKIN_DAY : SKIN; }
 

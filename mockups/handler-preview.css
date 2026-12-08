@@ -2766,6 +2766,191 @@
   .fb-after { background: var(--gold); color: var(--on-gold, #2b1c10); }
 
   /* ---------------------------------------------------------------------
+     Glass redesign, stage 1: the materials and the frame.
+
+     One set of material tokens (--mat-*) that the later stages reuse, a warm
+     backdrop on the app column so glass has something behind it to bend, and
+     the two pieces of frame every screen shares: the header and the dock.
+     Cards are NOT touched here; each screen moves to these tokens in its own
+     stage, where it can be looked at.
+
+     The palette is the app's own brown and gold (owner decision 2026-12-05).
+     The backdrop is three still blobs of colour painted as gradients: no
+     element, no blur filter of its own, nothing that moves.
+     --------------------------------------------------------------------- */
+  :root {
+    --mat-glass: rgba(255, 244, 228, 0.09);
+    --mat-edge: rgba(255, 255, 255, 0.18);
+    --mat-shine: rgba(255, 255, 255, 0.22);
+    --mat-shadow: rgba(0, 0, 0, 0.28);
+    --mat-well: rgba(0, 0, 0, 0.22);
+    --mat-frame: rgba(28, 19, 13, 0.6);
+    --mat-blur: blur(18px) saturate(150%);
+    --mat-backdrop:
+      radial-gradient(60% 34% at 12% 8%, rgba(244, 189, 56, 0.3), transparent 70%),
+      radial-gradient(70% 40% at 96% 44%, rgba(220, 133, 66, 0.3), transparent 70%),
+      radial-gradient(70% 36% at 20% 96%, rgba(156, 77, 28, 0.42), transparent 70%),
+      radial-gradient(120% 80% at 50% 0%, #2e1d12 0%, #140d08 68%);
+  }
+  html[data-theme="day"] {
+    --mat-glass: rgba(255, 255, 255, 0.52);
+    --mat-edge: rgba(255, 255, 255, 0.85);
+    --mat-shine: rgba(255, 255, 255, 0.9);
+    --mat-shadow: rgba(120, 80, 30, 0.14);
+    --mat-well: rgba(120, 90, 50, 0.12);
+    --mat-frame: rgba(255, 250, 242, 0.62);
+    --mat-backdrop:
+      radial-gradient(60% 34% at 12% 8%, rgba(244, 189, 56, 0.36), transparent 70%),
+      radial-gradient(70% 40% at 96% 44%, rgba(233, 150, 90, 0.3), transparent 70%),
+      radial-gradient(70% 36% at 20% 96%, rgba(196, 120, 60, 0.3), transparent 70%),
+      radial-gradient(120% 80% at 50% 0%, #fffaf2 0%, #f3e6d2 68%);
+  }
+  /* `fixed` would repaint the whole column on every scroll frame on a phone;
+     the blobs ride with the page instead, sized to the first screen. */
+  #app.lab-page, html[data-theme="day"] #app.lab-page { background: var(--mat-backdrop); background-size: 100% 100vh, 100% 100vh, 100% 100vh, auto; background-repeat: no-repeat, no-repeat, no-repeat, no-repeat; background-color: var(--bg); }
+  .lab-top { background: var(--mat-frame); border-bottom: 1px solid var(--mat-edge); -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur); box-shadow: 0 1px 0 var(--mat-shine) inset; }
+  .lab-nav { background: var(--mat-frame) !important; border-top: 1px solid var(--mat-edge) !important; -webkit-backdrop-filter: var(--mat-blur) !important; backdrop-filter: var(--mat-blur) !important; box-shadow: 0 1px 0 var(--mat-shine) inset, 0 -8px 24px -8px var(--mat-shadow) !important; }
+  /* The panel under the header button stays solid. It lives inside the
+     header, and a blur nested in a blurred parent only sees that parent: the
+     page under the panel came through sharp, text over text (measured in the
+     browser, 2026-12-08). It keeps its panel colour and takes the glass edge. */
+  .lab-quick { border-color: var(--mat-edge); box-shadow: 0 1px 0 var(--mat-shine) inset, var(--glass-shadow); }
+  /* Stage 2: the login screen. The panel paints the same warm backdrop as
+     the app column (it used to be a flat veil at 86-90%, which is what kept
+     any frosted card on it from reading as glass), and the cards on it are
+     glass. Fields and buttons keep their own surfaces: they are read and
+     typed into. */
+  #auth-panel, html[data-theme="day"] #auth-panel { background: var(--mat-backdrop); background-color: var(--bg); }
+  #auth-panel .auth-card, #auth-panel .auth-howto { background: var(--mat-glass); border: 1px solid var(--mat-edge); -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur); box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow); }
+  /* 88px tall: with the screen's gaps the whole login still ends above the
+     fold of a 390 x 844 phone. The glow is paint on the image's own box. */
+  .auth-character { display: block; width: auto; height: 88px; margin-bottom: -6px; padding: 0 26px; background: radial-gradient(closest-side, rgba(244, 189, 56, 0.34), rgba(244, 189, 56, 0)); filter: drop-shadow(0 6px 8px var(--mat-shadow)); }
+  /* A short phone, or an open sign-up form, needs the room more than the
+     picture: the form is the task. */
+  @media (max-height: 720px) { .auth-character { display: none; } }
+  .auth-screen:has(#auth-form:not([hidden])) .auth-character { display: none; }
+  /* Stage 3: Home, for the player, the supervisor and the owner. Every card
+     on it is the same sheet of glass over the warm backdrop; only the
+     surface changes, no card moves and no words change. Scoped to
+     .home-screen, so the other screens keep their surfaces until their
+     own stage. */
+  .home-screen .home-hello, .home-screen .fb-card, .home-screen .home-spot,
+  .home-screen .cp-card, .home-screen .home-prize, .home-screen .lab-choice,
+  .home-screen .home-short, .home-screen .oh-note, .home-screen .oh-briefs,
+  .home-screen .oh-tool {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  /* The three cards that ask for something keep a wash of gold over the
+     glass: the Quiz Cup card, the pinned notice and the one question. */
+  .home-screen .home-spot, .home-screen .oh-note, .home-screen .fb-card {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border-color: color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+  }
+  /* The glass has its own lit top edge, so the hairline the Quiz Cup card
+     drew for itself would be a second one. */
+  .home-screen .home-spot::before { content: none; }
+  /* Wells: what sits inside a sheet is pressed into it, not a second sheet. */
+  .home-screen .home-short-ic:not(.is-solid), .home-screen .lab-choice-icon:not(.is-solid) { background: var(--mat-well); border-color: var(--mat-edge); }
+  .home-screen .oh-link:not(.oh-link-gold) { background: var(--mat-glass); border-color: var(--mat-edge); }
+  .home-screen .oh-brief + .oh-brief { border-top-color: var(--mat-edge); }
+  /* Stage 4: Quiz Cup, from the way in to the result. The cards are glass;
+     the four belts and the belt on the answer keep their solid colour,
+     because there the colour is the answer.
+     The shipping label stays a label: black ink, the same boxes, the same
+     bars. Only its paper is toned down from pure white, by a sheet laid
+     over it that multiplies, so every white in it (the gaps in the bars
+     too) takes the same tone and the black stays black. It is the same
+     label wherever a question is asked. */
+  :root { --label-paper: rgb(236, 226, 208); }
+  html[data-theme="day"] { --label-paper: rgb(250, 244, 233); }
+  .sl { position: relative; isolation: isolate; }
+  .sl::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: var(--label-paper); mix-blend-mode: multiply; pointer-events: none; }
+  .play-switch, #ranked-panel .home-spot, #ranked-panel .rules-open, #ranked-panel .home-prize,
+  #ranked-panel .rk-note, #ranked-panel .lab-choice, #rq-play .rq-quit,
+  .lab-screen[data-ranked-music] .rq-cmp, .lab-screen[data-ranked-music] .board-notice,
+  .rq-score, .rq-climb, .lab-screen:has(> .rq-score) .sum, .lab-screen:has(> .rq-score) .board-notice,
+  .rq-pair .ghost {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  /* The two cards that carry the score keep the wash of gold. */
+  #ranked-panel .home-spot, .rq-score {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border-color: color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+  }
+  #ranked-panel .home-spot::before, .rq-score::before { content: none; }
+  #ranked-panel .lab-choice-icon { background: var(--mat-well); border-color: var(--mat-edge); }
+
+  /* Stage 6: the rest of the signed-in app. Profile, Practice, Chart and
+     Chart progress, the leaderboard, and the supervisor and owner tools
+     (Tests, Sort Social, Car check, Time cards, New hires, notices). These
+     card classes are shared between screens, so the rule is not scoped to
+     one screen; #app outranks the older day rules that painted them solid.
+     The two games keep their own skin, and a row inside the Practice list
+     stays flat: the list is the sheet. */
+  #app :is(.lab-choice, .cp-card, .decks-card, .cp-chart, .pf-stat, .pf-week, .pf-miles, .sv-card, .sv-seg, .ck-sheet,
+    .owner-form, .profile-balance, .sum):not(.hd *, .ld *, .decks-card *) {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  /* Long lists and small buttons take the glass colour and edge without a
+     blur of their own: a chart of 132 rows or a board of a hundred names
+     would be a hundred blurred layers to scroll. */
+  #app :is(#chart-rows, .board li, .ghost):not(.hd *, .ld *) {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    box-shadow: 0 1px 0 var(--mat-shine) inset;
+  }
+  /* The card that carries a score, and a notice, keep the wash of gold. */
+  #app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border: 1px solid color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  #app .home-spot::before { content: none; }
+  #app .lab-choice-icon:not(.is-solid) { background: var(--mat-well); border-color: var(--mat-edge); }
+
+  /* Stage 7: Versus. Its own cards (the two seats in a room, the how-to
+     card, the two final scores and the two ways to create a room) join the
+     glass; everything else on its
+     screens is a shared card that stage 6 already covers. The winner's
+     score, and yours, keep the wash of gold that marked them. */
+  #app :is(.vs-seat, .vs-final, .vs-join-how, .home-short):not(.hd *, .ld *) {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  #app :is(.vs-final-you, .vs-final-won) {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border-color: color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+  }
+
+  /* No blur support (older Android WebView): the frame goes back to the
+     nearly solid colour it had, instead of see-through text over text. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .lab-top { background: var(--dock-bg); }
+    .lab-nav { background: var(--dock-bg) !important; }
+    #auth-panel .auth-card, #auth-panel .auth-howto { background: var(--glass-surface-sub); }    .home-screen .home-hello, .home-screen .cp-card, .home-screen .home-prize, .home-screen .lab-choice,
+    .home-screen .home-short, .home-screen .oh-briefs, .home-screen .oh-tool { background: var(--glass-surface-sub); }
+    .home-screen .home-spot, .home-screen .oh-note, .home-screen .fb-card { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    .play-switch, #ranked-panel .rules-open, #ranked-panel .home-prize, #ranked-panel .rk-note, #ranked-panel .lab-choice,
+    #rq-play .rq-quit, .lab-screen[data-ranked-music] .rq-cmp, .lab-screen[data-ranked-music] .board-notice, .rq-climb,
+    .lab-screen:has(> .rq-score) .sum, .lab-screen:has(> .rq-score) .board-notice, .rq-pair .ghost { background: var(--glass-surface-sub); }
+    #ranked-panel .home-spot, .rq-score { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    #app :is(.lab-choice, .cp-card, .decks-card, .cp-chart, .pf-stat, .pf-week, .pf-miles, .sv-card, .sv-seg, .ck-sheet,
+      .owner-form, .profile-balance, .sum, #chart-rows, .board li, .ghost):not(.hd *, .ld *, .decks-card *) { background: var(--glass-surface-sub); }
+    #app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    #app :is(.vs-seat, .vs-final, .vs-join-how, .home-short):not(.hd *, .ld *) { background: var(--glass-surface-sub); }
+    #app :is(.vs-final-you, .vs-final-won) { background: var(--soft); }
+  }
+
+  /* ---------------------------------------------------------------------
      Loader, the second mini-game (#589).
 
      Same family as Handler: a game inside the app with tokens of its own,
@@ -2775,26 +2960,37 @@
      The look is the prototype the owner approved, mockups/loader-prototype.html.
      --------------------------------------------------------------------- */
   .ld {
-    --ld-ink: #f6e8d2; --ld-ink-soft: #c7a988; --ld-ink-faint: #9b7f61;
-    --ld-ground: #1d1310; --ld-panel: #2a1b15; --ld-raised: #3a271d; --ld-line: #4d3425;
-    --ld-floor: #2a1b15; --ld-orange: #dc8542; --ld-gold: #ffca6a; --ld-on-gold: #2a1c10;
+    --ld-ink: #ffffff; --ld-ink-soft: #ffeedd; --ld-ink-faint: #fff1e3;
+    --ld-ground: #3b1a5a; --ld-panel: rgba(36, 18, 60, 0.55); --ld-raised: rgba(36, 18, 60, 0.42); --ld-line: #7a55b0;
+    --ld-floor: #2b1746; --ld-orange: #ffb23e; --ld-gold: #ffd45e; --ld-on-gold: #2a1c10;
     --ld-ok: #4ade80; --ld-bad: #f87171;
-    --ld-belt: #43301f; --ld-belt-rail: #7a5536; --ld-belt-line: #32231a;
-    --ld-shadow: #0006; --ld-veil: #1d1310c4; --ld-wash: rgba(255, 255, 255, 0.04);
+    --ld-belt: #3d2a66; --ld-belt-rail: #ffb23e; --ld-belt-line: #2f1f52;
+    --ld-shadow: #0006; --ld-veil: #2b1746c4; --ld-wash: rgba(255, 255, 255, 0.14);
+    /* In colour, the same sky and score blocks as Handler. The truck's
+       metal is a blue steel instead of grey. */
+    --ld-sky: linear-gradient(172deg, #c2410c 0%, #c2255c 34%, #862e9c 68%, #3b1a5a 100%);
+    --ld-stage-ring: rgba(255, 255, 255, 0.55); --ld-stat-low: #8a0f1c;
+    --ld-metal: #7f93c4; --ld-metal-dark: #53628f; --ld-metal-lite: #a9badf; --ld-metal-mid: #6b7cab;
+    --ld-stat-a: linear-gradient(160deg, #ffe27a, #ffb21f); --ld-stat-a-ink: #3a2300;
+    --ld-stat-b: linear-gradient(160deg, #7fe7ff, #2aa9f0); --ld-stat-b-ink: #05304a;
+    --ld-stat-c: linear-gradient(160deg, #a7f58a, #3fc46a); --ld-stat-c-ink: #0b3a1c;
+    --ld-stat-edge: 0 -4px 0 rgba(0, 0, 0, 0.2) inset, 0 2px 0 rgba(255, 255, 255, 0.45) inset, 0 8px 16px rgba(40, 15, 60, 0.35);
     display: flex; flex-direction: column; gap: 12px;
     color: var(--ld-ink);
-    background: var(--ld-ground); margin: -12px; padding: 12px; border-radius: 22px;
+    background: var(--ld-ground); background-image: var(--ld-sky); margin: -12px; padding: 12px; border-radius: 22px;
   }
   /* Day: cream page, brown ink. Gold as a word takes the deeper brown-gold
      (bright gold is 2.7:1 on cream), and the inside of the truck stays dark
      so the loaded boxes still stand out. */
   html[data-theme="day"] .ld {
-    --ld-ink: #2b1c10; --ld-ink-soft: #6a5342; --ld-ink-faint: #7a6650;
-    --ld-ground: transparent; --ld-panel: #fffaf2; --ld-raised: #f1e4d1; --ld-line: #d3bf9f;
-    --ld-floor: #f1e4d1; --ld-gold: #8a5a12; --ld-on-gold: #fffaf2;
+    --ld-ink: #2b1746; --ld-ink-soft: #4a2f6e; --ld-ink-faint: #4f3374;
+    --ld-ground: #f3c9d6; --ld-panel: rgba(255, 255, 255, 0.62); --ld-raised: rgba(255, 255, 255, 0.46); --ld-line: #8f6fc4;
+    --ld-floor: #ece2ff; --ld-gold: #7a2e0e; --ld-on-gold: #ffffff;
     --ld-ok: #1f7a50; --ld-bad: #b23a32;
-    --ld-belt: #d8c4a4; --ld-belt-rail: #a07a50; --ld-belt-line: #c2ab88;
-    --ld-shadow: #5a3c1940; --ld-veil: #fbf4e8d9; --ld-wash: rgba(120, 90, 50, 0.06);
+    --ld-belt: #b9a3e6; --ld-belt-rail: #f5a623; --ld-belt-line: #a58fd6;
+    --ld-shadow: #3a1f5c40; --ld-veil: #fff4ead9; --ld-wash: rgba(255, 255, 255, 0.36);
+    --ld-sky: linear-gradient(172deg, #ffe3b3 0%, #ffc2a1 34%, #f3a6c8 68%, #c9a7f2 100%);
+    --ld-stage-ring: rgba(255, 255, 255, 0.9);
   }
   .ld-eyebrow { margin: 0; color: var(--ld-ink-faint); font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
   .ld-title { margin: 0; font-size: clamp(30px, 8vw, 40px); line-height: 1.05; letter-spacing: -.03em; font-weight: 900; text-wrap: balance; }
@@ -2829,22 +3025,22 @@
 
   .ld-strip {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); margin: 0;
-    background: var(--ld-panel); border: 1px solid var(--ld-line); border-radius: 14px; overflow: hidden;
+    gap: 8px;
   }
-  .ld-strip > div { padding: 9px 11px; border-left: 1px solid var(--ld-line); display: flex; flex-direction: column; justify-content: space-between; }
-  .ld-strip > div:first-child { border-left: 0; }
-  .ld-strip dt { margin: 0 0 2px; color: var(--ld-ink-faint); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .ld-strip > div { padding: 9px 11px; border-radius: 14px; background: var(--ld-stat-a); color: var(--ld-stat-a-ink); box-shadow: var(--ld-stat-edge); display: flex; flex-direction: column; justify-content: space-between; }
+  .ld-strip > div:nth-child(2) { background: var(--ld-stat-b); color: var(--ld-stat-b-ink); }
+  .ld-strip > div:nth-child(3) { background: var(--ld-stat-c); color: var(--ld-stat-c-ink); }
+  .ld-strip dt { margin: 0 0 2px; color: inherit; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
   .ld-strip dd { margin: 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .ld-strip > div:first-child dd { color: var(--ld-gold); }
-  .ld-strip dd.is-low { color: var(--ld-bad); }
+  .ld-strip dd.is-low { color: var(--ld-stat-low); }
 
   .ld-stage {
     position: relative; height: min(56vh, 520px); min-height: 380px; border-radius: 16px; overflow: hidden;
-    background: var(--ld-floor); border: 1px solid var(--ld-line);
+    background: var(--ld-floor); border: 1px solid var(--ld-line); box-shadow: 0 0 0 3px var(--ld-stage-ring);
     touch-action: manipulation; user-select: none; -webkit-user-select: none;
   }
   /* The truck: seen from behind, doors open, backed up to the belt. Its
-     metal and its dark inside are the same at night and by day. */
+     blue-steel metal and its dark inside are the same at night and by day. */
   .ld-truck { position: absolute; left: 50%; top: 14px; width: min(86%, 330px); translate: -50% 0; }
   .ld-plate {
     padding: 8px 12px; border-radius: 12px 12px 0 0; font-weight: 800; letter-spacing: .06em;
@@ -2854,11 +3050,11 @@
   .ld-plate b { font-size: 20px; }
   .ld-bay {
     position: relative; height: 176px; background: linear-gradient(#120b08, #1c120d);
-    border: 6px solid #6f7377; border-top-width: 8px; border-bottom: 10px solid #4b4e52;
+    border: 6px solid var(--ld-metal); border-top-width: 8px; border-bottom: 10px solid var(--ld-metal-dark);
     box-shadow: inset 0 0 0 2px #0008, inset 0 22px 30px #000a;
   }
   .ld-bay::before, .ld-bay::after {
-    content: ""; position: absolute; top: -8px; bottom: -10px; width: 14px; background: linear-gradient(90deg, #8b9095, #5d6165);
+    content: ""; position: absolute; top: -8px; bottom: -10px; width: 14px; background: linear-gradient(90deg, var(--ld-metal-lite), var(--ld-metal-mid));
     border: 1px solid #0006;
   }
   .ld-bay::before { left: -20px; border-radius: 3px 0 0 3px; }
@@ -2987,11 +3183,21 @@
          belt, the frame or the stage.
      --------------------------------------------------------------------- */
   .hd {
-    --hd-ink: #f6e8d2; --hd-ink-soft: #c7a988; --hd-ink-faint: #9b7f61;
-    --hd-900: #1d1310; --hd-800: #2a1b15; --hd-700: #3a271d; --hd-600: #4d3425;
-    --hd-orange: #dc8542; --hd-gold: #ffca6a; --hd-spark: #9fe8ff; --hd-dark: #0b2230;
-    --hd-on-gold: #2a1c10; --hd-veil: #1d1310c4;
-    --hd-line: rgba(255, 255, 255, 0.1); --hd-wash: rgba(255, 255, 255, 0.04);
+    --hd-ink: #ffffff; --hd-ink-soft: #ffeedd; --hd-ink-faint: #fff1e3;
+    --hd-900: #3b1a5a; --hd-800: rgba(36, 18, 60, 0.55); --hd-700: rgba(36, 18, 60, 0.42); --hd-600: #7a55b0;
+    --hd-orange: #ffb23e; --hd-gold: #ffd45e; --hd-spark: #9fe8ff; --hd-dark: #0b2230;
+    --hd-on-gold: #2a1c10; --hd-veil: #2b1746c4;
+    --hd-line: rgba(255, 255, 255, 0.28); --hd-wash: rgba(255, 255, 255, 0.14);
+    /* In colour (owner, 2026-12-08): a sunset ground, three coloured score
+       blocks and a purple belt with gold rails. Purple and blue live inside
+       the two games only. The top of the sky is a deep orange, not a light
+       one, so white words on it stay readable. */
+    --hd-sky: linear-gradient(172deg, #c2410c 0%, #c2255c 34%, #862e9c 68%, #3b1a5a 100%);
+    --hd-stage-ring: rgba(255, 255, 255, 0.55); --hd-dest-ring: rgba(255, 255, 255, 0.85);
+    --hd-stat-a: linear-gradient(160deg, #ffe27a, #ffb21f); --hd-stat-a-ink: #3a2300;
+    --hd-stat-b: linear-gradient(160deg, #7fe7ff, #2aa9f0); --hd-stat-b-ink: #05304a;
+    --hd-stat-c: linear-gradient(160deg, #a7f58a, #3fc46a); --hd-stat-c-ink: #0b3a1c;
+    --hd-stat-edge: 0 -4px 0 rgba(0, 0, 0, 0.2) inset, 0 2px 0 rgba(255, 255, 255, 0.45) inset, 0 8px 16px rgba(40, 15, 60, 0.35);
     display: flex; flex-direction: column; gap: 12px;
     color: var(--hd-ink);
     /* Handler brings its own dark ground with it. Its ink is cream, so on the
@@ -2999,17 +3205,19 @@
        (seen on the owner's iPhone, 2026-11-26). The negative margin lets the
        ground reach into the page's own padding, so the stage keeps the width
        stageLayout() was measured for. */
-    background: var(--hd-900); margin: -12px; padding: 12px; border-radius: 22px;
+    background: var(--hd-900); background-image: var(--hd-sky); margin: -12px; padding: 12px; border-radius: 22px;
   }
   /* Day: the app's cream page and brown ink. Gold as a word is 2.7:1 on
      cream, so --hd-gold becomes the deeper brown-gold the rest of the day
      theme uses for gold text (5:1), and what sits ON a gold fill turns cream.
      The canvas takes the same palette from SKIN_DAY in conveyor/view.js. */
   html[data-theme="day"] .hd {
-    --hd-ink: #2b1c10; --hd-ink-soft: #6a5342; --hd-ink-faint: #7a6650;
-    --hd-900: transparent; --hd-800: #fffaf2; --hd-700: #f1e4d1; --hd-600: #d3bf9f;
-    --hd-gold: #8a5a12; --hd-on-gold: #fffaf2; --hd-veil: #fbf4e8d9;
-    --hd-line: rgba(120, 90, 50, 0.18); --hd-wash: rgba(120, 90, 50, 0.06);
+    --hd-ink: #2b1746; --hd-ink-soft: #4a2f6e; --hd-ink-faint: #4f3374;
+    --hd-900: #f3c9d6; --hd-800: rgba(255, 255, 255, 0.62); --hd-700: rgba(255, 255, 255, 0.46); --hd-600: #8f6fc4;
+    --hd-gold: #7a2e0e; --hd-on-gold: #ffffff; --hd-veil: #fff4ead9;
+    --hd-line: rgba(43, 23, 70, 0.22); --hd-wash: rgba(255, 255, 255, 0.36);
+    --hd-sky: linear-gradient(172deg, #ffe3b3 0%, #ffc2a1 34%, #f3a6c8 68%, #c9a7f2 100%);
+    --hd-stage-ring: rgba(255, 255, 255, 0.9); --hd-dest-ring: rgba(255, 255, 255, 0.95);
   }
   .hd-play-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .hd-leave {
@@ -3033,14 +3241,14 @@
 
   .hd-strip {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); margin: 0;
-    background: var(--hd-800); border: 1px solid var(--hd-700); border-radius: 14px; overflow: hidden;
+    gap: 8px;
   }
   /* The label may wrap in Spanish; the numbers still share one baseline. */
-  .hd-strip > div { padding: 9px 11px; border-left: 1px solid var(--hd-700); display: flex; flex-direction: column; justify-content: space-between; }
-  .hd-strip > div:first-child { border-left: 0; }
-  .hd-strip dt { margin: 0 0 2px; color: var(--hd-ink-faint); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-wrap: balance; }
+  .hd-strip > div { padding: 9px 11px; border-radius: 14px; background: var(--hd-stat-a); color: var(--hd-stat-a-ink); box-shadow: var(--hd-stat-edge); display: flex; flex-direction: column; justify-content: space-between; }
+  .hd-strip > div:nth-child(2) { background: var(--hd-stat-b); color: var(--hd-stat-b-ink); }
+  .hd-strip > div:nth-child(3) { background: var(--hd-stat-c); color: var(--hd-stat-c-ink); }
+  .hd-strip dt { margin: 0 0 2px; color: inherit; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-wrap: balance; }
   .hd-strip dd { margin: 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .hd-strip > div:first-child dd { color: var(--hd-gold); }
 
   .hd-mode-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
   .hd-mode {
@@ -3069,7 +3277,7 @@
   .hd-stage {
     position: relative; height: min(58vh, 560px); min-height: 340px;
     border-radius: 16px; overflow: hidden; background: var(--hd-800);
-    border: 1px solid var(--hd-700);
+    border: 1px solid var(--hd-700); box-shadow: 0 0 0 3px var(--hd-stage-ring);
   }
   .hd-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
   .hd-canvas:active { cursor: grabbing; }
@@ -3090,7 +3298,7 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     padding: 10px 4px; border-radius: 14px; cursor: pointer;
     border: 1px solid #ffffff38; border-bottom: 5px solid #0006;
-    box-shadow: 0 14px 28px #0004; user-select: none;
+    box-shadow: 0 0 0 2px var(--hd-dest-ring), 0 14px 28px #0004; user-select: none;
   }
   .hd-dest.left { left: 2%; }
   .hd-dest.right { right: 2%; }
