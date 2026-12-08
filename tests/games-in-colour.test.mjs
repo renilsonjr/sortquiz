@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { SKIN, SKIN_DAY } from '../src/conveyor/view.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const block = (selector) => html.match(new RegExp(`\\n  ${selector.replace(/[.[\]"=]/g, '\\$&')} \\{([^}]*)\\}`))[1];
+const block = (selector) => html.match(new RegExp(`\\n  ${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))[1];
 const token = (css, name) => css.match(new RegExp(`${name}: ([^;]+);`))?.[1];
 const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
   .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
