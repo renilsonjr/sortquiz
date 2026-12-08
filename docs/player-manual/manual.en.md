@@ -84,9 +84,9 @@ Losing points can drop you a badge.
 Play a duel against one other player. You both need to be logged in. A duel never changes your Quiz Cup points, your badge or the hat race.
 
 **Start a duel**
-1. Tap **Versus**, then pick **Quiz duel** or **Handler duel**. This opens a room with a code, like **HAT-42**.
+1. Tap **Play**, then **Versus**, and pick **Quiz duel** or **Handler duel**. This opens a room with a code, like **HAT-42**.
 2. Send the code to your opponent, or just say it out loud.
-3. They tap **Versus** and type the code under **Join a room**.
+3. They tap **Play**, then **Versus**, and type the code under **Join a room**.
 4. When you are both in, the player who opened the room taps **Start the duel**.
 - A room waits **5 minutes**, then closes.
 - You can have only one room open at a time.
