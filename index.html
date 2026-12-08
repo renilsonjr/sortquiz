@@ -2844,6 +2844,63 @@
   .fb-after { background: var(--gold); color: var(--on-gold, #2b1c10); }
 
   /* ---------------------------------------------------------------------
+     Glass redesign, stage 1: the materials and the frame.
+
+     One set of material tokens (--mat-*) that the later stages reuse, a warm
+     backdrop on the app column so glass has something behind it to bend, and
+     the two pieces of frame every screen shares: the header and the dock.
+     Cards are NOT touched here; each screen moves to these tokens in its own
+     stage, where it can be looked at.
+
+     The palette is the app's own brown and gold (owner decision 2026-12-05).
+     The backdrop is three still blobs of colour painted as gradients: no
+     element, no blur filter of its own, nothing that moves.
+     --------------------------------------------------------------------- */
+  :root {
+    --mat-glass: rgba(255, 244, 228, 0.09);
+    --mat-edge: rgba(255, 255, 255, 0.18);
+    --mat-shine: rgba(255, 255, 255, 0.22);
+    --mat-shadow: rgba(0, 0, 0, 0.28);
+    --mat-well: rgba(0, 0, 0, 0.22);
+    --mat-frame: rgba(28, 19, 13, 0.6);
+    --mat-blur: blur(18px) saturate(150%);
+    --mat-backdrop:
+      radial-gradient(60% 34% at 12% 8%, rgba(244, 189, 56, 0.3), transparent 70%),
+      radial-gradient(70% 40% at 96% 44%, rgba(220, 133, 66, 0.3), transparent 70%),
+      radial-gradient(70% 36% at 20% 96%, rgba(156, 77, 28, 0.42), transparent 70%),
+      radial-gradient(120% 80% at 50% 0%, #2e1d12 0%, #140d08 68%);
+  }
+  html[data-theme="day"] {
+    --mat-glass: rgba(255, 255, 255, 0.52);
+    --mat-edge: rgba(255, 255, 255, 0.85);
+    --mat-shine: rgba(255, 255, 255, 0.9);
+    --mat-shadow: rgba(120, 80, 30, 0.14);
+    --mat-well: rgba(120, 90, 50, 0.12);
+    --mat-frame: rgba(255, 250, 242, 0.62);
+    --mat-backdrop:
+      radial-gradient(60% 34% at 12% 8%, rgba(244, 189, 56, 0.36), transparent 70%),
+      radial-gradient(70% 40% at 96% 44%, rgba(233, 150, 90, 0.3), transparent 70%),
+      radial-gradient(70% 36% at 20% 96%, rgba(196, 120, 60, 0.3), transparent 70%),
+      radial-gradient(120% 80% at 50% 0%, #fffaf2 0%, #f3e6d2 68%);
+  }
+  /* `fixed` would repaint the whole column on every scroll frame on a phone;
+     the blobs ride with the page instead, sized to the first screen. */
+  #app.lab-page, html[data-theme="day"] #app.lab-page { background: var(--mat-backdrop); background-size: 100% 100vh, 100% 100vh, 100% 100vh, auto; background-repeat: no-repeat, no-repeat, no-repeat, no-repeat; background-color: var(--bg); }
+  .lab-top { background: var(--mat-frame); border-bottom: 1px solid var(--mat-edge); -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur); box-shadow: 0 1px 0 var(--mat-shine) inset; }
+  .lab-nav { background: var(--mat-frame) !important; border-top: 1px solid var(--mat-edge) !important; -webkit-backdrop-filter: var(--mat-blur) !important; backdrop-filter: var(--mat-blur) !important; box-shadow: 0 1px 0 var(--mat-shine) inset, 0 -8px 24px -8px var(--mat-shadow) !important; }
+  /* The panel under the header button stays solid. It lives inside the
+     header, and a blur nested in a blurred parent only sees that parent: the
+     page under the panel came through sharp, text over text (measured in the
+     browser, 2026-12-08). It keeps its panel colour and takes the glass edge. */
+  .lab-quick { border-color: var(--mat-edge); box-shadow: 0 1px 0 var(--mat-shine) inset, var(--glass-shadow); }
+  /* No blur support (older Android WebView): the frame goes back to the
+     nearly solid colour it had, instead of see-through text over text. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .lab-top { background: var(--dock-bg); }
+    .lab-nav { background: var(--dock-bg) !important; }
+  }
+
+  /* ---------------------------------------------------------------------
      Loader, the second mini-game (#589).
 
      Same family as Handler: a game inside the app with tokens of its own,
