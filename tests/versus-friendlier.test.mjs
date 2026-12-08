@@ -17,9 +17,10 @@ const between = (from, to) => versus.slice(versus.indexOf(from), versus.indexOf(
 const room = between('  function showRoom(', '  // ------------------------------------------------------------ the tug bar');
 const tug = between('  function tugMarkup(', '  function followMatch(');
 
-test('the code can be copied while the seat is empty, and only then', () => {
+test('the link can be copied while the seat is empty, and only then', () => {
   assert.match(room, /\$\{full \? '' : `<div class="vs-share">\s*<button id="vs-copy" class="vs-share-btn" type="button">/);
-  assert.match(room, /navigator\.clipboard\.writeText\(room\.code\)/);
+  assert.match(room, /const link = inviteLink\(globalThis\.location\?\.origin, room\.code\);/);
+  assert.match(room, /navigator\.clipboard\.writeText\(link\)/);
 });
 
 test('a refused clipboard is said, never silent', () => {
@@ -31,8 +32,8 @@ test('a refused clipboard is said, never silent', () => {
 test('Share is drawn only where the phone has a share sheet', () => {
   assert.match(versus, /function canShare\(\) \{\s*return typeof globalThis\.navigator\?\.share === 'function';/);
   assert.match(room, /\$\{canShare\(\) \? `<button id="vs-send"/);
-  // The message carries the code and nothing about the player.
-  assert.match(room, /navigator\.share\(\{ text: t\('Join my Sort Quiz duel\. Room code: \{code\}', \{ code: room\.code \}\) \}\)/);
+  // A dare and the link to the room: nothing about the player.
+  assert.match(room, /navigator\.share\(\{ text: t\('Think you can beat me\? Prove it in my Sort Quiz duel\.'\), url: link \}\)/);
 });
 
 test('the room says how the other player joins, until they have', () => {
@@ -60,9 +61,9 @@ test('nothing here loops', () => {
 });
 
 test('every new string has its Spanish', () => {
-  for (const key of ['Copy code', 'Share', 'Copied. Paste it to your opponent.', 'Could not copy. Read the code out instead.',
-    'Join my Sort Quiz duel. Room code: {code}', 'How they join', 'Open Sort Quiz and tap Versus',
-    'Type this code under Join a room', 'You start the duel when both are in', 'Tied so far']) {
+  for (const key of ['Copy link', 'Share', 'Copied. Paste it to your opponent.', 'Could not copy. Read the code out instead.',
+    'Think you can beat me? Prove it in my Sort Quiz duel.', 'How they join', 'Send them the link, or read out the code',
+    'The link opens this room once they log in', 'That duel link is not open any more. Ask for a new one, or create a room.', 'You start the duel when both are in', 'Tied so far']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
 });

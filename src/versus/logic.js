@@ -24,6 +24,24 @@ export function normalizeCode(raw) {
   return match ? `${match[1]}-${match[2]}` : text;
 }
 
+// An invitation is a link that carries the room code, so the other player
+// lands in the room instead of typing anything. The code is the only thing
+// in it: nothing about either player.
+export const INVITE_PARAM = 'duel';
+export function inviteLink(origin, code) {
+  return `${String(origin ?? '').replace(/\/+$/, '')}/?${INVITE_PARAM}=${encodeURIComponent(normalizeCode(code))}`;
+}
+
+// The room code in a page address, or null. Whatever arrives in a link is
+// somebody else's text: only the shape of a real code is let through.
+export function inviteCode(search) {
+  let raw = null;
+  try { raw = new URLSearchParams(String(search ?? '')).get(INVITE_PARAM); } catch { raw = null; }
+  if (!raw) return null;
+  const code = normalizeCode(raw);
+  return /^[A-Z]{2,7}-\d{2}$/.test(code) ? code : null;
+}
+
 // The share of the tug bar that is yours, as a percentage. Level scores
 // (including 0-0) sit in the middle. The share is clamped so a runaway
 // lead never empties the other side completely: the bar says who is
