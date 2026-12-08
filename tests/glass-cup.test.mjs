@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
 const start = html.indexOf('Stage 4: Quiz Cup');
-const rules = html.slice(html.indexOf('*/', start) + 2, html.lastIndexOf('/*', html.indexOf('No blur support (older Android WebView)')))
+const rules = html.slice(html.indexOf('*/', start) + 2, html.lastIndexOf('/*', html.indexOf('Stage 6: the rest of the signed-in app')))
   .replace(/\/\*[\s\S]*?\*\//g, '');
 const fallback = html.slice(html.indexOf('No blur support (older Android WebView)'), html.indexOf('Loader, the second mini-game'));
 

@@ -2964,6 +2964,38 @@
   #ranked-panel .home-spot::before, .rq-score::before { content: none; }
   #ranked-panel .lab-choice-icon { background: var(--mat-well); border-color: var(--mat-edge); }
 
+  /* Stage 6: the rest of the signed-in app. Profile, Practice, Chart and
+     Chart progress, the leaderboard, and the supervisor and owner tools
+     (Tests, Sort Social, Car check, Time cards, New hires, notices). These
+     card classes are shared between screens, so the rule is not scoped to
+     one screen; #app outranks the older day rules that painted them solid.
+     The two games keep their own skin, and a row inside the Practice list
+     stays flat: the list is the sheet. */
+  #app :is(.lab-choice, .cp-card, .decks-card, .cp-chart, .pf-stat, .pf-week, .pf-miles, .sv-card, .sv-seg, .ck-sheet,
+    .owner-form, .profile-balance, .sum):not(.hd *, .ld *, .decks-card *) {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  /* Long lists and small buttons take the glass colour and edge without a
+     blur of their own: a chart of 132 rows or a board of a hundred names
+     would be a hundred blurred layers to scroll. */
+  #app :is(#chart-rows, .board li, .ghost):not(.hd *, .ld *) {
+    background: var(--mat-glass);
+    border: 1px solid var(--mat-edge);
+    box-shadow: 0 1px 0 var(--mat-shine) inset;
+  }
+  /* The card that carries a score, and a notice, keep the wash of gold. */
+  #app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold) 16%, transparent), transparent 62%), var(--mat-glass);
+    border: 1px solid color-mix(in srgb, var(--gold) 34%, var(--mat-edge));
+    -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur);
+    box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow);
+  }
+  #app .home-spot::before { content: none; }
+  #app .lab-choice-icon:not(.is-solid) { background: var(--mat-well); border-color: var(--mat-edge); }
+
   /* No blur support (older Android WebView): the frame goes back to the
      nearly solid colour it had, instead of see-through text over text. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2974,7 +3006,9 @@
     .home-screen .home-spot, .home-screen .oh-note, .home-screen .fb-card { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    .play-switch, #ranked-panel .rules-open, #ranked-panel .home-prize, #ranked-panel .rk-note, #ranked-panel .lab-choice,
     #rq-play .rq-quit, .lab-screen[data-ranked-music] .rq-cmp, .lab-screen[data-ranked-music] .board-notice, .rq-climb,
     .lab-screen:has(> .rq-score) .sum, .lab-screen:has(> .rq-score) .board-notice, .rq-pair .ghost { background: var(--glass-surface-sub); }
-    #ranked-panel .home-spot, .rq-score { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }
+    #ranked-panel .home-spot, .rq-score { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    #app :is(.lab-choice, .cp-card, .decks-card, .cp-chart, .pf-stat, .pf-week, .pf-miles, .sv-card, .sv-seg, .ck-sheet,
+      .owner-form, .profile-balance, .sum, #chart-rows, .board li, .ghost):not(.hd *, .ld *, .decks-card *) { background: var(--glass-surface-sub); }
+    #app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }
   }
 
   /* ---------------------------------------------------------------------
