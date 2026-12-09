@@ -186,12 +186,12 @@ class BalanceLedgerTests(unittest.TestCase):
         # audit M-3: an out-of-range total used to be accepted right up to
         # the point where it overflowed the smallint columns and left the
         # account unable to settle anything ever again. The columns are
-        # integer since 0040 and the bound is the owner's figure, not the
+        # integer since 0040 and the bound (0058) is the owner's figure, not the
         # column's: the rule has to be the database's too, or it holds only
         # for as long as the one piece of code that writes it remembers.
         import psycopg
 
-        for points in (100001, -100001):
+        for points in (800001, -800001):
             with self.subTest(points=points):
                 # a savepoint, so the refusal does not roll back the account
                 # this test needs
@@ -204,8 +204,39 @@ class BalanceLedgerTests(unittest.TestCase):
                             (self._make_account(), points),
                         )
 
+    def test_the_schema_bound_is_the_figure_the_code_clamps_at(self):
+        # the two must carry the same numbers: a clamp past the CHECK is
+        # refused on the first settlement that reaches it
+        from backend.ranked import scoring
+
+        definition = migrate.fetch_one(
+            self.conn,
+            "SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint"
+            " WHERE conname = 'balances_points_range'",
+        )['definition']
+        self.assertIn(str(scoring.POINTS_CEILING), definition)
+        self.assertIn(str(-scoring.POINTS_FLOOR), definition)
+        self.assertEqual(scoring.POINTS_FLOOR, -scoring.POINTS_CEILING)
+
+    def test_one_change_may_span_the_whole_range_and_no_more(self):
+        import psycopg
+        from backend.ranked import scoring
+
+        span = scoring.POINTS_CEILING * 2
+        settlement_id = self._make_settlement()
+        self._make_history(settlement_id, raw_score=0, adjustment=span,
+                           points_before=scoring.POINTS_FLOOR,
+                           points_after=scoring.POINTS_CEILING,
+                           badge_before='Iron', badge_after='Challenger')
+        with self.assertRaises(psycopg.errors.CheckViolation):
+            with self.conn.transaction():
+                self._make_history(self._make_settlement(self._make_account()), raw_score=0,
+                                   adjustment=span + 1,
+                                   points_before=0, points_after=0,
+                                   badge_before='Iron', badge_after='Iron')
+
     def test_the_bounds_allow_the_whole_range_the_game_can_reach(self):
-        for points in (100000, -100000, 30000, -30000, 0):
+        for points in (800000, -800000, 100000, -100000, 30000, -30000, 0):
             with self.subTest(points=points):
                 migrate.execute(
                     self.conn,

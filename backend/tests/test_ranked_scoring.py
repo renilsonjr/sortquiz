@@ -218,6 +218,8 @@ class PointsBoundsTests(unittest.TestCase):
     The figure was +/-30000 while the columns were smallint (top 32767).
     Owner decision 2026-11-25: too low a stopping point, so 0040 widened
     the columns to integer and the clamp became +/-100000.
+    Owner decision 2026-12-09: still too low, so 0058 moved the CHECK
+    rules and the clamp became +/-800000.
     """
 
     def test_a_win_cannot_push_the_total_past_the_ceiling(self):
@@ -266,11 +268,11 @@ class PointsBoundsTests(unittest.TestCase):
         self.assertGreaterEqual(scoring.POINTS_FLOOR * 2, -2147483648)
 
     def test_the_clamp_is_the_figure_the_owner_set(self):
-        # the schema's CHECK carries the same two numbers (migration 0040),
+        # the schema's CHECK carries the same two numbers (migration 0058),
         # and a change to one without the other breaks the first settlement
         # that reaches it
-        self.assertEqual(scoring.POINTS_CEILING, 100000)
-        self.assertEqual(scoring.POINTS_FLOOR, -100000)
+        self.assertEqual(scoring.POINTS_CEILING, 800000)
+        self.assertEqual(scoring.POINTS_FLOOR, -800000)
 
 
 class InvalidInputTests(unittest.TestCase):

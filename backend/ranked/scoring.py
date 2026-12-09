@@ -34,10 +34,14 @@ QUIT_PENALTY = -10
 # is what 0040 does; the two must stay in step, and
 # backend/tests/test_db_balance_ledger_schema.py holds them to it.
 #
+# Owner decision 2026-12-09: 100000 was still too low, so the ceiling is
+# 800000 -- about 2667 perfect quizzes. The columns are already integer, so
+# 0058 only moves the CHECK rules; it still has to run before this code.
+#
 # Negative totals are a legitimate state: wrong answers deduct, and
 # ranks.badge_for reads a negative total as Iron.
-POINTS_CEILING = 100000
-POINTS_FLOOR = -100000
+POINTS_CEILING = 800000
+POINTS_FLOOR = -800000
 
 
 def _within_bounds(points: int) -> int:
