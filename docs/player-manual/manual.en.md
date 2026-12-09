@@ -119,7 +119,7 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 
 ## 3. Win a UPS hat
 
-**The season:** the official season runs **December 1, 2026, 12:00 a.m. Eastern** to **December 31, 2026, 11:59 p.m. Eastern**. On December 1, **everyone's Pre-Season points go back to 0**.
+**The season:** the official season runs **December 1, 2026, 12:00 a.m. Eastern** to **December 25, 2026, 11:59 p.m. Eastern**. On December 1, **everyone's Pre-Season points go back to 0**.
 
 **The prize:** **3 UPS hats**, one for each of the top 3 players.
 
@@ -137,7 +137,7 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 
 **To win, you need all three:**
 1. **Be approved**, as above.
-2. **Before the deadline.** Approvals close when the season ends (December 31, 11:59 p.m. Eastern). Get approved early.
+2. **Before the deadline.** Approvals close when the season ends (December 25, 11:59 p.m. Eastern). Get approved early.
 3. **Play.** Finish **at least one Quiz Cup quiz** during the official season. Even a negative score counts. Pre-Season quizzes don't.
 
 The competition leaderboard shows only qualified players. Everyone else can still play and see their own points.
@@ -186,7 +186,7 @@ You're not approved yet, or you haven't finished a Quiz Cup quiz in the official
 They go back to 0 on December 1, 2026. Your Pre-Season history stays in your profile.
 
 **When does the season end? What if there's a tie?**
-December 31, 2026, 11:59 p.m. Eastern. A quiz already started gets 5 more minutes to finish. Ties for a hat go to a tie-break (part 3).
+December 25, 2026, 11:59 p.m. Eastern. A quiz already started gets 5 more minutes to finish. Ties for a hat go to a tie-break (part 3).
 
 **What happens after the season ends?**
 Quiz Cup closes until the three hats are decided. Then Pre-Season 2 opens: everyone goes back to 0 points and Iron, and Quiz Cup is open again without a prize. The winners stay on Home and the season's final results stay on the leaderboard (part 3).

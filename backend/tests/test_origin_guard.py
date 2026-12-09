@@ -24,6 +24,7 @@ WRITE_PATHS = (
     "/api/ranked/attempts/abc/answer",
     "/api/ranked/attempts/abc/quit",
     "/api/ranked/season/launch",
+    "/api/ranked/season/end",
 )
 
 

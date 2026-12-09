@@ -3,7 +3,7 @@ a player's history, and the public notice.
 
 Same /api/ranked prefix as ranked.py; the rules live in backend/ranked.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -70,6 +70,47 @@ def launch_season(
     except launch.NoPreSeasonError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="No Pre-Season to launch from"
+        ) from None
+    row = migrate.fetch_one(
+        conn, "SELECT label, closes_at FROM seasons WHERE id = %s", (season_id,)
+    )
+    return {
+        "season_id": str(season_id),
+        "label": row["label"],
+        "closes_at": row["closes_at"].astimezone(timezone.utc).isoformat(),
+    }
+
+
+class SeasonEndRequest(BaseModel):
+    # optional for the same reason as the launch: the owner check comes first
+    ends_on: date | None = None
+
+
+@router.post("/season/end")
+def move_season_end(
+    request: Request,
+    payload: SeasonEndRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    """Move the day the running official season ends. It ends at 11:59 p.m.
+    Eastern on the day given. Owner only, with the Quiz Code asked again:
+    it changes how long every player has to earn a hat. It can be moved
+    again, either way, for as long as the season is still open."""
+    if not account["is_owner"]:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    require_recent_reauth(request, conn)
+    if payload.ends_on is None:
+        raise unprocessable("Choose the day the season ends")
+    try:
+        season_id = launch.move_season_end(
+            conn, closes_at=launch.end_of_day(payload.ends_on), clock=deps.CLOCK
+        )
+    except launch.InvalidLaunchError:
+        raise unprocessable("The season must end in the future") from None
+    except launch.SeasonNotRunningError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="No official season is running"
         ) from None
     row = migrate.fetch_one(
         conn, "SELECT label, closes_at FROM seasons WHERE id = %s", (season_id,)

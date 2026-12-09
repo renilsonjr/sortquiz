@@ -96,6 +96,11 @@ class BaseImagePatchTests(unittest.TestCase):
         for package in ("busybox", "busybox-binsh", "ssl_client"):
             self.assertIn(f" {package}", line)
 
+    def test_sqlite_is_raised_above_the_base_images_copy(self):
+        # CVE-2026-119373, -119374 and -119379: HIGH on sqlite-libs.
+        line = next(l for l in self.code.splitlines() if "apk upgrade" in l)
+        self.assertIn(" sqlite-libs", line)
+
     def test_only_named_packages_are_upgraded(self):
         # A bare `apk upgrade` would move every package on every build, with
         # no commit to explain a change in the image.

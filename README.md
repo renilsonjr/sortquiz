@@ -69,7 +69,7 @@ The current practice questions and answers are browser-visible. Do not place cre
 
 The public home page retains sort-change announcements and offers **Log in** or **Continue as guest**. Guests retain current Practice and study features. Logged-in employees get separate Practice and Ranked flows plus their profile. Planned login uses a **system-generated account/login ID (shown once at creation, entered alone to sign in)**, separate from the display identity beside names; see [login ID auth plan (v2)](docs/superpowers/plans/2026-11-11-login-id-auth-plan.md). Practice retains its existing 15-second timer and local results. Ranked uses employee accounts, a server, 15 questions, and 10 seconds per question.
 
-Pre-Season runs until the owner manually launches the first official season; its start date is undecided. Official closing is **December 31, 2026 at 11:59 p.m. Eastern (America/New_York)**. Launch resets current points/rank to 0/Iron while preserving accounts/history. Candidate hosting is a Windows 11 computer with 16 GB RAM; the 30-player target needs measured validation before rollout.
+Pre-Season runs until the owner manually launches the first official season; its start date is undecided. Official closing was set at launch to December 31, 2026 and moved by the owner on 2026-12-08 to **December 25, 2026 at 11:59 p.m. Eastern (America/New_York)**. Launch resets current points/rank to 0/Iron while preserving accounts/history. Candidate hosting is a Windows 11 computer with 16 GB RAM; the 30-player target needs measured validation before rollout.
 
 ## Build roadmap
 

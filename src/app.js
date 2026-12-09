@@ -2993,7 +2993,7 @@ async function fillHatNotice(box) {
   if (!body?.show) return;
   box.querySelector('[data-bubble-title]').textContent = t("You're approved for the UPS hat!");
   box.querySelector('[data-bubble-text]').textContent =
-    t('Play Quiz Cup in the official season (Dec 1-31, 2026) and finish in the top 3.');
+    t('Play Quiz Cup in the official season (Dec 1-25, 2026) and finish in the top 3.');
   const close = box.querySelector('[data-bubble-close]');
   close.setAttribute('aria-label', t('Close'));
   close.onclick = () => {
