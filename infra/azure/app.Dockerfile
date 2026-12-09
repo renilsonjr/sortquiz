@@ -16,7 +16,12 @@ FROM python:3.14.10-alpine@sha256:a18b20ad69e74df6cf6d2e1b1a260d7a1ecf5380fd83b3
 # finding fixed in 1.37.0-r32 (CVE-2026-140044, an information
 # disclosure), reported on the three packages built from it. Same reason,
 # same rule: named packages only, and to be removed with the base bump.
-RUN apk upgrade --no-cache libcrypto3 libssl3 busybox busybox-binsh ssl_client
+#
+# SQLite joined them on 2026-12-08: sqlite-libs 3.53.4-r0 in the base has
+# three HIGH findings fixed in 3.54.1-r0 (CVE-2026-119373, -119374 and
+# -119379). The app does not use SQLite; Python links the library, and the
+# scan reads what is installed, not what is called.
+RUN apk upgrade --no-cache libcrypto3 libssl3 busybox busybox-binsh ssl_client sqlite-libs
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
