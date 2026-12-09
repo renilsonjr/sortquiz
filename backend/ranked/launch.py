@@ -126,3 +126,54 @@ def _lock_and_pick_pre_season(conn):
         conn.rollback()
         raise NoPreSeasonError("there is no Pre-Season to launch from")
     return newest["id"]
+
+
+# The time of day an official season ends, on the day the owner names.
+OFFICIAL_END_TIME = (23, 59)
+SEASON_ZONE = ZoneInfo("America/New_York")
+
+
+class SeasonNotRunningError(LaunchError):
+    """There is no official season still open whose end could be moved."""
+
+
+def end_of_day(day):
+    """11:59 p.m. Eastern on ``day`` (a date): when an official season ends."""
+    hour, minute = OFFICIAL_END_TIME
+    return datetime(day.year, day.month, day.day, hour, minute, 0, tzinfo=SEASON_ZONE)
+
+
+def move_season_end(conn, *, closes_at, clock):
+    """Move the scheduled end of the official season that is running.
+
+    Only a season still admitting quizzes can be moved, and only to a moment
+    still ahead: once it has ended, by the clock or by hand, its points are
+    being settled and the date it ended on is part of the record. Nothing
+    else is written. Admission, the finishing window, approvals, the freeze
+    and the tie-breaks are all worked out from ``closes_at`` when asked, so
+    they follow the new date by themselves. Returns the season's id.
+    """
+    now = clock.now()
+    if closes_at <= now:
+        raise InvalidLaunchError("the official season must end in the future")
+    row = migrate.fetch_one(
+        conn,
+        "SELECT id, phase, closes_at, closed_at, frozen_at FROM seasons"
+        " ORDER BY opened_at DESC LIMIT 1 FOR UPDATE",
+    )
+    running = (
+        row is not None
+        and row["phase"] == "official"
+        and row["closed_at"] is None
+        and row["frozen_at"] is None
+        and row["closes_at"] is not None
+        and row["closes_at"] > now
+    )
+    if not running:
+        conn.rollback()
+        raise SeasonNotRunningError("no official season is running")
+    migrate.execute(
+        conn, "UPDATE seasons SET closes_at = %s WHERE id = %s", (closes_at, row["id"])
+    )
+    conn.commit()
+    return row["id"]

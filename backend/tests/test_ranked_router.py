@@ -1,4 +1,5 @@
 """Thin HTTP layer over the ranked engine (issue #8, piece 4)."""
+from datetime import timezone as _UTC_ZONE
 import unittest
 
 from fastapi.testclient import TestClient
@@ -477,6 +478,86 @@ class RankedRouterTests(unittest.TestCase):
             )["n"]
         finally:
             conn.close()
+
+    # --- moving the season's end (owner pick, 2026-12-08) ---
+
+    END_URL = "/api/ranked/season/end"
+
+    def _closes_at(self):
+        conn = migrate.connect(self.conninfo)
+        try:
+            row = migrate.fetch_one(
+                conn, "SELECT closes_at FROM seasons WHERE phase = 'official'"
+            )
+            return None if row is None else row["closes_at"].astimezone(_UTC_ZONE.utc).isoformat()
+        finally:
+            conn.close()
+
+    def test_owner_moves_the_end_to_the_day_named(self):
+        self._sign_in_owner(self.client, "moving_owner")
+        self.assertEqual(self.client.post(self.LAUNCH_URL, json=self.LAUNCH_BODY).status_code, 201)
+        res = self.client.post(self.END_URL, json={"ends_on": "2098-12-25"})
+        self.assertEqual(res.status_code, 200, res.text)
+        # 11:59 p.m. Eastern on the day named, whatever zone asked
+        self.assertEqual(res.json()["closes_at"], "2098-12-26T04:59:00+00:00")
+        self.assertEqual(self._closes_at(), "2098-12-26T04:59:00+00:00")
+        self.assertEqual(
+            self.client.get("/api/ranked/season").json()["closes_at"],
+            "2098-12-26T04:59:00+00:00",
+        )
+        # and it can be moved again, later this time
+        again = self.client.post(self.END_URL, json={"ends_on": "2099-06-30"})
+        self.assertEqual(again.json()["closes_at"], "2099-07-01T03:59:00+00:00")
+
+    def test_moving_the_end_is_the_owners_alone(self):
+        self._sign_in_owner(self.client, "end_owner")
+        self.assertEqual(self.client.post(self.LAUNCH_URL, json=self.LAUNCH_BODY).status_code, 201)
+        before = self._closes_at()
+        anon = TestClient(create_app(), headers=BROWSER)
+        self.assertEqual(anon.post(self.END_URL, json={"ends_on": "2098-12-25"}).status_code, 401)
+        player = TestClient(create_app(), headers=BROWSER)
+        self._sign_in(player, "end_player")
+        self.assertEqual(player.post(self.END_URL, json={"ends_on": "2098-12-25"}).status_code, 403)
+        self.assertEqual(self._closes_at(), before)
+
+    def test_moving_the_end_asks_for_the_quiz_code_again(self):
+        self._sign_in(self.client, "stale_owner")
+        conn = migrate.connect(self.conninfo)
+        migrate.execute(
+            conn, "UPDATE accounts SET is_owner = true WHERE username_lower = 'stale_owner'"
+        )
+        conn.commit()
+        conn.close()
+        res = self.client.post(self.END_URL, json={"ends_on": "2098-12-25"})
+        self.assertEqual(res.status_code, 428)
+
+    def test_the_end_cannot_move_into_the_past_or_be_left_out(self):
+        self._sign_in_owner(self.client, "past_owner")
+        self.assertEqual(self.client.post(self.LAUNCH_URL, json=self.LAUNCH_BODY).status_code, 201)
+        before = self._closes_at()
+        for body in ({"ends_on": "2020-01-01"}, {}, {"ends_on": "soon"}):
+            with self.subTest(body=body):
+                self.assertEqual(self.client.post(self.END_URL, json=body).status_code, 422)
+        self.assertEqual(self._closes_at(), before)
+
+    def test_there_is_no_end_to_move_in_a_pre_season(self):
+        self._sign_in_owner(self.client, "early_owner")
+        res = self.client.post(self.END_URL, json={"ends_on": "2098-12-25"})
+        self.assertEqual(res.status_code, 409)
+
+    def test_a_season_that_has_ended_keeps_its_date(self):
+        self._sign_in_owner(self.client, "late_owner")
+        self.assertEqual(self.client.post(self.LAUNCH_URL, json=self.LAUNCH_BODY).status_code, 201)
+        conn = migrate.connect(self.conninfo)
+        migrate.execute(
+            conn, "UPDATE seasons SET closed_at = now() WHERE phase = 'official'"
+        )
+        conn.commit()
+        conn.close()
+        before = self._closes_at()
+        res = self.client.post(self.END_URL, json={"ends_on": "2098-12-25"})
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(self._closes_at(), before)
 
     def test_launch_requires_a_session(self):
         anon = TestClient(create_app(), headers=BROWSER)

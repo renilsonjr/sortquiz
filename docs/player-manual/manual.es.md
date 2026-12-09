@@ -121,7 +121,7 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 
 ## 3. Gana una gorra de UPS
 
-**La temporada:** la temporada oficial va del **1 de diciembre de 2026, 12:00 a.m. (hora del Este)** al **31 de diciembre de 2026, 11:59 p.m. (hora del Este)**. El 1 de diciembre **los puntos de la pretemporada de todos vuelven a 0**.
+**La temporada:** la temporada oficial va del **1 de diciembre de 2026, 12:00 a.m. (hora del Este)** al **25 de diciembre de 2026, 11:59 p.m. (hora del Este)**. El 1 de diciembre **los puntos de la pretemporada de todos vuelven a 0**.
 
 **El premio:** **3 gorras de UPS**, una para cada uno de los 3 primeros.
 
@@ -139,7 +139,7 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 
 **Para ganar, necesitas las tres cosas:**
 1. **Estar aprobado**, como arriba.
-2. **Antes del cierre.** Las aprobaciones se cierran cuando termina la temporada (31 de diciembre, 11:59 p.m., hora del Este). Hazlo pronto.
+2. **Antes del cierre.** Las aprobaciones se cierran cuando termina la temporada (25 de diciembre, 11:59 p.m., hora del Este). Hazlo pronto.
 3. **Jugar.** Termina **al menos una prueba de la Quiz Cup** durante la temporada oficial. Aunque saques puntos negativos, cuenta. Las pruebas de la pretemporada no cuentan.
 
 La clasificación de la competencia muestra solo a los jugadores que cumplen. Los demás pueden seguir jugando y ver sus propios puntos.
@@ -188,7 +188,7 @@ Todavía no te aprobaron, o no has terminado una prueba de la Quiz Cup en la tem
 Vuelven a 0 el 1 de diciembre de 2026. Tu historial de la pretemporada se queda en tu perfil.
 
 **¿Cuándo termina la temporada? ¿Y si hay empate?**
-El 31 de diciembre de 2026 a las 11:59 p.m., hora del Este. Una prueba ya empezada tiene 5 minutos más para terminar. Los empates por una gorra van a desempate (parte 3).
+El 25 de diciembre de 2026 a las 11:59 p.m., hora del Este. Una prueba ya empezada tiene 5 minutos más para terminar. Los empates por una gorra van a desempate (parte 3).
 
 **¿Qué pasa cuando termina la temporada?**
 La Quiz Cup se cierra hasta que se decidan las tres gorras. Después se abre la Pretemporada 2: todos vuelven a 0 puntos e Iron, y la Quiz Cup se abre otra vez sin premio. Los ganadores siguen en Inicio y los resultados finales de la temporada siguen en la clasificación (parte 3).

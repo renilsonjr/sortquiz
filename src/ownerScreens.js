@@ -89,6 +89,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Feedback'))}</strong><small>${esc(t('What players say about the app.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-season-end" class="lab-choice" type="button" hidden>
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.ranked}</span>
+          <span><strong>${esc(t('Season end date'))}</strong><small id="owner-season-end-when">${esc(t('The day the official season ends.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-launch" class="lab-choice lab-choice-quiz" type="button" hidden>
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.ranked}</span>
           <span><strong>${esc(t('Start the official season'))}</strong><small>${esc(t('Once, when the Pre-Season ends.'))}</small></span>
@@ -117,8 +122,17 @@ export function createOwnerScreens(deps) {
     // any more (owner decision, #258).
     const launch = view.querySelector('#owner-launch');
     launch.addEventListener('click', () => showOwnerLaunch());
+    // The end date can be moved only while the official season is still
+    // open; after that the row is gone, like the launch after the launch.
+    const seasonEnd = view.querySelector('#owner-season-end');
     api('/ranked/season').then((season) => {
       if (season?.phase === 'pre_season') launch.hidden = false;
+      if (season?.phase === 'official' && season.status === 'open' && season.closes_at) {
+        seasonEnd.hidden = false;
+        view.querySelector('#owner-season-end-when').textContent =
+          `${t('Closes')} ${language.dateTime(season.closes_at)}`;
+        seasonEnd.addEventListener('click', () => showOwnerSeasonEnd(season));
+      }
     });
     view.querySelector('#owner-eligibility').addEventListener('click', () => showOwnerEligibility());
     view.querySelector('#owner-recovery').addEventListener('click', () => showRecovery());
@@ -725,6 +739,66 @@ export function createOwnerScreens(deps) {
         // the Pre-Season on the very screen that proves it ended
         clearReadCache();
         showLaunchDone(result.data);
+        return;
+      }
+      refresh();
+      error.textContent = result.reason || t('That did not work. Nothing has been changed.');
+      error.hidden = false;
+    });
+    return view;
+  }
+
+  // The day the running season ends (owner pick, 2026-12-08). The server
+  // owns the hour: 11:59 p.m. Eastern on the day chosen, so no phone's
+  // time zone can move it. The day shown is the Eastern one for the same
+  // reason.
+  function easternDay(moment) {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date(moment));
+  }
+
+  function showOwnerSeasonEnd(season, done = false) {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Season end date'))}</h1>
+        ${done ? `<div class="board-notice" role="status"><p>${esc(t('Saved. The season now closes on the date below.'))}</p></div>` : ''}
+        <div class="owner-form">
+          <p class="acct-name"><b>${esc(season?.label ?? '')}</b></p>
+          <p class="acct-meta">${esc(t('Closes'))} ${esc(language.dateTime(season.closes_at))}</p>
+        </div>
+        <div class="delete-warn">
+          <h2>${esc(t('What moves with it'))}</h2>
+          <p>${esc(t('Quiz Cup stops taking new quizzes at 11:59 p.m. Eastern that day. A quiz already started gets 5 more minutes.'))}</p>
+          <p>${esc(t('Hat approvals close at the same moment.'))}</p>
+          <p>${esc(t('Players were told the old date. Pin a notice so nobody is caught out.'))}</p>
+        </div>
+        <label class="field">
+          <span>${esc(t('Last day of the season'))}</span>
+          <input id="season-end-day" type="date" value="${esc(easternDay(season.closes_at))}" min="${esc(easternDay(Date.now()))}">
+        </label>
+        <p class="notice" id="season-end-error" hidden></p>
+        <button id="season-end-save" class="primary" type="button" disabled>${esc(t('Save the new date'))}</button>
+        <button id="season-end-back" class="ghost" type="button">${esc(t('Back'))}</button>
+      </section>
+    `, 'profile', () => showOwnerSeasonEnd(season, done));
+    const day = view.querySelector('#season-end-day');
+    const save = view.querySelector('#season-end-save');
+    const error = view.querySelector('#season-end-error');
+    const refresh = () => { save.disabled = !day.value || day.value === easternDay(season.closes_at); };
+    day.addEventListener('input', refresh);
+    day.addEventListener('change', refresh);
+    view.querySelector('#season-end-back').addEventListener('click', showOwnerTools);
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      error.hidden = true;
+      const result = await apiSendOwner('POST', '/ranked/season/end', { ends_on: day.value });
+      if (result.ok) {
+        // every screen that names the closing date read it from a kept copy
+        clearReadCache();
+        showOwnerSeasonEnd({ ...season, closes_at: result.data.closes_at }, true);
         return;
       }
       refresh();
