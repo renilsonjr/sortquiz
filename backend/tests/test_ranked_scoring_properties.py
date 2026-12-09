@@ -297,7 +297,8 @@ class SeasonOfPlayProperties(unittest.TestCase):
     def test_a_perfect_player_reaches_the_ceiling_and_stays_there(self):
         perfect = [(d, "correct") for d in DIFFICULTIES for _ in range(5)]
         points, seen = 0, []
-        for _ in range(1000):
+        # enough perfect quizzes to arrive and then sit there for a while
+        for _ in range(scoring.POINTS_CEILING // 250):
             s = scoring.settle(points, ranks.entry_mode(points), "completed", perfect)
             points = s.points_after
             seen.append(s.badge_after)
