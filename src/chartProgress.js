@@ -43,6 +43,18 @@ export function beltList(row) {
     .join(' / ');
 }
 
+// A row as the chart names it. "*" is the chart's own mark for every
+// state, so those rows are named by their code alone; the rules that hold
+// for any state say so in words.
+export function rowName(row, t, language) {
+  const code = row.code.startsWith('ends ')
+    ? t('ends in {suffix}', { suffix: row.code.slice(5) })
+    : row.code;
+  if (row.state === '*') return code;
+  if (row.state === 'Any state') return `${language.state('Any state')} · ${code}`;
+  return `${row.state} ${code}`;
+}
+
 // A stable key for a row, for the page to tell rows apart.
 export function rowKey(row) {
   return `${row.state}|${row.code}`;

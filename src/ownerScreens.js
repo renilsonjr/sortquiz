@@ -6,6 +6,8 @@
 // Everything the app already owns arrives through `deps` -- the page shell,
 // the translator, the ways to reach the server -- so this module draws the
 // owner's screens and nothing else, the same arrangement src/versus/ has.
+import { groupReportMarkup } from './groupReport.js';
+
 export function createOwnerScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, backLink,
@@ -84,6 +86,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Test results'))}</strong><small>${esc(t('The tests every supervisor gave.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-group-report" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.results}</span>
+          <span><strong>${esc(t('Group report'))}</strong><small>${esc(t('How the group is doing in Quiz Cup.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-feedback" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.results}</span>
           <span><strong>${esc(t('Feedback'))}</strong><small>${esc(t('What players say about the app.'))}</small></span>
@@ -106,6 +113,7 @@ export function createOwnerScreens(deps) {
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
     view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
     view.querySelector('#owner-test-results').addEventListener('click', () => showOwnerTestResults());
+    view.querySelector('#owner-group-report').addEventListener('click', () => showOwnerGroupReport());
     view.querySelector('#owner-feedback').addEventListener('click', () => showOwnerFeedback());
     view.querySelector('#owner-social').addEventListener('click', () => showSocial(showOwnerTools));
     // a request waits until the owner looks, so the row says when one is there
@@ -540,6 +548,39 @@ export function createOwnerScreens(deps) {
             <span class="who"><b>${esc(result.tested_name)}</b><small>${esc(language.deckLabel(result.test_label))} · ${esc(language.dateTime(result.created_at))} · ${esc(t('by {name}', { name: result.supervisor }))}</small></span>
             <span class="sv-score">${result.correct}/${result.total}</span>
           </li>`).join('')}</ul>`;
+  }
+
+  // Group report (#610): participation, accuracy week by week and the chart
+  // rows the group misses most, to show management. Totals only, and no
+  // names. "Save as PDF" prints this same screen: the print rules in
+  // index.html leave the report alone on a white page.
+  function showOwnerGroupReport() {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen screen-group-report">
+        ${backLink('report-back')}
+        <p class="lab-eyebrow">${esc(t('Owner'))}</p>
+        <h1 class="lab-title">${esc(t('Group report'))}</h1>
+        <div id="report-panel"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
+        <button id="report-print" class="primary" type="button" hidden>${esc(t('Save as PDF'))}</button>
+      </section>
+    `, 'profile', showOwnerGroupReport);
+    view.querySelector('#report-back').addEventListener('click', showOwnerTools);
+    const print = view.querySelector('#report-print');
+    // the browser's own print sheet, where "Save as PDF" is a destination
+    print.addEventListener('click', () => globalThis.print?.());
+    fillOwnerGroupReport(view.querySelector('#report-panel'), print);
+    return view;
+  }
+
+  async function fillOwnerGroupReport(panel, print) {
+    const body = await api('/ranked/owner/group-report');
+    if (!body) {
+      panel.innerHTML = `<div class="board-notice board-notice-bad"><p>${esc(t('Could not load the report. Try again in a moment.'))}</p></div>`;
+      return;
+    }
+    panel.innerHTML = groupReportMarkup(body, { t, esc, language });
+    print.hidden = false;
   }
 
   // Feedback: the recommendation score, the comments and the readiness
