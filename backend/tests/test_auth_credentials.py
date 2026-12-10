@@ -58,13 +58,22 @@ class CredentialsTests(unittest.TestCase):
             "banana-4",  # one digit
             "banana-480",  # three digits
             "ab-12",  # word too short
-            "elephants-12",  # word too long
             "ban4na-48",
-            "ABCD-EFGH-JKLM-NPQO",  # old shape with a letter it never used
-            "not a code!!",
+            "not a code!",
         ):
             with self.subTest(typed=typed), self.assertRaises(ValueError):
                 normalize_login_id(typed)
+
+    def test_a_long_string_that_is_no_code_is_read_as_a_chosen_password(self):
+        # From 12 characters on it may be a password the owner chose (#612):
+        # kept as typed, so it only ever matches a verifier made from itself.
+        for typed in (
+            "elephants-12",  # word too long for a code
+            "ABCD-EFGH-JKLM-NPQO",  # old shape with a letter it never used
+            "not a code!!",
+        ):
+            with self.subTest(typed=typed):
+                self.assertEqual(normalize_login_id(typed), typed)
 
     def test_lookup_keys_are_random_and_fit_the_column(self):
         keys = {new_lookup_key() for _ in range(500)}

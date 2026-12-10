@@ -1,5 +1,6 @@
 import re
 import secrets
+import unicodedata
 
 import argon2
 from argon2 import PasswordHasher
@@ -15,16 +16,15 @@ _LEGACY_ALPHABET = set("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
 _LEGACY_LENGTH = 16
 # Quiz Codes from 2026-11-25: one English word and two digits.
 _WORD_CODE = re.compile(r"[a-z]{3,8}[0-9]{2}")
+# A password the owner chose (#612), in place of a drawn code. Long enough
+# that it is never mistaken for a word code, and short enough to fit the
+# sign-in request.
+CHOSEN_MIN_LENGTH = 12
+CHOSEN_MAX_LENGTH = 64
 
 
-def normalize_login_id(login_id: str) -> str:
-    """Return the canonical form of a login ID, either format.
-
-    Dashes, spaces and case do not matter, so ``Banana-48``, ``banana 48``
-    and ``banana48`` are the same code. A 16-character code from before
-    2026-11-25 keeps its old rules (uppercase Crockford base32). Anything
-    that is neither shape raises ``ValueError``.
-    """
+def _code_shape(login_id: str) -> str | None:
+    """The canonical form when this is a drawn Quiz Code, else None."""
     cleaned = login_id.replace("-", "").replace(" ", "").strip()
     upper = cleaned.upper()
     if len(upper) == _LEGACY_LENGTH and set(upper) <= _LEGACY_ALPHABET:
@@ -32,6 +32,58 @@ def normalize_login_id(login_id: str) -> str:
     lower = cleaned.lower()
     if _WORD_CODE.fullmatch(lower):
         return lower
+    return None
+
+
+def _chosen_shape(login_id: str) -> str:
+    """A chosen password as it is hashed: as typed, without the outer
+    spaces, in one Unicode form so two keyboards agree on an accent."""
+    return unicodedata.normalize("NFC", login_id).strip()
+
+
+class WeakPassword(ValueError):
+    """The password the owner chose breaks a rule; the message says which."""
+
+
+def check_chosen_password(password: str, username: str) -> str:
+    """Return the password as it will be hashed, or raise WeakPassword.
+
+    The rules (#612): 12 to 64 characters, not the shape of a drawn Quiz
+    Code (those ignore case and dashes, and a password must not), and not
+    built around the username.
+    """
+    chosen = _chosen_shape(password or "")
+    if len(chosen) < CHOSEN_MIN_LENGTH:
+        raise WeakPassword(f"Use at least {CHOSEN_MIN_LENGTH} characters.")
+    if len(chosen) > CHOSEN_MAX_LENGTH:
+        raise WeakPassword(f"Use at most {CHOSEN_MAX_LENGTH} characters.")
+    if _code_shape(chosen) is not None:
+        raise WeakPassword("That has the shape of a Quiz Code. Choose something else.")
+    name = (username or "").strip().lower()
+    if name and name in chosen.lower():
+        raise WeakPassword("Leave your username out of the password.")
+    if len(set(chosen)) < 5:
+        raise WeakPassword("Use more different characters.")
+    return chosen
+
+
+def normalize_login_id(login_id: str) -> str:
+    """Return the canonical form of a login ID, either format.
+
+    Dashes, spaces and case do not matter, so ``Banana-48``, ``banana 48``
+    and ``banana48`` are the same code. A 16-character code from before
+    2026-11-25 keeps its old rules (uppercase Crockford base32). A longer
+    string that is neither is read as a password the owner chose, and is
+    returned as typed. Anything else raises ``ValueError``.
+    """
+    code = _code_shape(login_id)
+    if code is not None:
+        return code
+    # Anything else long enough may be a password the owner chose (#612):
+    # kept as typed, case and spaces included.
+    chosen = _chosen_shape(login_id)
+    if CHOSEN_MIN_LENGTH <= len(chosen) <= CHOSEN_MAX_LENGTH:
+        return chosen
     raise ValueError("Not a Quiz Code")
 
 

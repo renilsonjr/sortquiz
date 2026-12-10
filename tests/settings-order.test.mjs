@@ -24,6 +24,8 @@ const WANTED = [
   // asking for a supervisor account (#564): about yourself, so with these
   'profile-supervisor',
   'profile-change-code',
+  // #612: the owner's own password, beside the code it replaces
+  'profile-choose-password',
   'profile-signout-others',
   'profile-support',
   'profile-logout',
@@ -56,6 +58,7 @@ test('every row still does what it says', () => {
   for (const [id, call] of [
     ['profile-avatar', 'showAvatarPicker'],
     ['profile-change-code', 'showChangeCode'],
+    ['profile-choose-password', 'showChoosePassword'],
     ['profile-signout-others', 'showSignOutOthers'],
     ['profile-support', 'showSupport'],
     ['profile-logout', 'signOut'],

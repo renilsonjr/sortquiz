@@ -224,6 +224,22 @@ def issue_new_login_id(conn, account_id: UUID) -> str:
     Restoring access is all this does. It moves no points, opens no
     history and creates no prize eligibility.
     """
+    new_login_id = generate_login_id(_settings)
+    _replace_credential(conn, account_id, new_login_id)
+    return new_login_id
+
+
+def set_chosen_password(conn, account_id: UUID, password: str) -> None:
+    """Make a password the owner chose the account's one credential (#612).
+
+    ``password`` has already passed ``check_chosen_password``. Like a new
+    drawn code, it revokes what came before and ends every session. It is
+    hashed here and kept nowhere else.
+    """
+    _replace_credential(conn, account_id, password)
+
+
+def _replace_credential(conn, account_id: UUID, login_id: str) -> None:
     migrate.execute(
         conn,
         "UPDATE login_credentials SET revoked_at = now()"
@@ -231,16 +247,11 @@ def issue_new_login_id(conn, account_id: UUID) -> str:
         (account_id,),
     )
     revoke_all_account_sessions(conn, account_id)
-
-    new_login_id = generate_login_id(_settings)
-    lookup_key = new_lookup_key()
-    verifier = hash_login_id(new_login_id, _settings)
     migrate.execute(
         conn,
         """
         INSERT INTO login_credentials (account_id, lookup_key, verifier)
         VALUES (%s, %s, %s)
         """,
-        (account_id, lookup_key, verifier),
+        (account_id, new_lookup_key(), hash_login_id(login_id, _settings)),
     )
-    return new_login_id
