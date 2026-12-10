@@ -41,6 +41,15 @@ const ANSWERS = {
   },
   '/ranked/flags': [ROW],
   '/ranked/support/review': [ROW],
+  '/ranked/owner/group-report': {
+    generated_at: '2026-12-09T17:00:00+00:00', weeks_covered: 8, min_players: 3, min_row_answers: 10,
+    accounts: 9, players: 5, quizzes: 12, accuracy: 71,
+    weeks: [
+      { week_start: '2026-11-30', players: 2, quizzes: 3, accuracy: null },
+      { week_start: '2026-12-07', players: 5, quizzes: 9, accuracy: 74 },
+    ],
+    missed_rows: [{ state: 'NJ', code: '078 9', belts: ['GOLD'], seen: 20, missed: 9, miss_rate: 45 }],
+  },
 };
 
 async function walk(serverAnswers) {
@@ -79,7 +88,7 @@ const EVERY_SCREEN = [
   'Start the official season', 'The official season has started',
   'Prize selection', 'Give the hat to', 'Case review', 'Close · network instability?',
   'Access recovery', 'Recovery messages', 'Ana · #K7Q2MX', 'Hand this over now',
-  'Server outage',
+  'Server outage', 'Group report',
 ];
 
 test('every owner screen can be drawn and every button pressed', async () => {
@@ -92,7 +101,8 @@ test('a server that refuses everything breaks no screen', async () => {
   // with nothing loaded there are no rows to press, so only the screens
   // reached from the menu itself are expected
   for (const title of ['Owner tools', 'Prize eligibility', 'Accounts', 'Start the official season',
-    'Prize selection', 'Case review', 'Access recovery', 'Recovery messages', 'Server outage']) {
+    'Prize selection', 'Case review', 'Access recovery', 'Recovery messages', 'Server outage',
+    'Group report']) {
     assert.ok(titles.includes(title), `never drawn: ${title}`);
   }
 });

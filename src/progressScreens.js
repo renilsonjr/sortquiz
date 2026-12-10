@@ -4,24 +4,13 @@
 //
 // Everything the app already owns arrives through `deps`, the same
 // arrangement src/profileScreens.js and src/versus/ have.
-import { STATUSES, beltList, groupRows, needsWork, rowKey, rowShare } from './chartProgress.js';
+import { STATUSES, beltList, groupRows, needsWork, rowKey, rowName as chartRowName, rowShare } from './chartProgress.js';
 
 export function createProgressScreens(deps) {
   const { labPage, t, esc, language, backLink, api, weakSpots } = deps;
 
-  // A row as the chart names it. "*" is the chart's own mark for every
-  // state, so those rows are named by their code alone.
-  function rowName(row) {
-    const code = row.code.startsWith('ends ')
-      ? t('ends in {suffix}', { suffix: row.code.slice(5) })
-      : row.code;
-    if (row.state === '*') return code;
-    // A rule about the address, not the routing code: "OH 452 · KY address".
-    if (row.state.endsWith(' address')) {
-      return `${code} · ${t('{state} address', { state: row.state.slice(0, -' address'.length) })}`;
-    }
-    return `${row.state} ${code}`;
-  }
+  // A row as the chart names it; the rule lives beside the other row helpers.
+  const rowName = (row) => chartRowName(row, t, language);
 
   // How many rows of a group are listed before "Show all" is offered.
   const LIST_PREVIEW = 5;

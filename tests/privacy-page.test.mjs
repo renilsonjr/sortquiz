@@ -110,3 +110,8 @@ test('the pages say the Time cards history is kept 30 days', () => {
   assert.match(pages.en, /the day that ended is kept as history for 30 days and then removed/);
   assert.match(pages.es, /el día que terminó se guarda como historial durante 30 días y después se elimina/);
 });
+
+test('#610 the page says the owner sees group totals, without names', () => {
+  assert.match(pages.en, /The owner sees Quiz Cup totals for the whole group, such as how many people played and which chart rows are missed most, without names\./);
+  assert.match(pages.es, /El dueño ve totales de la Quiz Cup de todo el grupo, como cuántas personas jugaron y qué filas de la tabla se fallan más, sin nombres\./);
+});

@@ -3161,6 +3161,70 @@
     .ld-btn:active, .ld-level:active, .ld-board-open:active, .ld-board-tab:active { scale: 1; }
   }
 
+  /* Group report (#610): the owner's totals of the whole group in Quiz Cup,
+     on a phone and on a printed page. The charts are SVG drawn in
+     src/groupReport.js; their colours come from the tokens, so both themes
+     and the colour-vision palettes hold without a rule of their own. */
+  .gr-report { display: flex; flex-direction: column; gap: 14px; }
+  .gr-report .lab-intro { margin: 0; }
+  .gr-print-head { display: none; }
+  .gr-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .gr-tiles div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 17px; background: var(--panel); }
+  .gr-tiles dt { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .gr-tiles dd { margin: 2px 0 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .gr-block { padding: 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
+  .gr-block h2 { margin: 0 0 8px; font-size: 16px; font-weight: 900; letter-spacing: -0.02em; }
+  .gr-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .gr-block h2 + .gr-note { margin: 0 0 10px; }
+  .gr-chart { display: block; width: 100%; height: auto; }
+  .gr-bar { fill: var(--gold); }
+  .gr-bar.is-empty { fill: var(--muted); opacity: 0.5; }
+  .gr-line { stroke: var(--gold); stroke-width: 2; stroke-linecap: round; }
+  .gr-dot { fill: var(--gold); stroke: var(--ink); stroke-width: 1; }
+  .gr-grid { stroke: var(--line); stroke-width: 1; }
+  .gr-value { fill: var(--ink); font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .gr-axis { fill: var(--muted); font-size: 9.5px; font-weight: 700; }
+  .gr-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .gr-table th, .gr-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  .gr-table th:first-child { text-align: left; }
+  .gr-table thead th { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .gr-table tbody th { font-weight: 800; }
+  .gr-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+  .gr-missed { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  .gr-missed li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 64px; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .gr-missed li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .gr-row-name b { display: block; font-size: 14px; font-weight: 900; overflow-wrap: anywhere; }
+  .gr-row-name small, .gr-row-n small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .gr-meter { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .gr-meter i { display: block; height: 100%; border-radius: 4px; background: var(--bad); }
+  .gr-row-n { text-align: right; font-variant-numeric: tabular-nums; }
+  .gr-row-n b { display: block; font-size: 14px; font-weight: 900; }
+  .screen-group-report #report-print { margin-top: 14px; }
+  /* "Save as PDF" prints this screen. Everything but the report is taken
+     out, and the report is set in ink on white whatever the theme: a brown
+     page would spend the reader's toner and print as a grey block. */
+  @media print {
+    html:has(.gr-report), html:has(.gr-report) body { background: #fff !important; }
+    html:has(.gr-report) body * { visibility: hidden; }
+    html:has(.gr-report) .gr-report, html:has(.gr-report) .gr-report * { visibility: visible; }
+    html:has(.gr-report) .gr-report {
+      --ink: #1a1a1a; --muted: #555; --line: #cfcfcf; --panel: #fff; --gold: #b0720f; --bad: #b3261e;
+      position: absolute; top: 0; left: 0; width: 100%; color: var(--ink); gap: 10px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* On paper the two bar charts share a row; everything else is full width. */
+    html:has(.gr-report) .gr-report > * { grid-column: 1 / -1; }
+    html:has(.gr-report) .gr-report > .gr-half { grid-column: auto; }
+    html:has(.gr-report) .gr-print-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); font-size: 12px; }
+    html:has(.gr-report) .gr-print-head strong { font-size: 20px; font-weight: 900; }
+    html:has(.gr-report) .gr-block { break-inside: avoid; border-radius: 8px; }
+    html:has(.gr-report) .gr-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    html:has(.gr-report) .gr-tiles div { border-radius: 8px; }
+    html:has(.gr-report) .gr-block:not(.gr-half) .gr-chart { max-width: 460px; }
+    html:has(.gr-report) .gr-meter i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    html:has(.gr-report) .gr-meter { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+
   /* ---------------------------------------------------------------------
      Handler, the conveyor mini-game (#395).
 

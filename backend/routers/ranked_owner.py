@@ -17,12 +17,16 @@ from backend.auth import deletion as account_deletion
 from backend.auth.deletion_list import DeletionListUnavailable
 from backend.auth.username_filter import is_blocked
 from backend.routers import deps
-from backend.routers.deps import current_account, get_db, require_owner, require_recent_reauth, unprocessable, utc
+from backend.routers.deps import (
+    current_account, get_db, get_plain_db, require_owner, require_recent_reauth, reviewed_bank,
+    unprocessable, utc,
+)
 from backend.db import migrate
 from backend.ranked import outages as ranked_outages
 from backend.ranked import seasons
 from backend.ranked import tiebreaks as ranked_tiebreaks
 from backend.ranked import flags as ranked_flags
+from backend.ranked import group_report as ranked_group_report
 from backend.routers.supervisor import notice_json, notice_refusal, result_json, result_refusal
 from backend.text_input import PlainText
 
@@ -320,6 +324,16 @@ def all_test_results(account: dict = Depends(current_account), conn=Depends(get_
     except test_results.ResultError as error:
         raise result_refusal(error) from None
     return {"results": [result_json(row) for row in rows], "kept_days": test_results.RETENTION_DAYS}
+
+
+# How the whole group is doing in Quiz Cup (#610), for the owner to show
+# management. Sums only: no name, tag or account id is in it, so it gives
+# the owner nothing of any one player's record. Read-only.
+@router.get("/owner/group-report")
+def group_report(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
+    require_owner(account)
+    report = ranked_group_report.report(conn, reviewed_bank(), now=deps.CLOCK.now())
+    return {**report, "generated_at": utc(report["generated_at"])}
 
 
 # Deleting an account that should not exist (#271): tests, duplicates,
