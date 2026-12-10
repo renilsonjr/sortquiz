@@ -57,15 +57,18 @@ def status_of(seen: int, correct: int) -> str:
     return "learning"
 
 
-# The "+1" destination rule is one rule for every state and service. The
-# bank illustrates it with a sample label (NY 109), and filing its answers
-# under that label would mix a rule about a marking into a ZIP range.
-PLUS_ONE_ROW = ("Any state", "+1")
+# A label whose ship-to address is in another state than its routing code,
+# where the address decides (Ground OH 452 with a Kentucky address goes to
+# BROWN). Filed under its own row: under ("OH", "452") it would read as a
+# fact about Ohio, which it contradicts.
+def address_row(question) -> tuple[str, str]:
+    state = question.context.mode.split(":", 1)[1]
+    return (f"{state} address", f"{question.source.state_label} {question.source.code_label}")
 
 
 def _row_key(question) -> tuple[str, str]:
-    if question.source.row_kind == "destination-modifier":
-        return PLUS_ONE_ROW
+    if question.context.mode.startswith("address:"):
+        return address_row(question)
     return (question.source.state_label, question.source.code_label)
 
 
@@ -75,7 +78,7 @@ def chart_rows(bank) -> list[dict]:
     One row per (state, code) pair. `belts` are every belt the row can go
     to across services, in first-seen order; `digit` is the first digit of
     the ZIP range, or None for rows that are not a ZIP (Canada, Mexico, the
-    suffix rules, the +1 rule).
+    suffix rules, an address rule).
     """
     rows: dict[tuple[str, str], dict] = {}
     for question in bank.questions:

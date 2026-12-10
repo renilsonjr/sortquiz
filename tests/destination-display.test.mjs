@@ -9,7 +9,16 @@ const { modules, cleanup } = await loadAppModules(paths);
 after(cleanup);
 const [quiz, i18n, shiftLog, questions, decks, belts, clocks, destination, seasonNotice, common, label, colorVision] = modules;
 const { formatDestinationLabel } = destination;
-const plusOne = questions.COMMON_CORE.find(card => card.id === 'destination-plus-one-gnd');
+// A +1 card as Practice dealt it before 2026-12-10. No deck holds one any
+// more (the marking belongs to Next Day Air Early), but results saved with
+// one must keep reading as they were saved, so the plumbing is still tested.
+const plusOne = {
+  id: 'destination-plus-one-gnd', svc: 'GND', state: 'NY', code: '109', destinationModifier: '+1',
+  belt: 'PURPLE', confusions: ['ORANGE', 'BLUE', 'GOLD'],
+  why: 'The +1 destination indicator sends Ground to PURPLE. NY 109 without that destination modifier is ORANGE; the routing code stays 109.',
+  tags: ['destination-modifier', 'override'], referenceVersion: 'twilight-2026-11-08-r2',
+};
+const kyAddress = questions.COMMON_CORE.find(card => card.id === 'ky-address-oh-452-gnd');
 const ordinary = { ...plusOne, id: 'ordinary-control', destinationModifier: undefined, belt: 'ORANGE', why: 'Historical ordinary explanation.' };
 const source = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8')
   .replace(/^import .+;\r?\n/gm, '').replace(/\nshowStart\(\);\s*$/, '');
@@ -230,6 +239,28 @@ test('service and modifier text remain inert in card, feedback and missed-summar
   assert.equal(app.view.querySelector('.p-line').textContent, `${service} ${modifier} · NY`);
   app.evaluate("showFeedback(answerCard(run, 'ORANGE', 800));"); escaped();
   app.evaluate('showResults();'); escaped();
+});
+
+test('a Kentucky address question says so wherever the label is not shown', () => {
+  const app = appHarness(); app.setRun(kyAddress); app.evaluate('showCard();');
+  assert.match(app.markup, /<strong>OH 452 \d-\d{2}<\/strong>/);
+  assert.match(app.markup, /<p class="sl-city">ANYTOWN KY 410\d{2}<\/p>/);
+  app.evaluate("showFeedback(answerCard(run, 'ORANGE', 800));");
+  assert.match(app.markup, /Ground · KY address &middot; OH/);
+  assert.match(app.markup, /Kentucky address goes to BROWN, not ORANGE/);
+  app.view.languages[1].click();
+  assert.match(app.markup, /Terrestre · dirección en KY &middot; OH/);
+  assert.match(app.markup, /dirección en Kentucky va a BROWN, no a ORANGE/);
+  app.evaluate('showResults();');
+  assert.match(app.markup, /Terrestre · dirección en KY &middot; OH &middot; 452/);
+  const saved = JSON.parse(app.values.get('sortTest.shiftLog.v1'))[0].missed[0];
+  assert.equal(saved.addressState, 'KY');
+  assert.equal(saved.code, '452');
+  const reloaded = appHarness(app.values); reloaded.evaluate('showLog();');
+  assert.match(reloaded.markup, /Terrestre · dirección en KY &middot; OH &middot; 452/);
+  const row = reloaded.evaluate('buildWorkbook(log.all())').Missorts.rows[0];
+  assert.equal(row.Service, 'Terrestre · dirección en KY');
+  assert.equal(row['Routing code'], '452');
 });
 
 // Loading a prior reference revision must not silently rewrite historical answers.

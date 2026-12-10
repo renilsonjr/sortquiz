@@ -16,8 +16,9 @@ const bank = JSON.parse(read('backend/data/ranked/routes-v1.json')).questions;
 
 // The chart rows exactly as the server folds them (chart_progress.py).
 const CHART_ROWS = [...new Map(bank.map((q) => {
-  const row = q.source.row_kind === 'destination-modifier'
-    ? { state: 'Any state', code: '+1' }
+  const address = /^address:([A-Z]{2})$/.exec(q.context.mode);
+  const row = address
+    ? { state: `${address[1]} address`, code: `${q.source.state_label} ${q.source.code_label}` }
     : { state: q.source.state_label, code: q.source.code_label };
   return [`${row.state}|${row.code}`, row];
 })).values()];
@@ -40,12 +41,15 @@ test('the chart\'s "*" rows find the cards that spell it "All states"', () => {
   assert.ok(cards.every((card) => card.state === 'All states' && card.code === star.code));
 });
 
-test('the +1 row takes the +1 cards, and a ZIP row never takes one', () => {
-  const plusOne = cardsForRow({ state: 'Any state', code: '+1' }, CARDS);
-  assert.ok(plusOne.length > 0);
-  assert.ok(plusOne.every((card) => card.destinationModifier === '+1'));
-  const zip = cardsForRow({ state: plusOne[0].state, code: plusOne[0].code }, CARDS);
-  assert.ok(zip.every((card) => !card.destinationModifier));
+test('the address row takes the address card, and the Ohio ZIP row never takes it', () => {
+  const row = CHART_ROWS.find((row) => row.state === 'KY address');
+  assert.deepEqual(row, { state: 'KY address', code: 'OH 452' });
+  const cards = cardsForRow(row, CARDS);
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].addressState, 'KY');
+  const ohio = cardsForRow({ state: 'OH', code: '430–459' }, CARDS);
+  assert.ok(ohio.length > 0);
+  assert.ok(ohio.every((card) => !card.addressState));
 });
 
 test('a question that sits in several decks is offered once', () => {
@@ -69,7 +73,7 @@ const ROWS = [
 
 // Rows chosen by how many Practice cards they have, so the tests do not
 // depend on which chart row happens to have how many.
-const withCards = (n) => CHART_ROWS.filter((row) => row.code !== '+1' && cardsForRow(row, CARDS).length === n);
+const withCards = (n) => CHART_ROWS.filter((row) => !row.state.endsWith(' address') && cardsForRow(row, CARDS).length === n);
 const weak = (row, seen, correct) => rated(row.state, row.code, seen, correct, 'weak');
 const RICH = withCards(4).slice(0, 4);   // four cards each
 const THIN = withCards(1).slice(0, 10);  // one card each

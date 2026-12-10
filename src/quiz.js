@@ -54,6 +54,7 @@ function record(run, outcome, answered, elapsedMs) {
     state: card.state,
     code: card.code,
     ...(card.destinationModifier === undefined ? {} : { destinationModifier: card.destinationModifier }),
+    ...(card.addressState === undefined ? {} : { addressState: card.addressState }),
     ...(card.referenceVersion === undefined ? {} : { referenceVersion: card.referenceVersion }),
     correctBelt: card.belt,
     why: card.why,

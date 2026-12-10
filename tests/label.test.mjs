@@ -101,10 +101,11 @@ test('a 1S or 2S ending is printed as the app writes it, with no extension', () 
     'a card for every service prints one of them');
 });
 
-test('a +1 destination is said on the service line, and the code stays the code', () => {
-  const plusOne = ALL.find((c) => c.destinationModifier === '+1' && c.svc === 'NDA');
-  const label = labelFor(plusOne, seeded());
-  assert.equal(label.service, 'NEXT DAY AIR +1');
+test('Next Day Air Early is said on the service line with its 1+, and the code stays a code', () => {
+  // Owner, 2026-12-10: 1+ is printed on Next Day Air Early and nowhere else.
+  const label = labelFor({ svc: 'NDA', state: 'NY', code: '109', destinationModifier: 'EAM' }, seeded());
+  assert.equal(label.service, 'NEXT DAY AIR EARLY');
+  assert.equal(label.mark, '1+');
   assert.match(label.routing, /^NY 109 \d-\d{2}$/);
 });
 
@@ -125,6 +126,8 @@ test('the address ZIP starts with the code on the label', () => {
   for (const deckCard of DECK.cards) {
     const label = labelFor(deckCard, seeded(0.3));
     if (label.prefix === null) continue;
+    // The one card whose address is in another state than its code.
+    if (deckCard.addressState) continue;
     checked += 1;
     const zip = label.city.split(' ').pop();
     assert.match(zip, /^\d{5}$/);
@@ -150,7 +153,6 @@ test('a code that is not a ZIP is printed as the chart writes it', () => {
     WORLD: ['WORLD', 'ANYTOWN'],
     'ends 2S': ['ENDS 2S', 'ANYTOWN'],
     'ends 1S': ['ENDS 1S', 'ANYTOWN'],
-    'ALL 1DA EAM': ['ALL 1DA EAM', 'ANYTOWN'],
   };
   for (const [code, [routing, city]] of Object.entries(expected)) {
     const c = card(code);
@@ -227,7 +229,7 @@ test('the label is black on white in both themes, and its styles sit before the 
 test('every card in every deck can be a label, whatever the draw', () => {
   const cards = new Map();
   for (const deck of DECKS) for (const c of deck.cards ?? []) cards.set(c.id, c);
-  assert.ok(cards.size >= 380, `only ${cards.size} cards`);
+  assert.ok(cards.size >= 377, `only ${cards.size} cards`);
   for (const c of cards.values()) {
     assert.equal(canLabel(c), true, c.id);
     for (let i = 0; i < 6; i += 1) assert.ok(labelFor(c, seededRand(`${c.id}:${i}`)), c.id);
@@ -279,7 +281,7 @@ function served(question) {
 }
 
 test('every question of the Quiz Cup bank draws a label, whatever the server sends for it', () => {
-  assert.equal(BANK.length, 284);
+  assert.equal(BANK.length, 281);
   let drawn = 0;
   for (const question of BANK) {
     for (const q of served(question)) {

@@ -38,6 +38,18 @@ The chart entry **ALL 1DA EAM → PURPLE** denotes a Next Day Air service contex
 
 A listed exact-code exception overrides its covered broad prefix range within the same service/destination context even when their printed state labels differ. For example, Ground ID832–839 BROWN excludes the listed NV833 9-7 ORANGE code. The same confirmed policy covers UT840–849 versus AZ847 2-7 BLUE, AZ/NM850–884 versus NV864 4-7 ORANGE, and CA900–935 versus AZ922 2-0 BLUE. Preserve source labels and literal punctuation. This clarifies effective coverage without changing any primary-row answer, exact-code answer or approved difficulty. It does not settle unrelated combined modifiers. Final range presentation/wording and runtime validation remain open.
 
+### Owner correction 2026-12-10 — 1+ is Next Day Air Early, not a rule of its own
+
+Supersedes clause 8 and the "+1 scope" section below, which are kept as history. From a real label: the marking reads **1+**, it is printed large where the service mark goes, and the service line reads **UPS NEXT DAY AIR EARLY**. It never comes with Ground, 2 Day Air or 3 Day Select. The owner confirmed it is the same thing as the chart row **ALL 1DA EAM → PURPLE**.
+
+So the four destination+1 questions (H5, N44, D60, S82) and the four Practice cards are removed, and the EAM entry (N26) is the only question on the subject. A label draws it as **NEXT DAY AIR EARLY** with **1+** and an ordinary routing code; away from the label it reads "Next Day Air Early 1+". The Sort chart still prints the row as the wall chart does, ALL 1DA EAM. Practice results saved before this date may still hold a +1 card and read as they were saved.
+
+### Owner rule 2026-12-10 — Ground OH 452 with a Kentucky address → BROWN
+
+From a real label: routing code **OH 452 9-87**, ship-to address **HEBRON KY 41048**, UPS Ground. It goes to **BROWN**, not to Ohio's ORANGE. The owner limited the rule to code **452** and to **Ground**. It is owner-supplied and not printed on the chart.
+
+Ordinary Ground OH 430–459 with an Ohio address stays ORANGE. The two are different contexts (bank mode `address:KY`), so one quiz may hold both and neither excludes the other. The label shows Ohio in the routing code and Kentucky in the address (`ANYTOWN KY 410xx`; no real city, as decided for every label). Difficulty Hard. In chart progress it is its own row, "OH 452 · KY address", so it never reads as a fact about Ohio.
+
 ### +1 scope and implemented branch behavior
 
 The owner approved the plan in [[2026-11-08-chart-corrections-and-destination-plus-one]] and coverage in **Practice and the future Ranked bank**. The rule applies to any state; the four existing NY109 candidates are examples, not a scope restriction. Four explicit NY109 candidates now store optional `destinationModifier: '+1'` separately from unchanged base `svc` and routing `code`; each answer is PURPLE. The destination label shows e.g. **Ground +1 · NY**, while routing code stays **109**. The metadata survives translated questions/feedback, response records, saved results and workbook Service text. Old saved results without metadata retain their historical answers/counts and render normally.

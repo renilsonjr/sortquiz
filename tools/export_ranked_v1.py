@@ -50,6 +50,12 @@ def _meaning(e):
         if not meta.get('ownerConfirmed') or meta['value']!=code:raise ValueError('unapproved literal')
         rule=RouteRule('exact_literal',(code,))
     elif e.get('destinationModifier')=='+1': mode='+1';rule=RouteRule('any_route',())
+    elif e.get('addressState'):
+        # The routing code names one state and the ship-to address another, and
+        # the address decides. A context of its own, so the ordinary row for
+        # the same code keeps its belt and neither excludes the other.
+        if markers or e['kind']!='address-override' or not re.fullmatch('[0-9]{3}',code):raise ValueError('unsupported address override: '+e['approvedReview'])
+        mode='address:'+e['addressState'];rule=RouteRule('prefix_range',(code,code))
     elif code=='ALL 1DA EAM':
         if not e.get('destinationInterpretation',{}).get('ownerConfirmed'):raise ValueError('unapproved EAM')
         mode='EAM';rule=RouteRule('any_route',())
@@ -66,13 +72,13 @@ def export_reviewed_bank(output_dir: Path, *, repo_root: Path=REPO_ROOT) -> Expo
     output_dir=Path(output_dir)
     if output_dir.exists():raise FileExistsError(output_dir)
     raw=json.loads((repo_root/SOURCE).read_text(encoding='utf-8')); entries=raw['entries']
-    if len(entries)!=284 or raw['contentReviewStatus']['status']!='owner-approved-review-content':raise ValueError('unapproved/incomplete source')
+    if len(entries)!=281 or raw['contentReviewStatus']['status']!='owner-approved-review-content':raise ValueError('unapproved/incomplete source')
     for e in entries:
         if e['difficultyStatus']!='owner-approved' or e['wordingStatus'] not in ('owner-approved-bilingual','owner-approved-in-initial-sheet'):raise ValueError('unapproved content '+e['id'])
         if e['wordingStatus']=='owner-approved-bilingual' and any(e['wording'][lang]['approvalStatus']!='owner-approved' for lang in ('en','es')):raise ValueError('unapproved translation')
     initial=_initial_copy((repo_root/SHEET).read_text(encoding='utf-8'))
     meaning={e['approvedReview']:_meaning(e) for e in entries}
-    if len(meaning)!=284:raise ValueError('duplicate review ref')
+    if len(meaning)!=281:raise ValueError('duplicate review ref')
     questions=[]
     for e in entries:
         ref=e['approvedReview'];ctx,rule=meaning[ref]; exclusions=[]

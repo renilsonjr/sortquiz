@@ -32,6 +32,17 @@ const PLACES = new Set(['MEXICO', 'CANADA', 'PR']);
 const NAMES = ['ALEX SAMPLE', 'JORDAN EXAMPLE', 'TAYLOR SAMPLE', 'CASEY EXAMPLE', 'MORGAN SAMPLE', 'RILEY EXAMPLE'];
 const STREETS = ['EXAMPLE DR', 'SAMPLE ST', 'PRACTICE AVE', 'EXAMPLE RD', 'SAMPLE LN'];
 
+// Next Day Air Early. The chart writes the row as "ALL 1DA EAM" and the bank
+// calls the mode EAM; a label prints NEXT DAY AIR EARLY with a large 1+ where
+// the service mark goes, and an ordinary routing code (owner, 2026-12-10).
+const EARLY_ROW = 'ALL 1DA EAM';
+const isEarly = (card) => card.destinationModifier === 'EAM' || plain(card.code).toUpperCase() === EARLY_ROW;
+
+// A label whose address is in another state than its routing code: the ZIP
+// prefix its address shows. The label of the rule was HEBRON KY 41048 under
+// a routing code of OH 452.
+const ADDRESS_ZIP = { KY: '410' };
+
 const pick = (items, rand) => items[Math.floor(rand() * items.length)];
 const digits = (count, rand) => Array.from({ length: count }, () => Math.floor(rand() * 10)).join('');
 
@@ -139,20 +150,28 @@ function labelState(card, rand) {
 }
 
 // One label for one card. Everything that decides the belt -- the service,
-// the +1 marking, the prefix, the fourth digit, the suffix -- comes from the
+// the Early 1+ marking, the address state, the prefix, the fourth digit, the suffix -- comes from the
 // card; the rest is decoration drawn with `rand`.
-export function labelFor(card, rand = Math.random) {
+export function labelFor(source, rand = Math.random) {
+  const early = isEarly(source);
+  // The Early row is about the service, not a code, so its label carries
+  // any routing code at all.
+  const card = early && !/^\d{3}/.test(chartCode(source))
+    ? { ...source, code: String(100 + Math.floor(rand() * 900)) }
+    : source;
   const svc = labelSvc(card, rand);
   const parts = routingParts(card, rand, svc);
   if (!parts) return null;
   const state = labelState(card, rand);
+  const addressZip = ADDRESS_ZIP[card.addressState];
   const service = SERVICE_NAMES[svc].toUpperCase();
   const worded = parts.verbatim !== undefined;
   const extension = worded || parts.suffix ? null : parts.extension ?? digits(2, rand);
   const tail = parts.suffix ?? `${parts.digit}-${extension}`;
   // The address ends in a ZIP only when the code is about one; a place
   // (MEXICO) is named instead, and a rule (ENDS 2S, WORLD) leaves it bare.
-  const zip = worded ? (PLACES.has(parts.verbatim) ? parts.verbatim : '')
+  const zip = addressZip ? `${addressZip}${digits(2, rand)}`
+    : worded ? (PLACES.has(parts.verbatim) ? parts.verbatim : '')
     : parts.suffix ? `${parts.prefix}${digits(2, rand)}`
       : `${parts.prefix}${parts.digit}${parts.extension ?? digits(1, rand)}`;
   return {
@@ -162,11 +181,12 @@ export function labelFor(card, rand = Math.random) {
     suffix: worded ? null : parts.suffix,
     extension,
     routing: worded ? parts.verbatim : [state, parts.prefix, tail].filter(Boolean).join(' '),
-    service: card.destinationModifier ? `${service} ${card.destinationModifier}` : service,
-    mark: svc === 'GRD' ? 'GND' : svc,
+    service: early ? `${service} EARLY` : card.destinationModifier ? `${service} ${card.destinationModifier}` : service,
+    mark: early ? '1+' : svc === 'GRD' ? 'GND' : svc,
     name: pick(NAMES, rand),
     street: `${100 + Math.floor(rand() * 900)} ${pick(STREETS, rand)}`,
-    city: ['ANYTOWN', state, zip].filter(Boolean).join(' '),
+    // The address names its own state when the rule is about the address.
+    city: ['ANYTOWN', addressZip ? card.addressState : state, zip].filter(Boolean).join(' '),
     weight: `${1 + Math.floor(rand() * 40)} LBS`,
     tracking: `PRACTICE ${digits(4, rand)} ${digits(4, rand)}`,
   };
@@ -177,11 +197,13 @@ export function labelFor(card, rand = Math.random) {
 // drawn a single prefix from a range), and none of that reveals the belt.
 export function questionCard(q) {
   const marked = q.mode === '+1' || q.mode === 'EAM';
+  const address = /^address:([A-Z]{2})$/.exec(q.mode ?? '');
   return {
     svc: q.service,
     state: q.region_label || '*',
     code: q.named_destination || q.routing_code || '',
     ...(marked ? { destinationModifier: q.mode } : {}),
+    ...(address ? { addressState: address[1] } : {}),
   };
 }
 

@@ -194,6 +194,7 @@ const ES = {
   'A chart row is rated after {n} Quiz Cup answers. Practice does not count here.': 'Una fila de la tabla se califica después de {n} respuestas de la Quiz Cup. La práctica no cuenta aquí.',
   'Could not load your chart progress.': 'No se pudo cargar tu progreso de la tabla.',
   'ends in {suffix}': 'termina en {suffix}',
+  '{state} address': 'dirección en {state}',
   'Practice my weak spots': 'Practicar mis puntos débiles',
   'Made for you': 'Hecho para ti',
   'The routes you miss most': 'Las rutas que más fallas',
@@ -1263,6 +1264,15 @@ export function createLanguage(storage) {
       return source.split(',').map(part => STATE_NAMES_ES[part.trim()] ?? part.trim()).join(', ');
     },
     explanation(response) {
+      // Next Day Air Early: the chart row says ALL 1DA EAM, the label says
+      // EARLY 1+, and the sentence names what the player just read.
+      if (response.code === 'ALL 1DA EAM' || response.destinationModifier === 'EAM') return code === 'es'
+        ? 'Next Day Air Early, marcado 1+, va a PURPLE sin importar el código de ruta.'
+        : 'Next Day Air Early, marked 1+, goes to PURPLE whatever the routing code.';
+      if (response.addressState === 'KY' && code === 'es') {
+        return `En Terrestre, ${response.state} ${response.code} con dirección en Kentucky va a ${response.correctBelt}, no a ORANGE. Lee la dirección pequeña.`;
+      }
+      // Results saved before 2026-12-10 can still hold a +1 card.
       if (response.destinationModifier === '+1') return code === 'es'
         ? 'El indicador de destino +1 va a PURPLE en los cuatro servicios. El código de ruta no cambia.'
         : 'The destination indicator +1 goes to PURPLE on all four services. The routing code stays unchanged.';
