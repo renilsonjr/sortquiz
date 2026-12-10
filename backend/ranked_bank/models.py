@@ -30,7 +30,9 @@ class Context:
     mode: str
     def __post_init__(self):
         object.__setattr__(self,'service',normalize_service(self.service))
-        if self.mode not in ('ordinary','+1','EAM','suffix:1S','suffix:2S'): invalid('context.mode','unknown mode')
+        # 'address:KY' is a label whose ship-to address is in another state than
+        # its routing code, where the address decides the belt (owner, 2026-12-10).
+        if self.mode not in ('ordinary','+1','EAM','suffix:1S','suffix:2S','address:KY'): invalid('context.mode','unknown mode')
         if self.mode=='EAM' and self.service!='NDA': invalid('context.mode','EAM requires NDA')
 
 @dataclass(frozen=True,slots=True)

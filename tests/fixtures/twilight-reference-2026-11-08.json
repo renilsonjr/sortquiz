@@ -2,19 +2,18 @@
   "referenceVersion": "twilight-2026-11-08-r2",
   "source": "Private Saddle Brook Twilight Primary Sort Chart photo plus nine owner clauses in [[2026-11-08-ranked-chart-reference]]",
   "sourceSha256": "d54883a35b4556abae22d948a24f8b146509fd649e42a9a7b3e7abcdf5b70a7d",
-  "note": "Independent literal transcription. Photo NJ 070\u2013089 remains CHECK; only listed preloads are classified. Ground 128\u2013139 already GOLD in photo; clause 1 changes 140\u2013147. +1 is recorded separately for the next increment.",
-  "destinationModifierRule": {
-    "modifier": "+1",
-    "services": [
-      "Ground",
-      "3 Day Select",
-      "2 Day Air",
-      "Next Day Air"
-    ],
-    "expectedBelt": "PURPLE",
-    "provenance": "owner-override-8",
-    "implementation": "deferred-task-2"
-  },
+  "note": "Independent literal transcription. Photo NJ 070\u2013089 remains CHECK; only listed preloads are classified. Ground 128\u2013139 already GOLD in photo; clause 1 changes 140\u2013147. The +1 rule was withdrawn on 2026-12-10: the marking belongs to Next Day Air Early, the ALL 1DA EAM row.",
+  "addressRules": [
+    {
+      "service": "Ground",
+      "state": "OH",
+      "code": "452",
+      "addressState": "KY",
+      "expectedBelt": "BROWN",
+      "provenance": "owner-override-11",
+      "note": "Owner rule 2026-12-10, from a real label: routing code OH 452 with a Kentucky ship-to address goes to BROWN. Ordinary Ground OH 430\u2013459 stays ORANGE."
+    }
+  ],
   "cases": [
     {
       "id": "ground-main-ma-010-024",

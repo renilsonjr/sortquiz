@@ -1,9 +1,9 @@
 {
-  "status": "Review-only full-chart inventory:all283 entries have owner-approved difficulty labels and bilingual feedback;20 range examples are approved. Original17 approvals and source rules/exclusions are preserved. Canonical/runtime validation remains unimplemented; not an executable bank.",
+  "status": "Review-only full-chart inventory:all 281 entries have owner-approved difficulty labels and bilingual feedback;20 range examples are approved. Original17 approvals and source rules/exclusions are preserved. Canonical/runtime validation remains unimplemented; not an executable bank.",
   "sourceRevision": "twilight-2026-11-08-r2",
   "existingApprovalsPreserved": 17,
   "remainingDifficultyReviews": 0,
-  "scopeNote": "Every source row plus four explicit NY109 destination+1 service contexts. Raw review entries can require canonical merges/splits or clarified exception scope; not a proven unique-question count.",
+  "scopeNote": "Every source row, plus one owner-supplied Ground address rule (OH 452 with a Kentucky address). The four NY109 destination+1 contexts were removed on 2026-12-10: the marking belongs to Next Day Air Early, which the ALL 1DA EAM row already covers. Raw review entries can require canonical merges/splits or clarified exception scope; not a proven unique-question count.",
   "countsByService": {
     "Ground": {
       "owner-approved": 89
@@ -12,10 +12,10 @@
       "owner-approved": 85
     },
     "2 Day Air": {
-      "owner-approved": 65
+      "owner-approved": 64
     },
     "Next Day Air": {
-      "owner-approved": 44
+      "owner-approved": 43
     }
   },
   "entries": [
@@ -8655,27 +8655,29 @@
       "canonicalStatus": "source-review-entry-not-final-canonical-ID",
       "reviewNotes": [
         "Wildcard fallback: explicitly exclude specific overrides; not a duplicate of a named-state row by text alone.",
-        "Owner confirmed EAM belongs in the destination/service field, with the routing code kept separate. ALL 1DA EAM is retained here as source transcription, not a literal routing code to show in an executable question."
+        "Owner confirmed EAM belongs in the destination/service field, with the routing code kept separate. ALL 1DA EAM is retained here as source transcription, not a literal routing code to show in an executable question.",
+        "Owner correction 2026-12-10: the +1 marking is this service, not a separate rule. A real label reads UPS NEXT DAY AIR EARLY with a large 1+ where the service mark goes; it never appears with Ground, 2 Day Air or 3 Day Select. The four destination+1 entries (H5, N44, D60, S82) were removed and this entry is the only question on the subject."
       ],
       "approvedReview": "N26",
       "destinationInterpretation": {
         "baseService": "Next Day Air",
         "serviceQualifier": "EAM",
-        "displayService": "Next Day Air EAM",
+        "displayService": "Next Day Air Early",
         "routingCodeSeparate": true,
-        "ownerConfirmed": true
+        "ownerConfirmed": true,
+        "displayMark": "1+"
       },
       "wordingReviewGroup": "destination-context-batch-1",
       "wordingReviewReason": "Historical wording-review grouping rationale: Service qualifier: review EAM destination presentation with separate routing field.",
       "wording": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Next Day Air EAM goes to PURPLE, regardless of the ordinary routing code.",
+          "explanation": "Next Day Air Early, marked 1+, goes to PURPLE whatever the routing code.",
           "approvalStatus": "owner-approved"
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "Aéreo 1 día EAM va a PURPLE, sin importar el código de ruta habitual.",
+          "explanation": "Next Day Air Early, marcado 1+, va a PURPLE sin importar el código de ruta.",
           "approvalStatus": "owner-approved"
         }
       }
@@ -9194,155 +9196,33 @@
       }
     },
     {
-      "id": "destination-plus-one-gnd",
+      "id": "ground-address-ky-oh-452",
       "service": "Ground",
-      "kind": "destination-modifier",
-      "state": "NY",
-      "code": "109",
-      "expectedBelt": "PURPLE",
-      "provenance": "owner-override-8",
-      "destinationModifier": "+1",
+      "kind": "address-override",
+      "state": "OH",
+      "code": "452",
+      "expectedBelt": "BROWN",
+      "provenance": "owner-override-11",
+      "destinationModifier": null,
+      "addressState": "KY",
       "difficulty": "Hard",
       "difficultyStatus": "owner-approved",
-      "approvedReview": "H5",
-      "difficultyReason": "Preserved existing owner-reviewed label; do not ask to rank again.",
-      "wordingStatus": "owner-approved-in-initial-sheet",
-      "canonicalStatus": "source-review-entry-not-final-canonical-ID",
-      "reviewNotes": [
-        "Owner explicitly confirmed destination+1 goes PURPLE for any state across all four services. NY109 is an authored example, not a state or ordinary routing-code restriction. Preserve separate destination/routing fields; combined conflicting marker precedence remains unapproved."
-      ],
-      "destinationInterpretation": {
-        "baseService": "Ground",
-        "modifier": "+1",
-        "stateScope": "any",
-        "exampleState": "NY",
-        "exampleRoutingCode": "109",
-        "examplesAreNotScopeRestrictions": true,
-        "ownerConfirmed": true
-      }
-    },
-    {
-      "id": "destination-plus-one-nda",
-      "service": "Next Day Air",
-      "kind": "destination-modifier",
-      "state": "NY",
-      "code": "109",
-      "expectedBelt": "PURPLE",
-      "provenance": "owner-override-8",
-      "destinationModifier": "+1",
-      "difficulty": "Hard",
-      "difficultyStatus": "owner-approved",
-      "difficultyReason": "Owner explicitly approved this recorded difficulty; bilingual wording is approved; source literal clarifications are recorded separately.",
+      "difficultyReason": "Owner approved Hard on 2026-12-10: the routing code says Ohio and the answer follows the address.",
       "wordingStatus": "owner-approved-bilingual",
       "canonicalStatus": "source-review-entry-not-final-canonical-ID",
       "reviewNotes": [
-        "Owner explicitly confirmed destination+1 goes PURPLE for any state across all four services. NY109 is an authored example, not a state or ordinary routing-code restriction. Preserve separate destination/routing fields; combined conflicting marker precedence remains unapproved."
+        "Owner rule 2026-12-10, from a real label: a Ground label whose routing code reads OH 452 while the ship-to address is in Kentucky goes to BROWN, not ORANGE. Only code 452 and only Ground. Ordinary Ground OH 430–459 with an Ohio address stays ORANGE; the two are different contexts, so neither excludes the other."
       ],
-      "approvedReview": "N44",
-      "destinationInterpretation": {
-        "baseService": "Next Day Air",
-        "modifier": "+1",
-        "stateScope": "any",
-        "exampleState": "NY",
-        "exampleRoutingCode": "109",
-        "examplesAreNotScopeRestrictions": true,
-        "ownerConfirmed": true
-      },
-      "wordingReviewGroup": "destination-context-batch-1",
-      "wordingReviewReason": "Historical wording-review grouping rationale: Destination modifier: review field separation and global scope.",
+      "approvedReview": "G81",
       "wording": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "A destination marked +1 goes to PURPLE for any state across all four services. The routing code remains unchanged.",
+          "explanation": "Ground OH 452 with a Kentucky address goes to BROWN, not ORANGE. Read the small address.",
           "approvalStatus": "owner-approved"
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "Un destino marcado +1 va a PURPLE para cualquier estado en los cuatro servicios. El código de ruta no cambia.",
-          "approvalStatus": "owner-approved"
-        }
-      }
-    },
-    {
-      "id": "destination-plus-one-2da",
-      "service": "2 Day Air",
-      "kind": "destination-modifier",
-      "state": "NY",
-      "code": "109",
-      "expectedBelt": "PURPLE",
-      "provenance": "owner-override-8",
-      "destinationModifier": "+1",
-      "difficulty": "Hard",
-      "difficultyStatus": "owner-approved",
-      "difficultyReason": "Owner explicitly approved this recorded difficulty; bilingual wording is approved; source literal clarifications are recorded separately.",
-      "wordingStatus": "owner-approved-bilingual",
-      "canonicalStatus": "source-review-entry-not-final-canonical-ID",
-      "reviewNotes": [
-        "Owner explicitly confirmed destination+1 goes PURPLE for any state across all four services. NY109 is an authored example, not a state or ordinary routing-code restriction. Preserve separate destination/routing fields; combined conflicting marker precedence remains unapproved."
-      ],
-      "approvedReview": "D60",
-      "destinationInterpretation": {
-        "baseService": "2 Day Air",
-        "modifier": "+1",
-        "stateScope": "any",
-        "exampleState": "NY",
-        "exampleRoutingCode": "109",
-        "examplesAreNotScopeRestrictions": true,
-        "ownerConfirmed": true
-      },
-      "wordingReviewGroup": "destination-context-batch-1",
-      "wordingReviewReason": "Historical wording-review grouping rationale: Destination modifier: review field separation and global scope.",
-      "wording": {
-        "en": {
-          "prompt": "Which belt does this go to?",
-          "explanation": "A destination marked +1 goes to PURPLE for any state across all four services. The routing code remains unchanged.",
-          "approvalStatus": "owner-approved"
-        },
-        "es": {
-          "prompt": "¿A qué color va?",
-          "explanation": "Un destino marcado +1 va a PURPLE para cualquier estado en los cuatro servicios. El código de ruta no cambia.",
-          "approvalStatus": "owner-approved"
-        }
-      }
-    },
-    {
-      "id": "destination-plus-one-3ds",
-      "service": "3 Day Select",
-      "kind": "destination-modifier",
-      "state": "NY",
-      "code": "109",
-      "expectedBelt": "PURPLE",
-      "provenance": "owner-override-8",
-      "destinationModifier": "+1",
-      "difficulty": "Hard",
-      "difficultyStatus": "owner-approved",
-      "difficultyReason": "Owner explicitly approved this recorded difficulty; bilingual wording is approved; source literal clarifications are recorded separately.",
-      "wordingStatus": "owner-approved-bilingual",
-      "canonicalStatus": "source-review-entry-not-final-canonical-ID",
-      "reviewNotes": [
-        "Owner explicitly confirmed destination+1 goes PURPLE for any state across all four services. NY109 is an authored example, not a state or ordinary routing-code restriction. Preserve separate destination/routing fields; combined conflicting marker precedence remains unapproved."
-      ],
-      "approvedReview": "S82",
-      "destinationInterpretation": {
-        "baseService": "3 Day Select",
-        "modifier": "+1",
-        "stateScope": "any",
-        "exampleState": "NY",
-        "exampleRoutingCode": "109",
-        "examplesAreNotScopeRestrictions": true,
-        "ownerConfirmed": true
-      },
-      "wordingReviewGroup": "destination-context-batch-1",
-      "wordingReviewReason": "Historical wording-review grouping rationale: Destination modifier: review field separation and global scope.",
-      "wording": {
-        "en": {
-          "prompt": "Which belt does this go to?",
-          "explanation": "A destination marked +1 goes to PURPLE for any state across all four services. The routing code remains unchanged.",
-          "approvalStatus": "owner-approved"
-        },
-        "es": {
-          "prompt": "¿A qué color va?",
-          "explanation": "Un destino marcado +1 va a PURPLE para cualquier estado en los cuatro servicios. El código de ruta no cambia.",
+          "explanation": "En Terrestre, OH 452 con dirección en Kentucky va a BROWN, no a ORANGE. Lee la dirección pequeña.",
           "approvalStatus": "owner-approved"
         }
       }
@@ -9390,38 +9270,31 @@
       "holdReason": "CHECK does not establish a belt; use listed NJ preload exceptions, do not invent an unlisted answer."
     }
   ],
-  "approvedDifficultyCount": 283,
+  "approvedDifficultyCount": 281,
   "approvedDifficultyTotals": {
     "Easy": 99,
-    "Hard": 57,
-    "Medium": 127
+    "Hard": 54,
+    "Medium": 128
   },
   "confirmedExactLiteralCodeCount": 6,
   "destinationModifierRule": {
-    "modifier": "+1",
-    "services": [
-      "Ground",
-      "3 Day Select",
-      "2 Day Air",
-      "Next Day Air"
-    ],
-    "stateScope": "any",
+    "status": "withdrawn 2026-12-10",
+    "reason": "Owner correction: 1+ is printed only on UPS NEXT DAY AIR EARLY labels and is the same thing as the chart's ALL 1DA EAM row. It is not a rule of its own and does not appear with the other three services.",
+    "coveredBy": "N26",
     "expectedBelt": "PURPLE",
-    "ownerConfirmed": true,
-    "exampleReviewIDs": [
+    "removedReviewIDs": [
       "H5",
       "N44",
       "D60",
       "S82"
-    ],
-    "scopeNote": "NY109 examples do not restrict the rule to New York or routing109. This clarification does not create or approve additional canonical variants or decide conflicting combined-marker precedence."
+    ]
   },
   "wordingReviewCounts": {
-    "enOwnerApproved": 283,
-    "esOwnerApproved": 283,
+    "enOwnerApproved": 281,
+    "esOwnerApproved": 281,
     "enPending": 0,
     "esPending": 0,
-    "bilingualOwnerApproved": 283
+    "bilingualOwnerApproved": 281
   },
   "wordingReviewBatches": [
     {
@@ -9672,12 +9545,9 @@
         "en",
         "es"
       ],
-      "entryCount": 4,
+      "entryCount": 1,
       "entryReviewRefs": [
-        "N26",
-        "N44",
-        "D60",
-        "S82"
+        "N26"
       ],
       "scope": "Feedback only for the remaining three+1 examples and one NDA EAM rule; preserve separate routing/destination fields. Existing Ground+1 wording remains unchanged. Combined-marker precedence is not approved here.",
       "approvalScope": "Owner approved both languages for the remaining three+1 entries and Next Day Air EAM. Existing Ground+1 wording, fields, answers and difficulties remain unchanged."
@@ -9810,7 +9680,7 @@
   ],
   "contentReviewStatus": {
     "status": "owner-approved-review-content",
-    "reviewEntryCount": 283,
+    "reviewEntryCount": 281,
     "scope": "Reviewed answers, difficulty labels, bilingual feedback, confirmed literal/destination interpretation and20 specific-code examples. This is not approval of final canonical identities, schema, immutable assignment implementation or a playable Ranked engine."
   },
   "reviewMetadataNote": "Difficulty review notes reflect completed language approval. Wording-review grouping reasons are historical editorial triage, not pending copy requests. Production canonical/coverage/assignment validation remains separate open work."

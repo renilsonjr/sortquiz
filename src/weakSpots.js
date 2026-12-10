@@ -21,20 +21,21 @@ function sameState(rowState, cardState) {
   return (rowState === '*' ? 'All states' : rowState) === cardState;
 }
 
-// The Practice cards that ask about one chart row. The "+1" rule is a row of
-// its own on the server, so its cards are the ones carrying the marking, and
-// a +1 card never counts for the ZIP range printed on it.
+// The Practice cards that ask about one chart row. A rule about the address
+// ("KY address", "OH 452") is a row of its own on the server, so its cards
+// are the ones carrying that address, and such a card never counts for the
+// ZIP range its routing code falls in.
 export function cardsForRow(row, cards) {
-  const plusOne = row.state === 'Any state' && row.code === '+1';
+  const address = / address$/.test(row.state) ? row.state.slice(0, -' address'.length) : null;
   const seen = new Set();
   return (cards ?? []).filter((card) => {
-    const fits = plusOne
-      ? card.destinationModifier === '+1'
-      : !card.destinationModifier && sameState(row.state, card.state) && card.code === row.code;
+    const fits = address
+      ? card.addressState === address && `${card.state} ${card.code}` === row.code
+      : !card.destinationModifier && !card.addressState && sameState(row.state, card.state) && card.code === row.code;
     // The same question lives in several decks under ids of its own (the
     // Basic and Hard levels both ask Ground rows), so a question is told
     // apart by what it asks, not by its id.
-    const asks = `${card.svc}|${card.state}|${card.code}|${card.destinationModifier ?? ''}`;
+    const asks = `${card.svc}|${card.state}|${card.code}|${card.destinationModifier ?? ''}|${card.addressState ?? ''}`;
     if (!fits || seen.has(asks)) return false;
     seen.add(asks);
     return true;

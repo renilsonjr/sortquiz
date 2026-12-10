@@ -291,7 +291,8 @@ test('the Quiz Cup answer line keeps the bank\'s own words out', () => {
   assert.equal(modeWord('suffix:1S'), '1S');
   assert.equal(modeWord('suffix:2S'), '2S');
   assert.equal(modeWord('+1'), '+1');
-  assert.equal(modeWord('EAM'), 'EAM');
+  assert.equal(modeWord('EAM'), 'Early 1+');
+  assert.equal(modeWord('address:KY'), 'KY address');
   // The line itself: service, mode word, state. '*' is the bank's mark for a
   // code with no state of its own, and it is not a word for the player.
   const start = app.indexOf('function destinationLine(');

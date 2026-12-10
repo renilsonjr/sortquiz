@@ -25,9 +25,9 @@ class ReviewedDataTests(unittest.TestCase):
         report=export_reviewed_bank(self.output_dir)
         return report,load_bank(report.bank_path,expected_revision='ranked-routes-v1',expected_sha256=read_manifest_pin(report.manifest_path))
     def test_full_artifact_preserves_approved_content(self):
-        report,bank=self.export(); self.assertEqual(report.question_count,284)
-        self.assertEqual(Counter(q.difficulty for q in bank.questions),{'Easy':99,'Medium':128,'Hard':57})
-        self.assertEqual(Counter(q.rule.kind for q in bank.questions),{'prefix_range':175,'qualified_code':85,'exact_literal':6,'suffix':8,'named_destination':5,'any_route':5})
+        report,bank=self.export(); self.assertEqual(report.question_count,281)
+        self.assertEqual(Counter(q.difficulty for q in bank.questions),{'Easy':99,'Medium':128,'Hard':54})
+        self.assertEqual(Counter(q.rule.kind for q in bank.questions),{'prefix_range':176,'qualified_code':85,'exact_literal':6,'suffix':8,'named_destination':5,'any_route':1})
         by={q.source.review_ref:q for q in bank.questions}
         self.assertEqual(by['G74'].rule.parts,('833 9-7',)); self.assertEqual(by['S47'].presentation.routing_code,'900')
     def test_original17_copy_and_ids_map_once(self):
@@ -56,7 +56,7 @@ class ReviewedDataTests(unittest.TestCase):
                 count+=1
                 for lang in ('en','es'):
                     self.assertEqual(vars_copy(getattr(by[e['approvedReview']].text,lang)),{k:e['wording'][lang][k] for k in ('prompt','explanation')})
-        self.assertEqual(count,271)
+        self.assertEqual(count,269)
     def test_no_CHECK_or_photo_is_exported(self):
         _,bank=self.export(); self.assertFalse(any(q.correct_belt=='CHECK' for q in bank.questions))
         self.assertEqual(set(p.name for p in self.output_dir.iterdir()),{'routes-v1.json','manifest.json'})
@@ -126,7 +126,7 @@ class ReviewedDataTests(unittest.TestCase):
         self.assertEqual(count,20)
     def test_all_source_rows_are_accounted_for(self):
         _,bank=self.export(); by={q.source.review_ref:q for q in bank.questions}
-        self.assertEqual(len(by),284); self.assertEqual(set(by),{e['approvedReview'] for e in self.source['entries']})
+        self.assertEqual(len(by),281); self.assertEqual(set(by),{e['approvedReview'] for e in self.source['entries']})
         for e in self.source['entries']:
             q=by[e['approvedReview']]
             self.assertEqual(q.context.service,{'Ground':'GND','Next Day Air':'NDA','2 Day Air':'2DA','3 Day Select':'3DS'}[e['service']])
@@ -136,3 +136,43 @@ class ReviewedDataTests(unittest.TestCase):
             self.assertEqual((q.source.row_id,q.source.row_kind,q.source.state_label,q.source.code_label,q.source.provenance,q.difficulty,q.correct_belt),(e['id'],e['kind'],e['state'],e['code'],e['provenance'],e['difficulty'],e['expectedBelt']))
 
 def vars_copy(c):return {'prompt':c.prompt,'explanation':c.explanation}
+
+
+class OwnerCorrections20261210Tests(unittest.TestCase):
+    """Two rules the owner corrected from real labels on 2026-12-10."""
+
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        report=export_reviewed_bank(Path(self.tmp.name)/'bank')
+        self.bank=load_bank(report.bank_path,expected_revision='ranked-routes-v1',expected_sha256=read_manifest_pin(report.manifest_path))
+
+    def test_plus_one_is_gone_and_early_is_asked_once(self):
+        self.assertFalse([q for q in self.bank.questions if q.context.mode=='+1'])
+        early=[q for q in self.bank.questions if q.context.mode=='EAM']
+        self.assertEqual([(q.context.service,q.correct_belt,q.source.review_ref) for q in early],[('NDA','PURPLE','N26')])
+        self.assertIn('Next Day Air Early, marked 1+',early[0].text.en.explanation)
+        self.assertIn('Next Day Air Early, marcado 1+',early[0].text.es.explanation)
+
+    def test_ohio_452_with_a_kentucky_address_goes_to_brown_on_ground_only(self):
+        rule=[q for q in self.bank.questions if q.context.mode.startswith('address:')]
+        self.assertEqual(len(rule),1); q=rule[0]
+        self.assertEqual((q.context.service,q.context.mode,q.rule.kind,q.rule.parts,q.correct_belt,q.difficulty),
+                         ('GND','address:KY','prefix_range',('452','452'),'BROWN','Hard'))
+        self.assertEqual((q.presentation.region_label,q.presentation.routing_code),('OH','452'))
+        ordinary=next(o for o in self.bank.questions if o.context.service=='GND' and o.context.mode=='ordinary' and o.source.code_label=='430–459')
+        self.assertEqual(ordinary.correct_belt,'ORANGE')
+        # Different contexts: one quiz may hold both, and neither excludes the other.
+        from backend.ranked_bank.coverage import rules_overlap
+        self.assertFalse(rules_overlap(q,ordinary))
+        self.assertFalse(ordinary.exclusions and any(e.review_ref==q.source.review_ref for e in ordinary.exclusions))
+
+    def test_an_address_override_must_be_a_plain_three_digit_code(self):
+        source=json.loads((ROOT/SOURCE).read_text(encoding='utf-8'))
+        entry=next(e for e in source['entries'] if e.get('addressState'))
+        entry['code']='452 9'
+        root=Path(self.tmp.name)/'source'; (root/SOURCE.parent).mkdir(parents=True)
+        (root/SOURCE).write_text(json.dumps(source),encoding='utf-8')
+        sheet=Path('docs/superpowers/specs/2026-11-08-ranked-question-wording-review.md')
+        (root/sheet).write_text((ROOT/sheet).read_text(encoding='utf-8'),encoding='utf-8')
+        with self.assertRaisesRegex(ValueError,'address override'):
+            export_reviewed_bank(Path(self.tmp.name)/'refused',repo_root=root)

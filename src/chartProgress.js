@@ -44,14 +44,16 @@ export function beltList(row) {
 }
 
 // A row as the chart names it. "*" is the chart's own mark for every
-// state, so those rows are named by their code alone; the rules that hold
-// for any state say so in words.
+// state, so those rows are named by their code alone.
 export function rowName(row, t, language) {
   const code = row.code.startsWith('ends ')
     ? t('ends in {suffix}', { suffix: row.code.slice(5) })
     : row.code;
   if (row.state === '*') return code;
-  if (row.state === 'Any state') return `${language.state('Any state')} · ${code}`;
+  // A rule about the address, not the routing code: "OH 452 · KY address".
+  if (row.state.endsWith(' address')) {
+    return `${code} · ${t('{state} address', { state: row.state.slice(0, -' address'.length) })}`;
+  }
   return `${row.state} ${code}`;
 }
 
