@@ -4,44 +4,6 @@
   "source_revision": "twilight-2026-11-08-r2",
   "questions": [
     {
-      "canonical_id": "rq-2da-any_route-452119564e22c5755d60ebcb0b275d71b977ffef1d07a16cd51fbd5f8f90d0bb",
-      "question_revision": 1,
-      "source": {
-        "review_ref": "D60",
-        "row_id": "destination-plus-one-2da",
-        "row_kind": "destination-modifier",
-        "state_label": "NY",
-        "code_label": "109",
-        "provenance": "owner-override-8"
-      },
-      "context": {
-        "service": "2DA",
-        "mode": "+1"
-      },
-      "rule": {
-        "kind": "any_route",
-        "parts": []
-      },
-      "exclusion_refs": [],
-      "difficulty": "Hard",
-      "correct_belt": "PURPLE",
-      "copy": {
-        "en": {
-          "prompt": "Which belt does this go to?",
-          "explanation": "A destination marked +1 goes to PURPLE for any state across all four services. The routing code remains unchanged."
-        },
-        "es": {
-          "prompt": "¿A qué color va?",
-          "explanation": "Un destino marcado +1 va a PURPLE para cualquier estado en los cuatro servicios. El código de ruta no cambia."
-        }
-      },
-      "presentation": {
-        "routing_code": "109",
-        "region_label": "NY",
-        "named_destination": null
-      }
-    },
-    {
       "canonical_id": "rq-2da-named_destination-93f013f186f370a0a13447575501cfa097b59759dbebf48a0718756538aa0b04",
       "question_revision": 1,
       "source": {
@@ -2660,44 +2622,6 @@
       },
       "presentation": {
         "routing_code": "109 2S",
-        "region_label": "NY",
-        "named_destination": null
-      }
-    },
-    {
-      "canonical_id": "rq-3ds-any_route-8efdd324e1816bc06cc2aa9005ef584edb34bbbe43b89150d135f27b1a5e18ed",
-      "question_revision": 1,
-      "source": {
-        "review_ref": "S82",
-        "row_id": "destination-plus-one-3ds",
-        "row_kind": "destination-modifier",
-        "state_label": "NY",
-        "code_label": "109",
-        "provenance": "owner-override-8"
-      },
-      "context": {
-        "service": "3DS",
-        "mode": "+1"
-      },
-      "rule": {
-        "kind": "any_route",
-        "parts": []
-      },
-      "exclusion_refs": [],
-      "difficulty": "Hard",
-      "correct_belt": "PURPLE",
-      "copy": {
-        "en": {
-          "prompt": "Which belt does this go to?",
-          "explanation": "A destination marked +1 goes to PURPLE for any state across all four services. The routing code remains unchanged."
-        },
-        "es": {
-          "prompt": "¿A qué color va?",
-          "explanation": "Un destino marcado +1 va a PURPLE para cualquier estado en los cuatro servicios. El código de ruta no cambia."
-        }
-      },
-      "presentation": {
-        "routing_code": "109",
         "region_label": "NY",
         "named_destination": null
       }
@@ -6209,44 +6133,6 @@
       }
     },
     {
-      "canonical_id": "rq-gnd-any_route-0ce2686d8d89d53edb4a8ce518deac52639e0c8356d335bfdc32ace69edf36a7",
-      "question_revision": 1,
-      "source": {
-        "review_ref": "H5",
-        "row_id": "destination-plus-one-gnd",
-        "row_kind": "destination-modifier",
-        "state_label": "NY",
-        "code_label": "109",
-        "provenance": "owner-override-8"
-      },
-      "context": {
-        "service": "GND",
-        "mode": "+1"
-      },
-      "rule": {
-        "kind": "any_route",
-        "parts": []
-      },
-      "exclusion_refs": [],
-      "difficulty": "Hard",
-      "correct_belt": "PURPLE",
-      "copy": {
-        "en": {
-          "prompt": "Which belt does this go to?",
-          "explanation": "The destination indicator +1 goes PURPLE on all four services. Without +1, ordinary Ground NY109 goes ORANGE. The routing code remains109."
-        },
-        "es": {
-          "prompt": "¿A qué color va?",
-          "explanation": "El indicador de destino +1 va a PURPLE en los cuatro servicios. Sin +1, NY 109 en Terrestre va a ORANGE. El código de ruta sigue siendo 109."
-        }
-      },
-      "presentation": {
-        "routing_code": "109",
-        "region_label": "NY",
-        "named_destination": null
-      }
-    },
-    {
       "canonical_id": "rq-gnd-exact_literal-825b3d1f66924aca3796b2d2b2ff60d01c423c5912be0006e8ba7e861bea9eef",
       "question_revision": 1,
       "source": {
@@ -8050,6 +7936,47 @@
       "presentation": {
         "routing_code": "239",
         "region_label": "VA, WV",
+        "named_destination": null
+      }
+    },
+    {
+      "canonical_id": "rq-gnd-prefix_range-9298b07e0e1a5fac88b5b6d6e297b1aadbeb6e5762089b782f5ba38b15d0e895",
+      "question_revision": 1,
+      "source": {
+        "review_ref": "G81",
+        "row_id": "ground-address-ky-oh-452",
+        "row_kind": "address-override",
+        "state_label": "OH",
+        "code_label": "452",
+        "provenance": "owner-override-11"
+      },
+      "context": {
+        "service": "GND",
+        "mode": "address:KY"
+      },
+      "rule": {
+        "kind": "prefix_range",
+        "parts": [
+          "452",
+          "452"
+        ]
+      },
+      "exclusion_refs": [],
+      "difficulty": "Hard",
+      "correct_belt": "BROWN",
+      "copy": {
+        "en": {
+          "prompt": "Which belt does this go to?",
+          "explanation": "Ground OH 452 with a Kentucky address goes to BROWN, not ORANGE. Read the small address."
+        },
+        "es": {
+          "prompt": "¿A qué color va?",
+          "explanation": "En Terrestre, OH 452 con dirección en Kentucky va a BROWN, no a ORANGE. Lee la dirección pequeña."
+        }
+      },
+      "presentation": {
+        "routing_code": "452",
+        "region_label": "OH",
         "named_destination": null
       }
     },
@@ -9860,44 +9787,6 @@
       }
     },
     {
-      "canonical_id": "rq-nda-any_route-20ec53e91f87e5e5c2eafceb0fe3d4970f55b0cb9f62a5d1b06334ab19c2ef81",
-      "question_revision": 1,
-      "source": {
-        "review_ref": "N44",
-        "row_id": "destination-plus-one-nda",
-        "row_kind": "destination-modifier",
-        "state_label": "NY",
-        "code_label": "109",
-        "provenance": "owner-override-8"
-      },
-      "context": {
-        "service": "NDA",
-        "mode": "+1"
-      },
-      "rule": {
-        "kind": "any_route",
-        "parts": []
-      },
-      "exclusion_refs": [],
-      "difficulty": "Hard",
-      "correct_belt": "PURPLE",
-      "copy": {
-        "en": {
-          "prompt": "Which belt does this go to?",
-          "explanation": "A destination marked +1 goes to PURPLE for any state across all four services. The routing code remains unchanged."
-        },
-        "es": {
-          "prompt": "¿A qué color va?",
-          "explanation": "Un destino marcado +1 va a PURPLE para cualquier estado en los cuatro servicios. El código de ruta no cambia."
-        }
-      },
-      "presentation": {
-        "routing_code": "109",
-        "region_label": "NY",
-        "named_destination": null
-      }
-    },
-    {
       "canonical_id": "rq-nda-any_route-6799a2b34f73c6b46ee5a0ac6016671ec71a38f3d5b6cc4ad09f24ad5bd43878",
       "question_revision": 1,
       "source": {
@@ -9922,11 +9811,11 @@
       "copy": {
         "en": {
           "prompt": "Which belt does this go to?",
-          "explanation": "Next Day Air EAM goes to PURPLE, regardless of the ordinary routing code."
+          "explanation": "Next Day Air Early, marked 1+, goes to PURPLE whatever the routing code."
         },
         "es": {
           "prompt": "¿A qué color va?",
-          "explanation": "Aéreo 1 día EAM va a PURPLE, sin importar el código de ruta habitual."
+          "explanation": "Next Day Air Early, marcado 1+, va a PURPLE sin importar el código de ruta."
         }
       },
       "presentation": {

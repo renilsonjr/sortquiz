@@ -13,8 +13,8 @@ export const SERVICE_LABEL = {
 
 // The 2S and 1S terminations OVERRIDE the range table: a ZIP ending 2S goes
 // BLUE and one ending 1S goes PURPLE, whatever the chart says for that range.
-// The +1 destination modifier is separate from both the base service and code.
-// Do not author +1 with a conflicting 2S ending until precedence is approved.
+// "1+" is not a rule of its own: it is printed on Next Day Air Early, which
+// the chart row ALL 1DA EAM already asks about (owner, 2026-12-10).
 //
 // Shared common traps from the Twilight chart and confirmed owner rules.
 export const COMMON_CORE = [
@@ -106,19 +106,16 @@ export const COMMON_CORE = [
     why: 'It sits inside the 832-839 BROWN block, but the ground exception table pulls it to ORANGE.',
     tags: ['exception'],
   },
-  ...[
-    ['gnd', 'GND', 'Ground'],
-    ['nda', 'NDA', 'Next Day Air'],
-    ['2da', '2DA', '2 Day Air'],
-    ['3ds', '3DS', '3 Day Select'],
-  ].map(([id, svc, service]) => ({
-    id: `destination-plus-one-${id}`,
-    svc, state: 'NY', code: '109', destinationModifier: '+1',
-    belt: 'PURPLE',
-    confusions: ['ORANGE', 'BLUE', 'GOLD'],
-    why: `The +1 destination indicator sends ${service} to PURPLE. NY 109 without that destination modifier is ORANGE; the routing code stays 109.`,
-    tags: ['destination-modifier', 'override'],
-  })),
+  {
+    // Owner rule, 2026-12-10, from a real label: the routing code says Ohio,
+    // the ship-to address says Kentucky, and the address decides.
+    id: 'ky-address-oh-452-gnd',
+    svc: 'GND', state: 'OH', code: '452', addressState: 'KY',
+    belt: 'BROWN',
+    confusions: ['ORANGE', 'PURPLE', 'BLUE'],
+    why: 'Ground OH 452 with a Kentucky address goes to BROWN, not ORANGE. Read the small address.',
+    tags: ['address', 'override'],
+  },
 ].map(card => ({ ...card, referenceVersion: ROUTE_REFERENCE_VERSION }));
 
 // Twilight NJ cards used across the two Common Missorts sets.

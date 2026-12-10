@@ -42,9 +42,6 @@ for (const [id, count] of runSizes) {
           assert.ok(picked.filter(card => card.belt === belt).length <= Math.ceil(count / 3), `${context}, belt ${belt}`);
         }
       }
-      if (id.startsWith('common-twilight-')) {
-        assert.ok(picked.some(card => card.destinationModifier === '+1'), `${context}: missing +1`);
-      }
     }
     assert.equal(JSON.stringify(deck), original, 'selection must not mutate the candidate pool');
   });
@@ -52,7 +49,7 @@ for (const [id, count] of runSizes) {
 
 test('expanded Common and Mixed pools retain ordinary picker semantics', () => {
   for (const [id, poolSize, runSize] of [
-    ['common-twilight-1', 18, 14], ['common-twilight-2', 18, 14], ['mixed-missorts', 17, 16],
+    ['common-twilight-1', 15, 14], ['common-twilight-2', 15, 14], ['mixed-missorts', 17, 16],
   ]) {
     const deck = DECKS.find(deck => deck.id === id);
     assert.equal(deck.cards.length, poolSize);
@@ -72,22 +69,5 @@ test('unsized service decks return their complete existing card arrays', () => {
     assert.equal(deck.practiceRunSize, undefined);
     assert.equal(deck.questionCount, undefined);
     assert.equal(selectLevelCards(deck, () => { throw new Error('unsized decks must not shuffle here'); }), deck.cards);
-  }
-});
-
-test('plus-one reservation randomly reaches all four candidates', () => {
-  for (const id of ['common-twilight-1', 'common-twilight-2']) {
-    const deck = DECKS.find(deck => deck.id === id);
-    const candidates = deck.cards.filter(card => card.destinationModifier === '+1');
-    const reserved = new Set();
-    for (const value of [0, 0.25, 0.5, 1 - Number.EPSILON]) {
-      const picked = selectLevelCards({ id: 'single-plus-one', cards: candidates, practiceRunSize: 1 }, () => value);
-      reserved.add(picked[0].id);
-      assert.equal(picked[0].destinationModifier, '+1');
-    }
-    assert.deepEqual(reserved, new Set([
-      'destination-plus-one-gnd', 'destination-plus-one-nda',
-      'destination-plus-one-2da', 'destination-plus-one-3ds',
-    ]));
   }
 });

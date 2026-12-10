@@ -47,7 +47,7 @@ class ChartRowsTests(unittest.TestCase):
     def test_a_row_is_a_state_and_a_code_once(self):
         keys = [(row["state"], row["code"]) for row in self.rows]
         self.assertEqual(len(keys), len(set(keys)))
-        # 284 questions fold into far fewer rows: each row is asked once
+        # 281 questions fold into far fewer rows: each row is asked once
         # per service.
         self.assertLess(len(self.rows), len(self.bank.questions) // 2)
 
@@ -57,16 +57,30 @@ class ChartRowsTests(unittest.TestCase):
 
     def test_rows_that_are_not_a_zip_have_no_digit(self):
         by_code = {row["code"]: row for row in self.rows}
-        for code in ("CANADA", "MEXICO", "ends 1S", "ends 2S", "+1"):
+        for code in ("CANADA", "MEXICO", "ends 1S", "ends 2S", "ALL 1DA EAM", "OH 452"):
             self.assertIsNone(by_code[code]["digit"], code)
 
-    def test_the_plus_one_rule_is_its_own_row_not_a_new_york_zip(self):
-        plus_one = [row for row in self.rows if (row["state"], row["code"]) == chart_progress.PLUS_ONE_ROW]
-        self.assertEqual(len(plus_one), 1)
-        modifiers = {q.canonical_id for q in self.bank.questions
-                     if q.source.row_kind == "destination-modifier"}
-        self.assertEqual(set(plus_one[0]["questions"]), modifiers)
-        self.assertEqual(plus_one[0]["belts"], ["PURPLE"])
+    def test_the_address_rule_is_its_own_row_not_an_ohio_zip(self):
+        # Owner, 2026-12-10: Ground OH 452 with a Kentucky address goes to
+        # BROWN. Filed under ("OH", "452") it would read as a fact about Ohio.
+        address = [row for row in self.rows if row["state"] == "KY address"]
+        self.assertEqual(len(address), 1)
+        self.assertEqual(address[0]["code"], "OH 452")
+        rule = {q.canonical_id for q in self.bank.questions
+                if q.context.mode == "address:KY"}
+        self.assertEqual(len(rule), 1)
+        self.assertEqual(set(address[0]["questions"]), rule)
+        self.assertEqual(address[0]["belts"], ["BROWN"])
+        ohio = next(row for row in self.rows if (row["state"], row["code"]) == ("OH", "430–459"))
+        self.assertFalse(rule & set(ohio["questions"]))
+        self.assertNotIn("BROWN", ohio["belts"])
+
+    def test_no_row_is_left_for_the_withdrawn_plus_one_rule(self):
+        # 1+ is printed on Next Day Air Early, which the EAM row asks about.
+        self.assertFalse([row for row in self.rows if row["code"] == "+1"])
+        early = [row for row in self.rows if row["code"] == "ALL 1DA EAM"]
+        self.assertEqual(len(early), 1)
+        self.assertEqual(early[0]["belts"], ["PURPLE"])
 
     def test_a_row_lists_each_belt_once(self):
         for row in self.rows:
@@ -245,10 +259,10 @@ class ProgressTests(unittest.TestCase):
 
     def test_a_row_with_no_zip_stays_out_of_the_digit_strip(self):
         account = self._account()
-        plus_one = next(r for r in self.rows if (r["state"], r["code"]) == chart_progress.PLUS_ONE_ROW)
-        self._attempt(account, [(plus_one["questions"][0], "correct")] * 3)
+        address = next(r for r in self.rows if r["state"] == "KY address")
+        self._attempt(account, [(address["questions"][0], "correct")] * 3)
         result = chart_progress.progress(self.conn, account, self.bank)
-        self.assertEqual(self._row(result, plus_one)["status"], "strong")
+        self.assertEqual(self._row(result, address)["status"], "strong")
         self.assertEqual(sum(d["seen"] for d in result["digits"]), 0)
         self.assertEqual(result["answers"], 3)
 

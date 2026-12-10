@@ -58,9 +58,12 @@ for (const [service, state, lower, upper, belt] of [
 // Find the independently transcribed ordinary scenario. Range cards describe the
 // base row; a listed single-code exception is tested separately above.
 function referenceFor(card, service) {
-  if (card.destinationModifier !== undefined) {
-    const rule = reference.destinationModifierRule;
-    return card.destinationModifier === rule.modifier && rule.services.includes(service) ? rule : null;
+  // A rule about the address is the owner's, not the chart's: the chart
+  // gives the belt for the routing code alone, which is the trap.
+  if (card.addressState !== undefined) {
+    const rule = reference.addressRules.find(item =>
+      item.service === service && item.state === card.state && item.code === card.code && item.addressState === card.addressState);
+    return rule ?? null;
   }
   if (/ (1S|2S)$/.test(card.code)) return reference.cases.find(item =>
     item.service === service && item.code === `ends ${card.code.slice(-2)}`);

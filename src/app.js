@@ -137,7 +137,7 @@ function buildWorkbook(entries) {
         Name: s.name || 'Guest',
         Test: s.deck || '',
         Taken: language.dateTime(s.takenAt),
-        Service: serviceName(r.svc, r.destinationModifier),
+        Service: serviceName(r.svc, r.destinationModifier, r.addressState),
         State: r.state,
         'Routing code': r.code,
         Answered: r.outcome === 'timeout' ? 'ran out of time' : r.answered,
@@ -166,8 +166,12 @@ function renderRoutingCode(value) {
   return `<span class="sr-only">${esc(start)} to ${esc(end)}</span><span class="range-display" aria-hidden="true"><span class="range-number">${esc(start)}</span><span class="range-dash"></span><span class="range-number">${esc(end)}</span></span>`;
 }
 
-function serviceName(svc, destinationModifier) {
-  return formatDestinationLabel(language.service(SERVICE_LABEL[svc] || svc), destinationModifier);
+// `addressState` is set on a question about a label whose address is in
+// another state than its routing code; without the label in front of it, the
+// line has to say so or the answer reads as a mistake.
+function serviceName(svc, destinationModifier, addressState) {
+  const service = formatDestinationLabel(language.service(SERVICE_LABEL[svc] || svc), destinationModifier);
+  return addressState ? `${service} · ${t('{state} address', { state: addressState })}` : service;
 }
 
 function displayName(name) {
@@ -1430,6 +1434,9 @@ function showTiebreakSubmitted(round) {
 // bank needs and the player does not.
 function modeWord(mode) {
   if (!mode || mode === 'base' || mode === 'ordinary') return '';
+  if (mode === 'EAM') return 'Early 1+';
+  // Only read when a label could not be drawn, which no bank question does.
+  if (mode.startsWith('address:')) return `${mode.slice('address:'.length)} address`;
   return mode.startsWith('suffix:') ? mode.slice('suffix:'.length) : mode;
 }
 
@@ -3455,7 +3462,7 @@ function showCard() {
       ${quizHeader(cardIndex + 1, run.cards.length, true)}
       ${label ? labelMarkup(label, esc) : `
       <div class="quiz-route">
-        <div class="p-line">${esc(serviceName(card.svc, card.destinationModifier))} &middot; ${esc(card.state)}</div>
+        <div class="p-line">${esc(serviceName(card.svc, card.destinationModifier, card.addressState))} &middot; ${esc(card.state)}</div>
         <div class="p-code">${renderRoutingCode(card.code)}</div>
       </div>`}
       <p class="quiz-cue">${esc(t('Where does this go?'))}</p>
@@ -3478,7 +3485,7 @@ function showCard() {
     view.querySelector('#cancel').textContent = t('Cancel');
     // The label quiz has no service line of its own: the label carries it.
     const line = view.querySelector('.p-line');
-    if (line) line.textContent = `${serviceName(card.svc, card.destinationModifier)} · ${card.state}`;
+    if (line) line.textContent = `${serviceName(card.svc, card.destinationModifier, card.addressState)} · ${card.state}`;
     view.querySelector('.quiz-cue').textContent = t('Where does this go?');
     view.querySelector('#ring').setAttribute('aria-label', `${t('Time to choose')}: ${Math.ceil(clock.remaining() / 1000)}`);
     view.querySelector('#bail h1').textContent = t('Test stopped');
@@ -3571,7 +3578,7 @@ function showFeedback(response) {
             : `<p class="quiz-auto">${esc(t('Nothing lost. This is practice.'))}</p>`}
         </div>
       </div>
-      ${beltHero(response.correctBelt, `<span class="p-line">${esc(serviceName(response.svc, response.destinationModifier))} &middot; ${esc(response.state)}</span> &middot; <span class="p-code">${renderRoutingCode(response.code)}</span>`)}
+      ${beltHero(response.correctBelt, `<span class="p-line">${esc(serviceName(response.svc, response.destinationModifier, response.addressState))} &middot; ${esc(response.state)}</span> &middot; <span class="p-code">${renderRoutingCode(response.code)}</span>`)}
       ${/* The wait for the next card, as something to watch instead of a
             sentence to read. It runs for the same 2.1 seconds the timer
             below does; with reduced motion the sentence stays instead. */ ''}
@@ -3634,7 +3641,7 @@ function missedMarkup(summary) {
         <ul class="missed">
           ${summary.missed.map((r) => `
             <li>
-              <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
+              <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier, r.addressState))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
               <div class="mans${r.outcome === 'timeout' ? ' timeout' : ''}">${esc(r.outcome === 'timeout' ? t('ran out of time') : t('said {answer}', { answer: r.answered }))} &rarr; <strong>${esc(r.correctBelt)}</strong></div>
               <div class="why">${esc(language.explanation(r))}</div>
             </li>
@@ -3751,7 +3758,7 @@ function showLog() {
                 <ul class="logmiss">
                   ${s.missed.map((r) => `
                     <li>
-                      <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
+                      <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier, r.addressState))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
                       <div class="mans${r.outcome === 'timeout' ? ' timeout' : ''}">${esc(r.outcome === 'timeout' ? t('ran out of time') : t('said {answer}', { answer: r.answered }))} &rarr; <strong>${esc(r.correctBelt)}</strong></div>
                     </li>
                   `).join('')}
