@@ -540,6 +540,79 @@ def change_login_id(
     return {"login_id": new_login_id}
 
 
+class ChoosePasswordRequest(BaseModel):
+    # Bounded generously here; the rules themselves answer with a sentence
+    # the owner can read, which a schema refusal would not.
+    password: str = Field(max_length=256)
+
+
+@router.post("/login-id/choose", status_code=status.HTTP_204_NO_CONTENT)
+def choose_password(
+    payload: ChoosePasswordRequest,
+    request: Request,
+    response: Response,
+    account: dict = Depends(current_account),
+):
+    """Let the owner replace the drawn Quiz Code with a password (#612).
+
+    Owner only: a drawn code is short so that a player can remember it, and
+    the owner account can do far more than a player's. Behind the same
+    recent re-entry gate as changing the code. The old credential stops
+    working, every session ends, and a fresh one is opened for this device
+    in the same transaction. The password is hashed and returned nowhere.
+    """
+    from backend.auth import reauth
+    from backend.auth.credentials import WeakPassword, check_chosen_password
+    from backend.auth.owner import is_active_owner
+    from backend.auth.service import set_chosen_password
+    from backend.auth.sessions import create_session
+    from backend.ranked.clock import system_clock
+
+    auth_settings = get_auth_settings()
+    raw_token = request.cookies.get("sort_tester_session") or ""
+    with deps.db_connection() as conn:
+        if not is_active_owner(conn, account["id"]):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the owner can choose a password.",
+            )
+        try:
+            reauth.require_recent(conn, raw_token, clock=system_clock())
+        except reauth.ReauthRequired:
+            raise HTTPException(
+                status_code=status.HTTP_428_PRECONDITION_REQUIRED,
+                detail=(
+                    "Re-enter your Quiz Code to continue. It stays confirmed"
+                    " on this device for five minutes."
+                ),
+            ) from None
+        try:
+            chosen = check_chosen_password(payload.password, account["username"])
+        except WeakPassword as weak:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(weak)
+            ) from None
+        set_chosen_password(conn, account["id"], chosen)
+        token, _ = create_session(
+            conn,
+            account["id"],
+            auth_settings.session_ttl_seconds,
+            None,
+            None,
+        )
+        conn.commit()
+    response.set_cookie(
+        key="sort_tester_session",
+        value=token,
+        httponly=True,
+        secure=auth_settings.cookie_secure,
+        samesite="lax",
+        path="/",
+        max_age=auth_settings.session_ttl_seconds,
+    )
+    response.status_code = status.HTTP_204_NO_CONTENT
+
+
 @router.post("/account/delete", status_code=status.HTTP_202_ACCEPTED)
 def delete_account(
     request: Request,

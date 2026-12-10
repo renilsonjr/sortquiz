@@ -8,6 +8,7 @@
 // signed-in account stays in app.js: these screens read it with account()
 // and, when an account is deleted, drop it with forgetAccount().
 import { AVATARS, avatarEmoji } from './avatars.js';
+import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from './ownerPassword.js';
 import { milestones, weekSummary } from './profileWeek.js';
 import { SECURITY_REPORT_URL } from './common.js';
 import { seasonBubbleMarkup } from './seasonNotice.js';
@@ -695,6 +696,82 @@ export function createProfileScreens(deps) {
     return view;
   }
 
+  // Choose my own password (#612, owner decision 2026-12-10). Owner only:
+  // a drawn Quiz Code is short so a player can remember it, and the owner
+  // account can do far more than a player's. Behind the same re-entry gate
+  // as changing the code; the server ends every other session and keeps
+  // this device signed in. The password is typed here, sent once and shown
+  // nowhere. One form with the username in it, so a password manager can
+  // offer to save the pair.
+  function showChoosePassword() {
+    stopQuizClock();
+    const view = labPage(`
+      <section class="lab-screen">
+        <p class="lab-eyebrow">${esc(t('Settings'))}</p>
+        <h1 class="lab-title">${esc(t('Choose my own password'))}</h1>
+        <p class="lab-intro">${esc(t('Your password takes the place of your Quiz Code. The old code stops working at once.'))}</p>
+        <p class="lab-intro">${esc(t('Every other phone or computer signed in to your account is signed out. This one stays.'))}</p>
+        <form id="choose-password-form" autocomplete="on">
+          <label class="field"><span>${esc(t('Username'))}</span>
+            <input id="choose-password-username" type="text" name="username" autocomplete="username" readonly value="${esc(account()?.username ?? '')}"></label>
+          <label class="field"><span>${esc(t('New password'))}</span>
+            <input id="choose-password-new" type="password" name="quiz-code" autocomplete="new-password" minlength="${PASSWORD_MIN}" maxlength="${PASSWORD_MAX}" spellcheck="false" autocapitalize="off"></label>
+          <label class="field"><span>${esc(t('Type it again'))}</span>
+            <input id="choose-password-repeat" type="password" autocomplete="new-password" maxlength="${PASSWORD_MAX}" spellcheck="false" autocapitalize="off"></label>
+          <label class="check-row" for="choose-password-show">
+            <input id="choose-password-show" type="checkbox">
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-label">${esc(t('Show what I type'))}</span>
+          </label>
+          <p class="auth-note">${esc(t('12 to 64 characters. Capital letters and spaces count. Leave your username out.'))}</p>
+          <p class="notice" id="choose-password-said" role="status" hidden></p>
+          <button id="choose-password-go" class="primary" type="submit">${esc(t('Save password'))}</button>
+          <button id="choose-password-cancel" class="ghost" type="button">${esc(t('Cancel'))}</button>
+        </form>
+      </section>
+    `, 'profile', showChoosePassword);
+
+    const formEl = view.querySelector('#choose-password-form');
+    const fresh = view.querySelector('#choose-password-new');
+    const repeat = view.querySelector('#choose-password-repeat');
+    const said = view.querySelector('#choose-password-said');
+    const go = view.querySelector('#choose-password-go');
+    const cancel = view.querySelector('#choose-password-cancel');
+    const say = (text, done = false) => {
+      said.hidden = false;
+      said.classList.toggle('done', done);
+      said.textContent = text;
+    };
+    view.querySelector('#choose-password-show').addEventListener('change', (event) => {
+      const type = event.target.checked ? 'text' : 'password';
+      fresh.type = type;
+      repeat.type = type;
+    });
+    cancel.addEventListener('click', () => showProfile('settings'));
+    formEl.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const problem = passwordProblem(fresh.value, repeat.value, account()?.username);
+      if (problem) { say(t(problem)); return; }
+      go.disabled = true;
+      const result = await apiSendOwner('POST', '/auth/login-id/choose', { password: fresh.value });
+      if (!result.ok) {
+        say(`${result.reason || t('That did not work.')} ${t('Nothing was changed.')}`);
+        go.disabled = false;
+        return;
+      }
+      fresh.type = 'password';
+      repeat.value = '';
+      fresh.readOnly = true;
+      repeat.closest('.field').hidden = true;
+      view.querySelector('#choose-password-show').closest('.check-row').hidden = true;
+      go.hidden = true;
+      cancel.textContent = t('Done');
+      cancel.className = 'primary';
+      say(t('Your password is saved. From now on, type it where the app asks for your Quiz Code.'), true);
+    });
+    return view;
+  }
+
   function showDeleteAccount() {
     stopQuizClock();
     // Reopening always starts clean: the box unchecked, the field empty, the
@@ -813,6 +890,11 @@ export function createProfileScreens(deps) {
         <span><strong>${esc(t('Change Quiz Code'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
       </button>
+      <button id="profile-choose-password" class="lab-choice" type="button" hidden>
+        <span class="lab-choice-icon" aria-hidden="true">${ICONS.accessRecovery}</span>
+        <span><strong>${esc(t('Choose my own password'))}</strong></span>
+        <span class="lab-arrow" aria-hidden="true">\u2192</span>
+      </button>
       <button id="profile-signout-others" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.devices}</span>
         <span><strong>${esc(t('Sign out other devices'))}</strong></span>
@@ -842,6 +924,8 @@ export function createProfileScreens(deps) {
     panel.querySelector('#profile-avatar').addEventListener('click', () => showAvatarPicker());
     panel.querySelector('#profile-signout-others').addEventListener('click', showSignOutOthers);
     panel.querySelector('#profile-change-code').addEventListener('click', showChangeCode);
+    const choosePassword = panel.querySelector('#profile-choose-password');
+    choosePassword.addEventListener('click', showChoosePassword);
     panel.querySelector('#profile-color-vision').addEventListener('click', () => showColorVision());
     panel.querySelector('#profile-delete').addEventListener('click', showDeleteAccount);
     // One account in the whole app is the owner's. For everybody else the
@@ -869,6 +953,8 @@ export function createProfileScreens(deps) {
     const me = await api('/auth/me');
     if (me?.is_owner) owner.hidden = false;
     else if (me) supervisor.hidden = false;
+    // #612: only the owner may trade the drawn code for a password
+    if (me?.is_owner) choosePassword.hidden = false;
   }
 
   return { showProfile, showColorVision };
