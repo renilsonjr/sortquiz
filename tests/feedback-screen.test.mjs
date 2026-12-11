@@ -67,5 +67,5 @@ test('#384 the eyebrow sits over the explanation, and has Spanish', () => {
   // follows it directly, so there is nothing left for a label to tell apart.
   const feedback = app.slice(app.indexOf('function showFeedback('), app.indexOf('function showResults('));
   assert.doesNotMatch(feedback, /t\('Why'\)|t\('Answer'\)/);
-  assert.match(feedback, /beltHero\(response\.correctBelt,[\s\S]*<p class="why">\$\{esc\(language\.explanation\(response\)\)\}<\/p>/);
+  assert.match(feedback, /goesTo\([\s\S]*response\.correctBelt\)[\s\S]*<p class="why">\$\{esc\(language\.explanation\(response\)\)\}<\/p>/);
 });

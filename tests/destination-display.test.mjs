@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { loadAppModules } from './helpers/load-app-modules.mjs';
 
-const paths = ['src/quiz.js', 'src/i18n.js', 'src/shiftLog.js', 'src/questions.js', 'src/decks.js', 'src/belts.js', 'src/clock.js', 'src/destination.js', 'src/seasonNotice.js', 'src/common.js', 'src/label.js', 'src/colorVision.js', 'src/packages.js'];
+const paths = ['src/quiz.js', 'src/i18n.js', 'src/shiftLog.js', 'src/questions.js', 'src/decks.js', 'src/belts.js', 'src/clock.js', 'src/destination.js', 'src/seasonNotice.js', 'src/common.js', 'src/label.js', 'src/colorVision.js', 'src/packages.js', 'src/shipScene.js'];
 const { modules, cleanup } = await loadAppModules(paths);
 after(cleanup);
-const [quiz, i18n, shiftLog, questions, decks, belts, clocks, destination, seasonNotice, common, label, colorVision, packages] = modules;
+const [quiz, i18n, shiftLog, questions, decks, belts, clocks, destination, seasonNotice, common, label, colorVision, packages, shipScene] = modules;
 const { formatDestinationLabel } = destination;
 // A +1 card as Practice dealt it before 2026-12-10. No deck holds one any
 // more (the marking belongs to Next Day Air Early), but results saved with
@@ -68,7 +68,7 @@ function appHarness(values = new Map()) {
     write: book => book,
   };
   const context = {
-    ...quiz, ...i18n, ...shiftLog, ...questions, ...decks, ...belts, ...clocks, ...destination, ...seasonNotice, ...label, ...colorVision, ...packages,
+    ...quiz, ...i18n, ...shiftLog, ...questions, ...decks, ...belts, ...clocks, ...destination, ...seasonNotice, ...label, ...colorVision, ...packages, ...shipScene,
     esc: common.escapeHtml, SECURITY_REPORT_URL: common.SECURITY_REPORT_URL,
     document, localStorage: storage, window: { scrollTo() {}, XLSX },
     requestAnimationFrame: callback => { frame = callback; return 1; }, cancelAnimationFrame() {},

@@ -205,7 +205,7 @@ test('the markup escapes what it prints and names the label for a screen reader'
 test('Practice draws a label for every question of every test, once per question', () => {
   assert.match(app, /entry\.card\.package\?\.kind !== 'bag'\) entry\.label \?\?= labelFor\(entry\.card\);/);
   assert.doesNotMatch(app, /deck\.label/);
-  assert.match(app, /: label \? labelMarkup\(label, esc\) : `/);
+  assert.match(app, /: label \? shipStage\(labelMarkup\(label, esc\)\) : `/);
 });
 
 test('a language switch on a label question does not look for the service line', () => {
@@ -331,7 +331,7 @@ test('a served question becomes a card with its marking, and the same seed gives
 });
 
 test('Ranked and its tie-break draw the label, seeded by the attempt and the question', () => {
-  assert.match(app, /questionLabel\(q, `ranked:\$\{attempt\.attemptId\}:\$\{q\.seq\}`, stake\)/);
+  assert.match(app, /questionLabel\(q, `ranked:\$\{attempt\.attemptId\}:\$\{q\.seq\}`, stake, \{ ride: true \}\)/);
   assert.match(app, /questionLabel\(q, `tiebreak:\$\{attempt\.attemptId\}:\$\{q\.seq\}`\)/);
   assert.match(page, /\.rq-label \{/);
   assert.ok(page.indexOf('.rq-label {') < page.indexOf('Handler, the conveyor mini-game'));

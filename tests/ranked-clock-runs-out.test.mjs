@@ -83,3 +83,10 @@ test('#428 "Time ran out" already had Spanish', () => {
   // The feedback screen's verdict has used it since before this.
   assert.match(i18n, /'Time ran out': '/);
 });
+
+test('a clock whose question has left the screen stops, and answers nothing', () => {
+  const countdown = app.slice(app.indexOf('function startCountdown(deadlineMs, totalMs)'));
+  const body = countdown.slice(0, countdown.indexOf('timer = setInterval'));
+  assert.ok(body.indexOf('if (!view.isConnected) { stopTimer(); return; }') < body.indexOf('runOut()'));
+  assert.ok(body.includes('if (!view.isConnected)'));
+});

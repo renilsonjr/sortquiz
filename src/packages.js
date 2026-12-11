@@ -75,10 +75,10 @@ const ON_BELT = {
   bag: '<svg viewBox="0 0 132 98"><path d="M44 24C44 4 88 4 88 24" fill="none" stroke="#2b2b2b" stroke-width="5"/><path d="M9 24q57-6 114 0c5 22 6 46 2 70q-59 5-118 0C3 70 4 46 9 24Z" fill="#f2bd05"/><path d="M109 23l14 1c5 22 6 46 2 70l-15 1q7-36-1-72Z" fill="#d39e00"/><path d="M9 24q57-6 114 0" fill="none" stroke="#b98700" stroke-width="5" stroke-linecap="round"/><text x="66" y="44" text-anchor="middle" font-family="Inter,system-ui" font-weight="900" font-size="14" letter-spacing="2.5" fill="#1d1800">BAG</text><rect x="22" y="50" width="88" height="39" rx="7" fill="#857210" stroke="#fff3c0" stroke-width="1.6" stroke-dasharray="4 2.5"/></svg>',
 };
 
-// The answer: the package standing on the block of the right belt. A
-// damaged box is in its blue tote.
-export function packageOnBelt(pkg) {
-  return `<div class="pkg-on-belt" aria-hidden="true">${ON_BELT[pkg.kind] ?? ''}</div>`;
+// The package as it stands on a belt: a plain box unless the question was
+// about something else. A damaged box is in its blue tote.
+export function packageArt(pkg) {
+  return ON_BELT[pkg?.kind] ?? ON_BELT.box;
 }
 
 // --- Practice ---------------------------------------------------------------
