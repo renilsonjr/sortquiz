@@ -25,8 +25,12 @@ test('one block draws the right belt for all three modes', () => {
   // that is the belt's own colour, as before (tests/color-vision.test.mjs).
   assert.match(hero, /class="belt-hero" data-belt="\$\{esc\(belt\)\}" style="\$\{esc\(beltPaint\(belt\)\)\}"/);
   assert.match(hero, /<strong>\$\{beltName\(belt, esc\)\}<\/strong>/);
-  assert.match(practice, /beltHero\(response\.correctBelt,/);
-  assert.match(ranked, /beltHero\(response\.correct_belt,/);
+  // Practice and Quiz Cup draw it as the package on its belt since #625,
+  // and say it in words under the picture.
+  assert.match(practice, /answerScene\(\{ belt: response\.correctBelt,/);
+  assert.match(practice, /goesTo\([\s\S]*response\.correctBelt\)/);
+  assert.match(ranked, /answerScene\(\{\s*belt: response\.correct_belt,/);
+  assert.match(ranked, /goesTo\([\s\S]*response\.correct_belt\)/);
   assert.match(duel, /beltHero\(result\.data\.correct_belt, ''\)/);
 });
 

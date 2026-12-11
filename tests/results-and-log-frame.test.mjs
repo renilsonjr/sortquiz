@@ -44,7 +44,7 @@ test('#382 both screens are built through the shell', () => {
 test('#382 both carry the Practice tab mark', () => {
   // Reached from Practice, so the dock marks Practice -- the tab a player
   // presses to get back to its first screen.
-  assert.match(body('renderResults'), /`, 'practice', \(\) => renderResults\(summary, saved, missedCards\)\)/);
+  assert.match(body('renderResults'), /`, 'practice', \(\) => renderResults\(summary, saved, missedCards, load\)\)/);
   assert.match(body('showLog'), /`, 'practice', showLog\)/);
 });
 

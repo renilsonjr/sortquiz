@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PACKAGE_DECK, SMALL_SORT, isSmallSort, packageMarkup, packageOnBelt, packageTitle, selectPackageCards } from '../src/packages.js';
+import { PACKAGE_DECK, SMALL_SORT, isSmallSort, packageMarkup, packageArt, packageTitle, selectPackageCards } from '../src/packages.js';
 import { CHART } from '../src/chart.js?v=chart-destination-20261108-r2';
 import { parseRange } from '../src/conveyor/routes.js';
 import { buildOptions, createRun, answerCard, summarize } from '../src/quiz.js?v=chart-destination-20261108-r2';
@@ -78,7 +78,7 @@ test('a damaged box is said to be damaged, and its torn half is not read twice',
   assert.equal(html.match(/class="sl"/g).length, 2);
   assert.equal(html.match(/pkg-torn-bottom" aria-hidden="true"/g).length, 1);
   // the answer shows it in the blue tote
-  assert.match(packageOnBelt({ kind: 'damaged' }), /#2f6fd0/);
+  assert.match(packageArt({ kind: 'damaged' }), /#2f6fd0/);
 });
 
 test('the two bags are drawn apart and named in words', () => {

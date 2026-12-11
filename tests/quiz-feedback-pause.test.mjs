@@ -17,7 +17,7 @@ test('Ranked and Practice both wait the shared pause, and nothing else', () => {
   // pushed the pause past 900 characters once and failed this for nothing
   const ranked = app.slice(app.indexOf('async function submit(choice, button)'));
   assert.match(ranked.slice(0, ranked.indexOf('\n  }\n')), /showRankedFeedback\([^)]*\);\s*\}, FEEDBACK_PAUSE_MS\);/);
-  const practice = app.slice(app.indexOf("button.classList.add('belt-incorrect');\n        playIncorrectSfx();\n      }\n      setTimeout"));
+  const practice = app.slice(app.indexOf("button.classList.add('belt-incorrect');\n        playIncorrectSfx();\n      }\n      shipTo(view, button);\n      setTimeout"));
   assert.match(practice.slice(0, 400), /showFeedback\([\s\S]*?\}, FEEDBACK_PAUSE_MS\);/);
 });
 

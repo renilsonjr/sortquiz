@@ -15,7 +15,7 @@ import { createProfileScreens } from './profileScreens.js';
 import { createProgressScreens } from './progressScreens.js';
 import { weakSpotRound } from './weakSpots.js';
 import { labelFor, labelForQuestion, labelMarkup } from './label.js';
-import { currentColorVision, setColorVision, beltPaint, beltName } from './colorVision.js';
+import { currentColorVision, setColorVision, beltLook, beltPaint, beltName } from './colorVision.js';
 import { escapeHtml as esc } from './common.js';
 import { noticeBoardMarkup } from './noticeBoard.js';
 import { feedbackSummaryMarkup, wireFeedbackCard } from './feedbackCard.js';
@@ -35,7 +35,8 @@ import { createLoaderScreen } from './loader/view.js';
 import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom, INVITE_PARAM, inviteCode } from './versus/logic.js';
-import { PACKAGE_DECK, packageMarkup, packageOnBelt, packageTitle, selectPackageCards } from './packages.js';
+import { answerScene, countUp, shipStage, shipTo, truckMarkup, wireTruck } from './shipScene.js';
+import { PACKAGE_DECK, packageMarkup, packageTitle, selectPackageCards } from './packages.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 
 const app = document.getElementById('app');
@@ -1466,12 +1467,14 @@ function destinationLine(q, tag) {
 // redraw shows the same label. `pill` is the stake line the Ranked card
 // carried. Should a question ever fail to draw, the bare route is shown
 // rather than nothing: a player must never face an empty question.
-function questionLabel(q, seed, pill = '') {
+// `ride` puts it on the conveyor (#625): the Quiz Cup asks for it, a duel and
+// a tie-break stay as they were.
+function questionLabel(q, seed, pill = '', { ride = false } = {}) {
   // a bag has no label to draw, and nothing to draw one from
   const label = q.package?.kind === 'bag' ? null : labelForQuestion(q, seed);
   const head = pill ? `<span class="home-pill">${esc(pill)}</span>` : '';
   if (q.package) {
-    return `<div class="rq-prompt rq-label rq-package">${head}${packageDrawing(q.package, label)}</div>`;
+    return `<div class="rq-prompt rq-label rq-package">${head}${ride ? shipStage(packageDrawing(q.package, label), { bare: true }) : packageDrawing(q.package, label)}</div>`;
   }
   if (!label) {
     const where = destinationLine(q);
@@ -1480,7 +1483,7 @@ function questionLabel(q, seed, pill = '') {
       <p class="rq-code">${esc(where.code)}</p>
     </div>`;
   }
-  return `<div class="rq-prompt rq-label">${head}${labelMarkup(label, esc)}</div>`;
+  return `<div class="rq-prompt rq-label">${head}${ride ? shipStage(labelMarkup(label, esc)) : labelMarkup(label, esc)}</div>`;
 }
 
 // Drawn the way the player's Color vision setting says (#532): the belt's
@@ -2047,7 +2050,7 @@ async function playRankedAttempt(attempt, mode, tally) {
     ? `${t('Promotion')} · ${tally.correctCount} ${t('of')} ${q.seq - 1} ${t('right so far')}`
     : `${t('Quiz Cup')} · ${t('counts for points')}`;
   view.querySelector('#rq-question').innerHTML = `
-    ${questionLabel(q, `ranked:${attempt.attemptId}:${q.seq}`, stake)}
+    ${questionLabel(q, `ranked:${attempt.attemptId}:${q.seq}`, stake, { ride: true })}
     <p class="lab-eyebrow rq-cue">${esc(t('Where does this go?'))}</p>
     <div class="belts" role="group" aria-label="${esc(t('Choose a belt'))}">
       ${(q.options || []).map((belt) => beltButton(belt)).join('')}
@@ -2087,6 +2090,10 @@ async function playRankedAttempt(attempt, mode, tally) {
   const stopTimer = () => { if (timer) clearInterval(timer); timer = null; };
   function startCountdown(deadlineMs, totalMs) {
     const paint = () => {
+      // This question has left the screen (Quit, or the question that asks
+      // first): its clock ends here. Left running, it reached zero behind
+      // another screen and put this quiz's result over whatever was there.
+      if (!view.isConnected) { stopTimer(); return; }
       const left = deadlineMs - Date.now();
       const pct = Math.max(0, Math.min(100, (left / totalMs) * 100));
       const ring = view.querySelector('#rq-clock');
@@ -2146,7 +2153,9 @@ async function playRankedAttempt(attempt, mode, tally) {
     if (isRight) playCorrectSfx(); else playIncorrectSfx();
     const marks = [...(tally.marks ?? [])];
     marks[q.seq - 1] = isRight ? 'ok' : 'miss';
-    const nextTally = { ...tally, correctCount: tally.correctCount + (isRight ? 1 : 0), marks };
+    const load = [...(tally.load ?? [])];
+    load[q.seq - 1] = { ok: isRight, belt: result.data.correct_belt, worth: result.data.worth, q };
+    const nextTally = { ...tally, correctCount: tally.correctCount + (isRight ? 1 : 0), marks, load };
     setTimeout(() => {
       showRankedFeedback(attempt, mode, q, choice, result.data, nextTally);
     }, FEEDBACK_PAUSE_MS);
@@ -2157,6 +2166,7 @@ async function playRankedAttempt(attempt, mode, tally) {
     if (over) return;
     over = true;
     view.querySelectorAll('.belt').forEach((b) => { b.disabled = true; b.classList.toggle('picked', b === button); });
+    shipTo(view, button);
     submit(button.dataset.belt, button);
   }));
   return view;
@@ -2178,6 +2188,10 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
     : (response.outcome === 'timeout' ? t('Time ran out') : t('Almost. Now you know.'));
   const view = labPage(`
     <section class="lab-screen" data-ranked-music data-attempt-live>
+      ${answerScene({
+        belt: response.correct_belt, chosen, right, pkg: q.package,
+        stamp: promoCorrect ? '' : `${response.worth > 0 ? '+' : ''}${response.worth} ${t('points')}`,
+      }, { esc, beltPaint, beltName })}
       <div class="rq-head">
       <div class="rq-mark ${right ? 'good' : 'bad'}" aria-hidden="true">${right ? ICONS.verdictGood : ICONS.verdictBad}</div>
       <div class="rq-head-text">
@@ -2185,13 +2199,11 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
       ${mode === 'promotion'
         ? (promoCorrect
           ? `<p class="rq-worth">${esc(tally.correctCount)} ${esc(t('of'))} ${esc(tally.correctCount)} ${esc(t('right.'))} ${q.seq < tally.total ? `${esc(tally.total - q.seq)} ${esc(t(tally.total - q.seq === 1 ? 'question to go.' : 'questions to go.'))}` : esc(t('That was the last one.'))}</p>`
-          : `<p class="rq-worth bad">${response.worth} ${esc(t('points'))} · ${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`)
-        : `<p class="rq-worth ${right ? 'good' : 'bad'}">${response.worth > 0 ? '+' : ''}${response.worth} ${esc(t('points'))} · ${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`}
+          : `<p class="rq-worth bad">${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`)
+        : `<p class="rq-worth ${right ? 'good' : 'bad'}">${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`}
       </div>
       </div>
-      ${q.package
-        ? packageOnBelt(q.package) + beltHero(response.correct_belt, esc(packageTitle(q.package, t)))
-        : beltHero(response.correct_belt, `${esc(where.service)} · ${esc(where.code)}`)}
+      ${goesTo(q.package ? esc(packageTitle(q.package, t)) : `${esc(where.service)} · ${esc(where.code)}`, response.correct_belt)}
       ${right ? '' : `<div class="rq-cmp">
         ${response.outcome === 'timeout'
           ? `<div><span>${esc(t('Your choice'))}</span><small>${esc(t('none sent in time'))}</small></div>`
@@ -2259,6 +2271,11 @@ function beltHero(belt, routeHtml) {
       </div>`;
 }
 
+// The same answer in words, under the picture of the belt.
+function goesTo(routeHtml, belt) {
+  return `<p class="ship-goes">${routeHtml} ${esc(t('goes to'))} <b>${esc(belt)}</b></p>`;
+}
+
 function rqChip(belt) {
   return `<span class="chip" data-belt="${esc(belt)}" style="${esc(beltPaint(belt))}">${beltName(belt, esc)}</span>`;
 }
@@ -2324,21 +2341,37 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
   // What the match did to the balance, after the quit penalty and the cap:
   // the same difference the breakdown below adds up to, said once, large.
   const gain = result.points_after - result.points_before;
-  const gainSign = gain > 0 ? '+' : gain < 0 ? '−' : '';
+  const signed = (value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${language.number(Math.abs(value))}`;
   const gainTone = gain > 0 ? 'good' : gain < 0 ? 'lost' : 'flat';
   // Where the balance now stands on the way to the next badge. The card on
   // this screen used to measure only the right answers.
   const now = { badge: result.badge_after, points: result.points_after };
   const climb = badgeProgress(now);
+  // What is on the truck, question by question, and what a tap says of each.
+  const load = Array.from({ length: tally.total }, (_, i) => {
+    const one = tally.load?.[i];
+    const number = t('Question {n}', { n: i + 1 });
+    if (!one) return { ok: false, label: `${number}: ${t('not answered')}`, detail: `${number}: ${t('not answered')}.` };
+    const where = destinationLine(one.q);
+    const what = one.q.package ? packageTitle(one.q.package, t) : `${where.service} · ${where.code}`;
+    return {
+      ok: one.ok,
+      color: beltLook(one.belt).bg,
+      label: `${number}: ${t(one.ok ? 'answered right' : 'missed')}`,
+      detail: `${number}: ${what} ${t('goes to')} ${one.belt}. ${signed(one.worth)} ${t('points')}.`,
+    };
+  });
   const view = labPage(`
     <section class="lab-screen">
       <p class="lab-eyebrow">${esc(t('Quiz Cup'))} · ${esc(t(quit ? 'attempt ended' : 'attempt finished'))}</p>
       <div class="home-spot rq-score">
-        <div class="rq-score-top">
-          <h1 class="lab-title rq-score-line"><b>${esc(tally.correctCount)}</b> ${esc(t('of'))} ${tally.total} ${esc(t('correct'))}</h1>
-          <span class="rq-gain ${gainTone}" id="rq-gain">${gainSign}${language.number(Math.abs(gain))} ${esc(t('points'))}</span>
-        </div>
-        <div class="profile-bar home-meter"><i style="width:${Math.round((tally.correctCount / tally.total) * 100)}%"></i></div>
+        ${/* Every question right: a full truck, and no figure says it better. */ ''}
+        <h1 class="lab-title rq-score-line">${tally.correctCount === tally.total
+          ? esc(t('A full load. Perfect!'))
+          : `<b>${esc(tally.correctCount)}</b> ${esc(t('of'))} ${tally.total} ${esc(t('on the truck'))}`}</h1>
+        <span class="rq-gain ${gainTone}" id="rq-gain"><b>${signed(gain)}</b> ${esc(t('points'))}</span>
+        ${truckMarkup(load, { esc, tap: true })}
+        <p class="ship-detail" id="rq-cell" role="status">${esc(t('Tap a box to see the answer.'))}</p>
       </div>
       ${result.final_outcome === 'season_close' ? `<p class="lab-intro" id="rq-season-close">${esc(t('The season closed before you finished. What you had scored counts, with no penalty.'))}</p>` : ''}
       ${result.final_outcome === 'disconnect' ? `<p class="lab-intro" id="rq-disconnect">${esc(t('The app lost contact with the server, so the match was closed. Questions already answered counted; one left unanswered counted as a timeout.'))}</p>` : ''}
@@ -2367,6 +2400,8 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
   `, 'ranked', () => showRankedResult(mode, result, tally, { quit, attemptId }));
   view.querySelector('#rq-done').addEventListener('click', showRanked);
   view.querySelector('#rq-board').addEventListener('click', showLeaderboard);
+  wireTruck(view, load.map((one) => one.detail), view.querySelector('#rq-cell'));
+  countUp(view.querySelector('#rq-gain b'), gain, signed);
   fillRankedNextStep(view);
   return view;
 }
@@ -3494,7 +3529,7 @@ function showCard() {
   const view = el(`
     <section class="screen quiz-card">
       ${quizHeader(cardIndex + 1, run.cards.length, true)}
-      ${card.package ? `<div class="rq-package">${packageDrawing(card.package, label)}</div>` : label ? labelMarkup(label, esc) : `
+      ${card.package ? `<div class="rq-package">${shipStage(packageDrawing(card.package, label), { bare: true })}</div>` : label ? shipStage(labelMarkup(label, esc)) : `
       <div class="quiz-route">
         <div class="p-line">${esc(serviceName(card.svc, card.destinationModifier, card.addressState))} &middot; ${esc(card.state)}</div>
         <div class="p-code">${renderRoutingCode(card.code)}</div>
@@ -3558,6 +3593,7 @@ function showCard() {
         button.classList.add('belt-incorrect');
         playIncorrectSfx();
       }
+      shipTo(view, button);
       setTimeout(() => {
         showFeedback(clock.expired() ? timeoutCard(run) : answerCard(run, button.dataset.belt, clock.elapsed()));
       }, FEEDBACK_PAUSE_MS);
@@ -3603,6 +3639,7 @@ function showFeedback(response) {
   const view = el(`
     <section class="screen quiz-feedback ${right ? 'good' : 'bad'}">
       ${quizHeader(run.index, run.cards.length)}
+      ${answerScene({ belt: response.correctBelt, chosen: response.answered, right, pkg: response.package }, { esc, beltPaint, beltName })}
       <div class="quiz-verdict">
         <span class="rq-mark ${right ? 'good' : 'bad'}" aria-hidden="true">${right ? ICONS.verdictGood : ICONS.verdictBad}</span>
         <div>
@@ -3612,7 +3649,7 @@ function showFeedback(response) {
             : `<p class="quiz-auto">${esc(t('Nothing lost. This is practice.'))}</p>`}
         </div>
       </div>
-      ${response.package ? packageOnBelt(response.package) + beltHero(response.correctBelt, esc(packageTitle(response.package, t))) : beltHero(response.correctBelt, `<span class="p-line">${esc(serviceName(response.svc, response.destinationModifier, response.addressState))} &middot; ${esc(response.state)}</span> &middot; <span class="p-code">${renderRoutingCode(response.code)}</span>`)}
+      ${goesTo(response.package ? esc(packageTitle(response.package, t)) : `<span class="p-line">${esc(serviceName(response.svc, response.destinationModifier, response.addressState))} &middot; ${esc(response.state)}</span> &middot; <span class="p-code">${renderRoutingCode(response.code)}</span>`, response.correctBelt)}
       ${/* The wait for the next card, as something to watch instead of a
             sentence to read. It runs for the same 2.1 seconds the timer
             below does; with reduced motion the sentence stays instead. */ ''}
@@ -3663,7 +3700,8 @@ function showResults() {
   // needs the card.
   const missedIds = new Set(summary.missed.map((response) => response.id));
   const missedCards = run.cards.map((entry) => entry.card).filter((card) => missedIds.has(card.id));
-  renderResults(summary, saved, missedCards);
+  const load = run.responses.map((response) => ({ ok: response.outcome === 'correct', color: beltLook(response.correctBelt).bg }));
+  renderResults(summary, saved, missedCards, load);
 }
 
 // What was missed, card by card, or the line that says nothing was. Drawn
@@ -3730,7 +3768,7 @@ function startSupervisedTest(deckId, name) {
   showCard();
 }
 
-function renderResults(summary, saved, missedCards = []) {
+function renderResults(summary, saved, missedCards = [], load = []) {
   const elapsed = clockText(summary.totalMs);
 
   // #382: the practice results carry the app frame -- header and dock -- like
@@ -3745,6 +3783,7 @@ function renderResults(summary, saved, missedCards = []) {
         <div class="stat"><div class="big">${elapsed}</div><div class="label">${esc(t('Time'))}</div></div>
       </div>
       ${summary.deck ? `<div class="deckname">${esc(language.deckLabel(summary.deck))}</div>` : ''}
+      ${load.length ? truckMarkup(load, { esc }) : ''}
       ${saved ? '' : `<p class="warn">${esc(t('This result was not saved. This phone is not saving results.'))}</p>`}
       ${/* The next step, straight under the score: the same cards again,
             and only those. The screen used to end in "Back to main page",
@@ -3761,7 +3800,7 @@ function renderResults(summary, saved, missedCards = []) {
       <button id="again" class="${missedCards.length ? 'ghost' : 'primary'}">${esc(t('Back to main page'))}</button>
       <button id="viewlog" class="ghost">${esc(t('Shift log'))}</button>
     </section>
-  `, 'practice', () => renderResults(summary, saved, missedCards));
+  `, 'practice', () => renderResults(summary, saved, missedCards, load));
 
   view.querySelector('#retry-missed')?.addEventListener('click', () => {
     // An ordinary Practice run on those cards, under the deck they came

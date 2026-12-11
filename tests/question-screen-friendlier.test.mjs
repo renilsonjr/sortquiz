@@ -62,7 +62,7 @@ test('all three modes draw the row, each from its own answers', () => {
 });
 
 test('Ranked and Versus remember each answer by its question number', () => {
-  assert.match(app, /marks\[q\.seq - 1\] = isRight \? 'ok' : 'miss';\s*const nextTally = \{ \.\.\.tally, correctCount: tally\.correctCount \+ \(isRight \? 1 : 0\), marks \};/);
+  assert.match(app, /marks\[q\.seq - 1\] = isRight \? 'ok' : 'miss';[\s\S]*?const nextTally = \{ \.\.\.tally, correctCount: tally\.correctCount \+ \(isRight \? 1 : 0\), marks, load \};/);
   assert.match(versus, /marks\[q\.seq - 1\] = right \? 'ok' : 'miss';\s*duelMarks\.set\(state\.id, marks\);/);
 });
 
