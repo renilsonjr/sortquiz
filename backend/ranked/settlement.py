@@ -14,6 +14,7 @@ import dataclasses
 
 from backend.db import migrate
 from backend.ranked import flags, scoring
+from backend.ranked_bank import dok
 
 
 class SettlementError(Exception):
@@ -101,7 +102,7 @@ def _settle(conn, attempt_id, clock) -> tuple[scoring.Settlement, bool]:
     )
     answers = migrate.fetch_all(
         conn,
-        "SELECT qv.difficulty, aa.answer FROM attempt_answers aa"
+        "SELECT qv.bank_key, qv.difficulty, aa.answer FROM attempt_answers aa"
         " JOIN question_versions qv ON qv.id = aa.question_version_id"
         " WHERE aa.attempt_id = %s ORDER BY aa.seq",
         (attempt_id,),
@@ -110,7 +111,10 @@ def _settle(conn, attempt_id, clock) -> tuple[scoring.Settlement, bool]:
         balance["current_points"],
         attempt["mode"],
         attempt["final_outcome"],
-        [(row["difficulty"], row["answer"]) for row in answers],
+        [
+            (scoring.DOK if dok.is_dok(row["bank_key"]) else row["difficulty"], row["answer"])
+            for row in answers
+        ],
     )
     if attempt["season_frozen_at"] is not None:
         # phase ownership: a result arriving after its season's points became

@@ -13,6 +13,9 @@ from backend.ranked import standings as ranked_standings
 # outage_void) are finalized too but excluded by the outcome filter;
 # tie-breaks (mode 'tiebreak', hidden until a round closes) never match.
 #
+# A question of the DOK bank is not one of the nine (#619), and a promotion
+# made of them is not a score on the chart (#620): neither counts here.
+#
 # The grade is in `answer`. `outcome` is written as 'unsent' when the
 # question is sent and the table never lets it change, so counting it found
 # 0 correct for every attempt the engine recorded (seen 2026-11-21).
@@ -21,11 +24,15 @@ _BEST_RANKED_SQL = """
     FROM (
         SELECT aa.attempt_id,
                COALESCE((SELECT NULLIF(count(*), 0) FROM assignment_questions aq
-                         WHERE aq.assignment_id = a.assignment_id), 15) AS total,
+                         JOIN question_versions v ON v.id = aq.question_version_id
+                         WHERE aq.assignment_id = a.assignment_id
+                           AND v.bank_key NOT LIKE 'dok-%%'), 15) AS total,
                COUNT(*) FILTER (WHERE aa.answer = 'correct') AS correct
         FROM attempt_answers aa
         JOIN attempts a ON a.id = aa.attempt_id
+        JOIN question_versions qv ON qv.id = aa.question_version_id
         WHERE a.account_id = %s
+          AND qv.bank_key NOT LIKE 'dok-%%'
           AND a.state = 'finalized'
           AND a.mode IN ('normal', 'promotion')
           AND a.final_outcome IN ('completed', 'quit', 'disconnect', 'season_close')

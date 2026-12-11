@@ -34,7 +34,7 @@ test('the climb is read from the balance the server confirmed', () => {
 });
 
 test('the breakdown and its notices are all still on the screen', () => {
-  assert.match(result, /rankedSum\(result, quit\)/);
+  assert.match(result, /rankedSum\(result, quit, tally\.bonus\?\.worth \?\? 0\)/);
   assert.match(result, /id="rq-season-close"/);
   assert.match(result, /id="rq-disconnect"/);
   assert.match(result, /droppedBadge \? boardNotice\(/);

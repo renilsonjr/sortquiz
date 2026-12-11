@@ -7,7 +7,7 @@ from unittest import mock
 
 from backend.db import migrate, settings
 from backend.ranked import belt_options, engine, modes, settlement
-from backend.ranked_bank import bag_chart, packages
+from backend.ranked_bank import bag_chart, dok, packages
 from backend.tests.ranked_helpers import make_unconstrained_bank
 from backend.tests.test_ranked_clock import FakeClock
 
@@ -64,7 +64,7 @@ class RankedEngineTests(unittest.TestCase):
             self.conn, attempt_id, clock=self.clock, bank=self.bank
         )
         self.assertEqual(view.seq, seq)
-        if view.package is not None and choice == CORRECT:
+        if (view.package or view.answers) and choice == CORRECT:
             choice = self._package_of(attempt_id, seq).correct_belt
         result = engine.submit_answer(
             self.conn, attempt_id, seq, choice, clock=self.clock, bank=self.bank
@@ -84,7 +84,7 @@ class RankedEngineTests(unittest.TestCase):
             (attempt_id, seq),
         )
         key = (row["bank_key"], row["content_sha256"])
-        return packages.find(*key) or bag_chart.find(*key)
+        return packages.find(*key) or bag_chart.find(*key) or dok.find(*key)
 
     def test_full_happy_path_reaches_terminal_pending(self):
         self._open_season()
@@ -1031,7 +1031,7 @@ class RankedEngineTests(unittest.TestCase):
             "SELECT qv.difficulty, count(*) AS n FROM assignment_questions aq"
             " JOIN attempts a ON a.assignment_id = aq.assignment_id"
             " JOIN question_versions qv ON qv.id = aq.question_version_id"
-            " WHERE a.id = %s GROUP BY qv.difficulty",
+            " WHERE a.id = %s AND qv.bank_key NOT LIKE 'dok-%%' GROUP BY qv.difficulty",
             (attempt_id,),
         )
         return {row["difficulty"]: row["n"] for row in rows}
@@ -1062,7 +1062,7 @@ class RankedEngineTests(unittest.TestCase):
                     self._difficulties(attempt_id), {"easy": 5, "medium": 5, "hard": 5}
                 )
 
-    def test_pre_season_2_plays_nine_questions_and_ends_on_the_ninth(self):
+    def test_pre_season_2_plays_nine_questions_and_a_bonus(self):
         account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2)
         self.assertEqual(engine.entry_status(self.conn, account_id).questions, 9)
         attempt_id = engine.start_attempt(
@@ -1071,11 +1071,97 @@ class RankedEngineTests(unittest.TestCase):
         self.assertEqual(
             self._difficulties(attempt_id), {"easy": 3, "medium": 3, "hard": 3}
         )
-        for seq in range(1, 9):
+        self.assertEqual(
+            engine.quiz_shape(self.conn, attempt_id), engine.QuizShape(9, bonus_after=5)
+        )
+        for seq in range(1, 10):
+            view = engine.current_question(
+                self.conn, attempt_id, clock=self.clock, bank=self.bank
+            )
+            self.assertEqual(bool(view.answers), seq == 6)
+            self.assertEqual(view.seconds, 20 if seq == 6 else 10)
+            self.assertEqual(
+                (view.deadline_at - self.clock.now()).total_seconds(), view.seconds
+            )
             self.assertEqual(self._play_one(attempt_id, seq).next_seq, seq + 1)
-        self.assertTrue(self._play_one(attempt_id, 9).finished)
+        self.assertTrue(self._play_one(attempt_id, 10).finished)
         result = settlement.settle_attempt(self.conn, attempt_id, clock=self.clock)
-        self.assertEqual(result.adjustment, 180)
+        self.assertEqual((result.raw_score, result.adjustment), (200, 200))
+
+    def _season_2_bonus(self):
+        """A quiz standing at its bonus question."""
+        account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2)
+        attempt_id = engine.start_attempt(
+            self.conn, account_id, clock=self.clock, bank=self.bank
+        )
+        for seq in range(1, 6):
+            self._play_one(attempt_id, seq)
+        return attempt_id
+
+    def test_a_missed_bonus_costs_nothing_and_the_quiz_goes_on(self):
+        attempt_id = self._season_2_bonus()
+        view = engine.current_question(self.conn, attempt_id, clock=self.clock, bank=self.bank)
+        question = self._package_of(attempt_id, 6)
+        wrong = next(one for one in view.options if one != question.correct.id)
+        result = engine.submit_answer(
+            self.conn, attempt_id, 6, wrong, clock=self.clock, bank=self.bank
+        )
+        self.assertEqual(
+            (result.correct, result.worth, result.difficulty, result.finished),
+            (False, 0, "dok", False),
+        )
+        self.assertEqual(
+            result.correct_answer, {"en": question.correct.en, "es": question.correct.es}
+        )
+        engine.quit_attempt(self.conn, attempt_id, clock=self.clock)
+        rows = migrate.fetch_all(
+            self.conn,
+            "SELECT qv.difficulty FROM attempt_answers aa JOIN question_versions qv"
+            " ON qv.id = aa.question_version_id WHERE aa.seq < 6",
+        )
+        from backend.ranked import scoring
+
+        earned = sum(scoring.answer_points(row["difficulty"], "correct") for row in rows)
+        settled = settlement.settle_attempt(self.conn, attempt_id, clock=self.clock)
+        self.assertEqual(settled.adjustment, earned - 10)
+
+    def test_a_bonus_that_runs_out_costs_nothing(self):
+        attempt_id = self._season_2_bonus()
+        for _ in range(20):
+            self.clock.advance(1)
+            engine.heartbeat(self.conn, attempt_id, clock=self.clock)
+        with self.assertRaises(engine.AnswerRejectedError):
+            engine.submit_answer(
+                self.conn, attempt_id, 6, None, clock=self.clock, bank=self.bank
+            )
+        self.clock.advance(1)
+        result = engine.submit_answer(
+            self.conn, attempt_id, 6, None, clock=self.clock, bank=self.bank
+        )
+        self.assertEqual((result.outcome, result.worth), ("timeout", 0))
+
+    def test_what_the_page_is_sent_does_not_say_which_answer_is_right(self):
+        attempt_id = self._season_2_bonus()
+        view = engine.current_question(self.conn, attempt_id, clock=self.clock, bank=self.bank)
+        self.assertEqual([one["id"] for one in view.answers], view.options)
+        self.assertEqual({frozenset(one) for one in view.answers}, {frozenset(("id", "en", "es"))})
+        again = engine.current_question(self.conn, attempt_id, clock=self.clock, bank=self.bank)
+        self.assertEqual(again, view)
+
+    def test_the_next_bonus_is_not_the_one_just_asked(self):
+        attempt_id = self._season_2_bonus()
+        account_id = migrate.fetch_one(
+            self.conn, "SELECT account_id FROM attempts WHERE id = %s", (attempt_id,)
+        )["account_id"]
+        key = self._package_of(attempt_id, 6).canonical_id
+        self.assertEqual(engine._last_bonus(self.conn, account_id), key)
+        self.assertNotIn(key, {dok.draw_bonus(key).canonical_id for _ in range(300)})
+
+    def test_season_1_has_no_bonus(self):
+        _, attempt_id = self._start()
+        self.assertEqual(
+            engine.quiz_shape(self.conn, attempt_id), engine.QuizShape(15, bonus_after=None)
+        )
 
     def _package_views(self, attempt_id, count):
         """Play the quiz; return the package questions seen, as (seq, view)."""
@@ -1100,7 +1186,7 @@ class RankedEngineTests(unittest.TestCase):
                     attempt_id = engine.start_attempt(
                         self.conn, account_id, clock=self.clock, bank=self.bank
                     )
-                (seq, view), = self._package_views(attempt_id, 9)
+                (seq, view), = self._package_views(attempt_id, 10)
                 self.assertEqual(view.package, package.shown())
                 self.assertIn(package.correct_belt, view.options)
                 # a bag has no label; the rest show one
@@ -1119,7 +1205,7 @@ class RankedEngineTests(unittest.TestCase):
                     self._difficulties(attempt_id), {"easy": 3, "medium": 3, "hard": 3}
                 )
                 bags = []
-                for seq in range(1, 10):
+                for seq in range(1, 11):
                     view = engine.current_question(
                         self.conn, attempt_id, clock=self.clock, bank=self.bank
                     )
@@ -1157,7 +1243,8 @@ class RankedEngineTests(unittest.TestCase):
             self.conn,
             "SELECT aq.options FROM assignment_questions aq JOIN question_versions qv"
             " ON qv.id = aq.question_version_id"
-            " WHERE qv.bank_key <> 'pkg-damaged' AND qv.bank_key NOT LIKE 'bag-%%'",
+            " WHERE qv.bank_key <> 'pkg-damaged' AND qv.bank_key NOT LIKE 'bag-%%'"
+            " AND qv.bank_key NOT LIKE 'dok-%%'",
         )
         self.assertEqual([sorted(row["options"]) for row in rows], [["GOLD", "GREY"]] * 7)
 
@@ -1183,14 +1270,14 @@ class RankedEngineTests(unittest.TestCase):
         attempt_id = engine.start_attempt(
             self.conn, account_id, clock=self.clock, bank=self.bank
         )
-        for seq in range(1, 9):
+        for seq in range(1, 10):
             self._play_one(attempt_id, seq)
         self.clock.advance(11)
         with self.assertRaises(engine.AttemptEndedError):
             engine.heartbeat(self.conn, attempt_id, clock=self.clock)
         self.assertEqual(self._attempt_row(attempt_id)["final_outcome"], "completed")
 
-    def test_a_season_2_promotion_needs_all_nine(self):
+    def test_a_season_2_promotion_is_five_dok_questions_all_right(self):
         account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2, self.TWO)
         migrate.execute(
             self.conn,
@@ -1201,10 +1288,39 @@ class RankedEngineTests(unittest.TestCase):
         attempt_id = engine.start_attempt(
             self.conn, account_id, clock=self.clock, bank=self.bank, mode="promotion"
         )
-        for seq in range(1, 10):
-            self._play_one(attempt_id, seq)
+        self.assertEqual(engine.entry_status(self.conn, account_id).promotion_questions, 5)
+        self.assertEqual(
+            engine.quiz_shape(self.conn, attempt_id), engine.QuizShape(5, bonus_after=None)
+        )
+        self.assertEqual(len({self._package_of(attempt_id, seq) for seq in range(1, 6)}), 5)
+        for seq in range(1, 6):
+            view = engine.current_question(
+                self.conn, attempt_id, clock=self.clock, bank=self.bank
+            )
+            self.assertEqual((len(view.answers), view.seconds), (4, 20))
+            last = self._play_one(attempt_id, seq)
+        self.assertTrue(last.finished)
         result = settlement.settle_attempt(self.conn, attempt_id, clock=self.clock)
         self.assertEqual((result.points_after, result.badge_after), (1001, "Bronze"))
+
+    def test_the_first_miss_of_a_season_2_promotion_ends_it_and_costs_ten(self):
+        account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2, self.TWO)
+        migrate.execute(
+            self.conn,
+            "INSERT INTO balances (account_id, current_points) VALUES (%s, 1000)",
+            (account_id,),
+        )
+        self.conn.commit()
+        attempt_id = engine.start_attempt(
+            self.conn, account_id, clock=self.clock, bank=self.bank, mode="promotion"
+        )
+        self._play_one(attempt_id, 1)
+        result = engine.submit_answer(
+            self.conn, attempt_id, 2, "not an answer", clock=self.clock, bank=self.bank
+        )
+        self.assertEqual((result.finished, result.worth), (True, -10))
+        settled = settlement.settle_attempt(self.conn, attempt_id, clock=self.clock)
+        self.assertEqual((settled.points_after, settled.badge_after), (990, "Iron"))
 
     def test_an_attempt_open_when_the_rules_change_ends_on_its_own_last_question(self):
         _, attempt_id = self._start()

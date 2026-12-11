@@ -40,7 +40,7 @@ test('the numbers match what the server and the engine use', () => {
 test('the Quiz Cup rules say how long the quiz is this season', () => {
   const nine = rulesSheetMarkup('ranked', en, esc, 9);
   assert.match(nine, /9 questions: 3 Easy, 3 Medium, 3 Hard\./);
-  assert.match(nine, /9 out of 9 moves you up/);
+  assert.match(nine, /5 out of 5 moves you up/);
   assert.match(rulesSheetMarkup('ranked', en, esc), /15 questions: 5 Easy, 5 Medium, 5 Hard\./);
   assert.match(rulesButtonMarkup('ranked', en, esc, 9), /data-questions="9"/);
 });

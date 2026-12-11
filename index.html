@@ -53,6 +53,7 @@
 <link rel="modulepreload" href="src/progressScreens.js">
 <link rel="modulepreload" href="src/label.js">
 <link rel="modulepreload" href="src/bagChart.js">
+<link rel="modulepreload" href="src/wordQuestion.js">
 <link rel="modulepreload" href="src/packages.js">
 <link rel="modulepreload" href="src/shipScene.js">
 <link rel="modulepreload" href="src/weakSpots.js">
@@ -2782,6 +2783,40 @@
   .pkg-torn::before { content: ""; grid-area: 1 / 1; z-index: -1; position: relative; align-self: center; top: 28px; height: 80px; margin: 0 -8px; background: #2b1a0d; clip-path: polygon(0 42%, 9% 12%, 18% 36%, 30% 6%, 42% 34%, 55% 10%, 67% 38%, 80% 8%, 91% 30%, 100% 14%, 100% 62%, 90% 88%, 78% 64%, 66% 94%, 54% 70%, 41% 96%, 29% 68%, 17% 92%, 8% 66%, 0 84%); }
   .pkg-torn-top { clip-path: polygon(0 0, 100% 0, 100% 64%, 91% 68%, 80% 62%, 67% 69%, 55% 63%, 42% 69%, 30% 62%, 18% 69%, 9% 63%, 0 68%); transform: translateY(-4px) rotate(-1.5deg); }
   .pkg-torn-bottom { clip-path: polygon(0 68%, 9% 63%, 18% 69%, 30% 62%, 42% 69%, 55% 63%, 67% 69%, 80% 62%, 91% 68%, 100% 64%, 100% 100%, 0 100%); transform: translateY(14px) rotate(2deg); }
+  /* A question answered in words: the bonus, all gold, and a promotion's. */
+  .wq-card { margin: 6px 0 0; padding: 18px; border: 1px solid var(--glass-border); border-radius: var(--r-md); background: var(--glass-surface-sub); }
+  .wq-card p { margin: 0; font-size: 14px; font-weight: 800; color: var(--muted); }
+  .wq-card h1 { margin: 8px 0 0; font-size: clamp(20px, 5.6vw, 25px); font-weight: 900; line-height: 1.2; letter-spacing: -.01em; text-align: left; }
+  .wq-card.bonus { border-color: #f4bd38; background: #f4bd38; color: #2b1c10; animation: wq-turn .38s cubic-bezier(.23, 1, .32, 1) both; }
+  .wq-card.bonus p, .wq-card.bonus h1 { color: #2b1c10; }
+  @keyframes wq-turn { from { transform: perspective(900px) rotateX(-70deg); opacity: 0; } }
+  .wq-answers { display: grid; gap: 10px; margin-top: 14px; }
+  .wq-ans { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border: 1px solid var(--glass-border); border-radius: 16px; background: var(--glass-surface-sub); color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; line-height: 1.25; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
+  .wq-ans:active { transform: scale(.96); }
+  .wq-ans b { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid currentColor; border-radius: 50%; font-size: 13px; }
+  .wq-ans:disabled { opacity: .5; }
+  .wq-ans.picked { opacity: 1; outline: 3px solid var(--ink); outline-offset: 2px; }
+  .wq-ans.belt-correct { opacity: 1; outline-color: var(--good); }
+  .wq-ans.belt-incorrect { opacity: 1; outline-color: var(--bad); }
+  .wq-asked { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--muted); }
+  .rq-cmp strong { text-align: right; }
+  .wq-lane { background: #8a5a1e; color: #fff; }
+  .ship-stamp.wq-stamp { background: #f4bd38; color: #2b1c10; }
+  .ship-cell.star:not(.miss) { background: #f4bd38; }
+  .ship-cell.star:not(.miss) b { background: #2b1c10; color: #f4bd38; }
+  .wq-burst { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; padding: 24px; border: 0; background: #f4bd38; color: #2b1c10; font: inherit; text-align: center; overflow: hidden; cursor: pointer; animation: wq-wipe .42s cubic-bezier(.23, 1, .32, 1) both; }
+  .wq-burst .wq-gift { width: 150px; overflow: visible; animation: wq-drop .48s .16s cubic-bezier(.34, 1.4, .64, 1) both; }
+  .wq-lid { transform-origin: 0 100%; transform-box: fill-box; animation: wq-lid .42s .72s cubic-bezier(.23, 1, .32, 1) both; }
+  .wq-up { transform-box: fill-box; animation: wq-up .52s .8s cubic-bezier(.23, 1, .32, 1) both; }
+  .wq-burst strong { max-width: 6.5em; font-size: 46px; font-weight: 900; line-height: .95; letter-spacing: -.03em; animation: ship-pop .3s .52s cubic-bezier(.23, 1, .32, 1) both; }
+  .wq-burst span { font-size: 17px; font-weight: 800; animation: ship-pop .3s .64s cubic-bezier(.23, 1, .32, 1) both; }
+  .wq-burst em { position: absolute; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); font-size: 13px; font-style: normal; font-weight: 700; }
+  @keyframes wq-wipe { from { clip-path: circle(0 at 50% 45%); } to { clip-path: circle(120% at 50% 45%); } }
+  @keyframes wq-drop { from { transform: translateY(-120px) rotate(-9deg); opacity: 0; } }
+  @keyframes wq-lid { to { transform: rotate(-72deg); } }
+  @keyframes wq-up { from { transform: translateY(48px); opacity: 0; } }
+  @media (max-height: 700px) { .wq-card { padding: 14px; } .wq-answers { gap: 8px; margin-top: 10px; } .wq-ans { min-height: 54px; padding: 8px 12px; font-size: 15px; } }
+  @media (prefers-reduced-motion: reduce) { .wq-card.bonus, .wq-burst, .wq-burst *, .wq-burst strong, .wq-burst span { animation: none; } }
   /* A bag from the bag chart (#616): yellow, with a mesh pocket and a white
      patch sewn on with two rows of thread. */
   .hub-bag { width: 100%; max-width: 400px; margin: 0 auto; padding: 0 10px 12px; border-radius: 14px 14px 20px 20px; color: #1d1800; background: radial-gradient(120% 60% at 18% 0, rgba(255, 255, 255, .34), transparent 60%), linear-gradient(100deg, transparent 60%, rgba(140, 92, 0, .26)), repeating-linear-gradient(0deg, rgba(120, 80, 0, .13) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .13) 0 1px, transparent 1px 3px), #f2bd05; box-shadow: inset 0 0 0 1px #c79400; }

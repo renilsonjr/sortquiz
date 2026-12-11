@@ -57,12 +57,12 @@ test('the ticks are decoration: the count is already said in words', () => {
 
 test('all three modes draw the row, each from its own answers', () => {
   assert.match(app, /\$\{progressRow\(total, run\.responses\.map\(\(response\) => \(response\.outcome === 'correct' \? 'ok' : 'miss'\)\), withTimer \? run\.index : -1\)\}/);
-  assert.match(app, /\$\{progressRow\(tally\.total, tally\.marks \?\? \[\], q\.seq - 1, \{ streak: mode !== 'promotion' \}\)\}/);
+  assert.match(app, /\$\{progressRow\(tally\.total, tally\.marks \?\? \[\], number - 1, \{ streak: mode !== 'promotion' \}\)\}/);
   assert.match(versus, /\$\{progressRow\(q\.of, duelMarks\.get\(state\.id\) \?\? \[\], q\.seq - 1\)\}/);
 });
 
 test('Ranked and Versus remember each answer by its question number', () => {
-  assert.match(app, /marks\[q\.seq - 1\] = isRight \? 'ok' : 'miss';[\s\S]*?const nextTally = \{ \.\.\.tally, correctCount: tally\.correctCount \+ \(isRight \? 1 : 0\), marks, load \};/);
+  assert.match(app, /if \(!bonus\) marks\[number - 1\] = isRight \? 'ok' : 'miss';[\s\S]*?const nextTally = [\s\S]*?: \{ \.\.\.tally, correctCount: tally\.correctCount \+ \(isRight \? 1 : 0\), marks, load \};/);
   assert.match(versus, /marks\[q\.seq - 1\] = right \? 'ok' : 'miss';\s*duelMarks\.set\(state\.id, marks\);/);
 });
 

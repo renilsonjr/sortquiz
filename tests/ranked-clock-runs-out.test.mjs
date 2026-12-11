@@ -47,7 +47,7 @@ test('#428 zero stops the clock and runs out', () => {
 
 test('#428 the belts go first, then the cue says what happened', () => {
   const fn = play.slice(play.indexOf('function runOut()'), play.indexOf('async function submit('));
-  assert.match(fn, /view\.querySelectorAll\('\.belt'\)\.forEach\(\(b\) => \{ b\.disabled = true; \}\);/);
+  assert.match(fn, /belts\.forEach\(\(b\) => \{ b\.disabled = true; \}\);/);
   assert.match(fn, /cue\.textContent = t\('Time ran out'\); cue\.classList\.add\('over'\);/);
   // Order matters: the controls stop before the words change, so nothing is
   // pressable while the screen still says "Where does this go?".
@@ -70,7 +70,7 @@ test('#428 one submit serves the press and the clock', () => {
 test('#428 the question can only end once', () => {
   // The clock can reach zero while a press is in flight.
   assert.match(play, /let over = false;/);
-  const click = play.slice(play.indexOf("querySelectorAll('.belt').forEach((button) => button.addEventListener('click'"));
+  const click = play.slice(play.indexOf("belts.forEach((button) => button.addEventListener('click'"));
   assert.match(click, /if \(over\) return;\s*\n\s*over = true;/);
 });
 

@@ -60,11 +60,11 @@ test('#426 both heartbeats are held', () => {
 });
 
 test('#426 every screen the attempt runs behind carries the marker', () => {
-  // The question, the feedback between questions, the quit confirmation and
-  // the tie-break round. Counted, so a new one cannot be added without a
+  // The question, the feedback between questions, the bonus announcement, the quit
+  // confirmation and the tie-break round. Counted, so a new one cannot be added without a
   // decision about the beat.
   const marked = app.match(/<section class="lab-screen"[^>]*data-attempt-live>/g) ?? [];
-  assert.equal(marked.length, 4, `expected 4 marked screens, found ${marked.length}`);
+  assert.equal(marked.length, 5, `expected 5 marked screens, found ${marked.length}`);
   assert.match(body('showQuitConfirm'), /<section class="lab-screen" data-attempt-live>/);
   assert.match(app, /<section class="lab-screen" id="tb-play" data-attempt-live>/);
   assert.match(app, /<section class="lab-screen" id="rq-play" data-ranked-music data-attempt-live>/);

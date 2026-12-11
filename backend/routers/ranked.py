@@ -122,6 +122,7 @@ def entry(account: dict = Depends(current_account), conn=Depends(get_db)):
         "badge": entry_status.badge,
         "mode": entry_status.mode,
         "questions": entry_status.questions,
+        "promotion_questions": entry_status.promotion_questions,
     }
 
 
@@ -179,9 +180,10 @@ def start(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Active attempt exists"
         ) from None
+    shape = engine.quiz_shape(conn, attempt_id)
     return {
         "attempt_id": str(attempt_id), "capability": token, "mode": mode,
-        "questions": engine.question_count(conn, attempt_id),
+        "questions": shape.questions, "bonus_after": shape.bonus_after,
     }
 
 
@@ -259,6 +261,8 @@ def current(request: Request, attempt_id: str, account: dict = Depends(current_a
         "named_destination": view.named_destination,
         "options": view.options,
         "package": view.package,
+        "answers": view.answers,
+        "seconds": view.seconds,
     }
 
 
@@ -293,6 +297,8 @@ def answer(
         body["worth"] = result.worth
         body["explanation_en"] = result.explanation_en
         body["explanation_es"] = result.explanation_es
+        if result.correct_answer is not None:
+            body["correct_answer"] = result.correct_answer
     if result.finished and not engine.is_tiebreak_attempt(conn, attempt_id):
         # the final answer ended the attempt: apply and report its points now.
         # A tie-break has no points to apply and reveals nothing until its
