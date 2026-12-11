@@ -605,6 +605,11 @@ const ES = {
   'points to the cap again': 'puntos para volver al tope',
   'Earn them in ordinary Quiz Cup quizzes. Promotion comes back when you reach the cap.': 'Gánalos en pruebas normales de la Quiz Cup. El ascenso vuelve cuando llegues al tope.',
   'Promotion to': 'Ascenso a',
+  'Damaged box': 'Caja dañada',
+  'Bag with no label': 'Bolsa sin etiqueta',
+  'Bag with mixed packages': 'Bolsa con paquetes variados',
+  'Box {size} in, {pounds} lb': 'Caja de {size} pulgadas, {pounds} lb',
+  'Special packages · Twilight': 'Paquetes especiales · Twilight',
   '{n} questions. You need every one of them right.': '{n} preguntas. Necesitas acertarlas todas.',
   'One wrong answer or timeout ends the promotion right there, and that mistake deducts its points.': 'Una respuesta incorrecta o un tiempo agotado termina el ascenso en ese momento, y ese error resta sus puntos.',
   'Losing points drops you below the cap, so promotion is not available again until you earn them back.': 'Perder puntos te deja por debajo del tope, así que el ascenso no vuelve a estar disponible hasta que los recuperes.',
@@ -1177,6 +1182,7 @@ const SERVICE_ES = {
 };
 
 const DECK_ES = {
+  packages: ['Small sort y dañados', 'Cajas pequeñas, bolsas sin etiqueta y cajas dañadas'],
   // the Flash tests a supervisor gives (#567)
   'flash-five': ['Flash 1', 'Cinco que suelen clasificarse mal: Texas, California, Nueva York, Nueva Jersey e Illinois en aéreo de 2 días'],
   'flash-texas': ['Texas', 'Dónde Texas cambia de banda, en terrestre y en 3 días'],
@@ -1289,6 +1295,7 @@ export function createLanguage(storage) {
         'Hard · Twilight': 'Difícil · Twilight',
         'New York · Twilight': 'Nueva York · Twilight',
         'Read the label · Twilight': 'Lee la etiqueta · Twilight',
+        'Small sort and damaged · Twilight': 'Small sort y dañados · Twilight',
         'Weak spots · Twilight': 'Puntos débiles · Twilight',
       };
       return names[label] ?? label;
@@ -1301,6 +1308,8 @@ export function createLanguage(storage) {
       return source.split(',').map(part => STATE_NAMES_ES[part.trim()] ?? part.trim()).join(', ');
     },
     explanation(response) {
+      // A question about the package itself carries both languages.
+      if (response.package) return code === 'es' ? response.whyEs ?? response.why : response.why;
       // Next Day Air Early: the chart row says ALL 1DA EAM, the label says
       // EARLY 1+, and the sentence names what the player just read.
       if (response.code === 'ALL 1DA EAM' || response.destinationModifier === 'EAM') return code === 'es'

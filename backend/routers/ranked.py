@@ -258,6 +258,7 @@ def current(request: Request, attempt_id: str, account: dict = Depends(current_a
         "region_label": view.region_label,
         "named_destination": view.named_destination,
         "options": view.options,
+        "package": view.package,
     }
 
 

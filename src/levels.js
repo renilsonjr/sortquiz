@@ -21,7 +21,7 @@ function cardsFromChart(service, includeExceptions = false, filter = () => true)
     code,
     belt,
     referenceVersion: ROUTE_REFERENCE_VERSION,
-    confusions: BELTS.filter((other) => other !== belt && other !== 'CHECK'),
+    confusions: BELTS.filter((other) => other !== belt && other !== 'CHECK' && other !== 'GREY'),
     why: detail
       ? `${detail}. On the Twilight ${service} chart, ${state} ${code} goes to ${belt}.`
       // #387: the row says its own fact and stops. The advice that used to

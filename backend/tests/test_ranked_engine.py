@@ -6,7 +6,8 @@ import unittest
 from unittest import mock
 
 from backend.db import migrate, settings
-from backend.ranked import engine, modes, settlement
+from backend.ranked import belt_options, engine, modes, settlement
+from backend.ranked_bank import packages
 from backend.tests.ranked_helpers import make_unconstrained_bank
 from backend.tests.test_ranked_clock import FakeClock
 
@@ -63,6 +64,8 @@ class RankedEngineTests(unittest.TestCase):
             self.conn, attempt_id, clock=self.clock, bank=self.bank
         )
         self.assertEqual(view.seq, seq)
+        if view.package is not None and choice == CORRECT:
+            choice = self._package_of(attempt_id, seq).correct_belt
         result = engine.submit_answer(
             self.conn, attempt_id, seq, choice, clock=self.clock, bank=self.bank
         )
@@ -70,6 +73,17 @@ class RankedEngineTests(unittest.TestCase):
             # the final answer completes the attempt; there is no Next
             return result
         return engine.advance(self.conn, attempt_id, clock=self.clock)
+
+    def _package_of(self, attempt_id, seq):
+        row = migrate.fetch_one(
+            self.conn,
+            "SELECT qv.bank_key, qv.content_sha256 FROM assignment_questions aq"
+            " JOIN attempts a ON a.assignment_id = aq.assignment_id"
+            " JOIN question_versions qv ON qv.id = aq.question_version_id"
+            " WHERE a.id = %s AND aq.seq = %s",
+            (attempt_id, seq),
+        )
+        return packages.find(row["bank_key"], row["content_sha256"])
 
     def test_full_happy_path_reaches_terminal_pending(self):
         self._open_season()
@@ -1061,6 +1075,70 @@ class RankedEngineTests(unittest.TestCase):
         self.assertTrue(self._play_one(attempt_id, 9).finished)
         result = settlement.settle_attempt(self.conn, attempt_id, clock=self.clock)
         self.assertEqual(result.adjustment, 180)
+
+    def _package_views(self, attempt_id, count):
+        """Play the quiz; return the package questions seen, as (seq, view)."""
+        seen = []
+        for seq in range(1, count + 1):
+            view = engine.current_question(
+                self.conn, attempt_id, clock=self.clock, bank=self.bank
+            )
+            if view.package is not None:
+                seen.append((seq, view))
+            self._play_one(attempt_id, seq)
+        return seen
+
+    def test_a_season_2_quiz_has_exactly_one_package_question(self):
+        self._through_season(self.PRE_1, self.ONE, self.PRE_2)
+        for index, package in enumerate(
+            (packages.DAMAGED, packages.SMALL_BOXES[0], packages.NEAR_MISSES[0], packages.BAGS[0])
+        ):
+            with self.subTest(package=package.canonical_id):
+                account_id = self._make_account(f"PKG00{index}")
+                with mock.patch.object(packages, "draw", return_value=package):
+                    attempt_id = engine.start_attempt(
+                        self.conn, account_id, clock=self.clock, bank=self.bank
+                    )
+                (seq, view), = self._package_views(attempt_id, 9)
+                self.assertEqual(view.package, package.shown())
+                self.assertIn(package.correct_belt, view.options)
+                # a bag has no label; the rest show one
+                self.assertEqual(bool(view.routing_code), package.kind != "bag")
+
+    def test_season_1_has_no_package_question_and_never_offers_grey(self):
+        _, attempt_id = self._start()
+        self.assertEqual(self._package_views(attempt_id, 15), [])
+        rows = migrate.fetch_all(self.conn, "SELECT options FROM assignment_questions")
+        self.assertFalse(any("GREY" in row["options"] for row in rows))
+
+    def test_grey_is_a_wrong_option_on_season_2_route_questions(self):
+        account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2)
+        with mock.patch.object(packages, "draw", return_value=packages.DAMAGED):
+            engine.start_attempt(self.conn, account_id, clock=self.clock, bank=self.bank)
+        # the fixture bank routes only to GOLD, so every other option is GREY
+        rows = migrate.fetch_all(
+            self.conn,
+            "SELECT aq.options FROM assignment_questions aq JOIN question_versions qv"
+            " ON qv.id = aq.question_version_id WHERE qv.bank_key <> 'pkg-damaged'",
+        )
+        self.assertEqual([sorted(row["options"]) for row in rows], [["GOLD", "GREY"]] * 8)
+
+    def test_a_damaged_box_sent_by_its_label_is_wrong_and_costs_an_easy_miss(self):
+        account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2)
+        with mock.patch.object(packages, "draw", return_value=packages.DAMAGED), \
+                mock.patch.object(belt_options.SYSTEM_RANDOM, "randrange", return_value=0):
+            attempt_id = engine.start_attempt(
+                self.conn, account_id, clock=self.clock, bank=self.bank
+            )
+        view = engine.current_question(self.conn, attempt_id, clock=self.clock, bank=self.bank)
+        self.assertEqual(view.package, {"kind": "damaged"})
+        result = engine.submit_answer(
+            self.conn, attempt_id, 1, "GOLD", clock=self.clock, bank=self.bank
+        )
+        self.assertEqual(
+            (result.correct, result.correct_belt, result.worth), (False, "BLUE", -15)
+        )
+        self.assertIn("blue tote", result.explanation_en)
 
     def test_season_2_has_nine_and_the_ninth_running_out_ends_it(self):
         account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2, self.TWO)
