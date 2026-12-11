@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PACKAGE_DECK, SMALL_SORT, isSmallSort, packageMarkup, packageArt, packageTitle, selectPackageCards } from '../src/packages.js';
+import { PACKAGE_DECK, SMALL_SORT, hasLabel, isSmallSort, packageMarkup, packageArt, packageTitle, selectPackageCards } from '../src/packages.js';
 import { CHART } from '../src/chart.js?v=chart-destination-20261108-r2';
 import { parseRange } from '../src/conveyor/routes.js';
 import { buildOptions, createRun, answerCard, summarize } from '../src/quiz.js?v=chart-destination-20261108-r2';
@@ -111,7 +111,8 @@ test('a Quiz Cup bag, which the server sends with no route, still draws', () => 
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   const from = app.slice(app.indexOf('function questionLabel'));
   const body = from.slice(0, from.indexOf('\n}\n') + 2);
-  const draw = new Function('labelForQuestion', 'packageDrawing', 'esc', 'labelMarkup', 'destinationLine', `${body}; return questionLabel;`)(
+  const draw = new Function('hasLabel', 'labelForQuestion', 'packageDrawing', 'esc', 'labelMarkup', 'destinationLine', `${body}; return questionLabel;`)(
+    hasLabel,
     (q) => { if (!q.service) throw new Error('no label to draw'); return labelFor({ svc: q.service, state: q.region_label, code: q.routing_code }); },
     (pkg, label) => packageMarkup(pkg, { label, labelHtml: label ? labelMarkup(label, esc) : '', t: en, esc }),
     esc, labelMarkup, () => ({}),

@@ -27,7 +27,7 @@ test('the name is optional, offered from the list, and kept between tests', () =
   assert.match(picker, /t\(practiceName \? 'Change name' : 'Add a name'\)/);
   assert.match(picker, /displayName\(practiceName\)/);
   // The run is named from what the list shows, so the Shift log agrees.
-  assert.match(picker, /createRun\(\{ name: practiceName, cards: packages \? selectPackageCards\(\) : selectLevelCards\(deck\) \}\)/);
+  assert.match(picker, /createRun\(\{ name: practiceName, cards: special \? special\[1\]\(\) : selectLevelCards\(deck\) \}\)/);
   assert.match(fn('function showNameEntry'), /practiceName = nameInput\.value\.trim\(\);/);
 });
 

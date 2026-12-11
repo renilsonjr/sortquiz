@@ -36,7 +36,8 @@ import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom, INVITE_PARAM, inviteCode } from './versus/logic.js';
 import { answerScene, countUp, shipStage, shipTo, truckMarkup, wireTruck } from './shipScene.js';
-import { PACKAGE_DECK, packageMarkup, packageTitle, selectPackageCards } from './packages.js';
+import { BAG_DECK, selectBagCards } from './bagChart.js';
+import { PACKAGE_DECK, hasLabel, packageMarkup, packageTitle, selectPackageCards } from './packages.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 
 const app = document.getElementById('app');
@@ -172,7 +173,7 @@ function renderRoutingCode(value) {
 function answeredLine(r) {
   const route = `${esc(serviceName(r.svc, r.destinationModifier, r.addressState))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}`;
   if (!r.package) return route;
-  return esc(packageTitle(r.package, t)) + (r.package.kind === 'bag' ? '' : ` &middot; ${route}`);
+  return esc(packageTitle(r.package, t)) + (hasLabel(r.package) ? ` &middot; ${route}` : '');
 }
 
 // `addressState` is set on a question about a label whose address is in
@@ -1471,7 +1472,7 @@ function destinationLine(q, tag) {
 // a tie-break stay as they were.
 function questionLabel(q, seed, pill = '', { ride = false } = {}) {
   // a bag has no label to draw, and nothing to draw one from
-  const label = q.package?.kind === 'bag' ? null : labelForQuestion(q, seed);
+  const label = hasLabel(q.package) ? labelForQuestion(q, seed) : null;
   const head = pill ? `<span class="home-pill">${esc(pill)}</span>` : '';
   if (q.package) {
     return `<div class="rq-prompt rq-label rq-package">${head}${ride ? shipStage(packageDrawing(q.package, label), { bare: true }) : packageDrawing(q.package, label)}</div>`;
@@ -3378,6 +3379,10 @@ function showDeckPicker(name) {
             count: PACKAGE_DECK.questionCount,
             meta: t('{count} questions · {seconds}s each', { count: PACKAGE_DECK.questionCount, seconds: CARD_SECONDS }),
           })}
+          ${deckRow(BAG_DECK, {
+            count: BAG_DECK.questionCount,
+            meta: t('{count} questions · {seconds}s each', { count: BAG_DECK.questionCount, seconds: CARD_SECONDS }),
+          })}
         </div>
       </section>
       <section class="home-stripe">
@@ -3405,11 +3410,11 @@ function showDeckPicker(name) {
 
   view.querySelectorAll('.lab-choice[data-deck]').forEach((button) => {
     button.addEventListener('click', () => {
-      const packages = button.dataset.deck === PACKAGE_DECK.id;
-      const deck = packages ? PACKAGE_DECK : deckById(button.dataset.deck);
+      const special = [[PACKAGE_DECK, selectPackageCards], [BAG_DECK, selectBagCards]].find(([one]) => one.id === button.dataset.deck);
+      const deck = special?.[0] ?? deckById(button.dataset.deck);
       if (!deck) return;
       activeDeck = deck;
-      run = createRun({ name: practiceName, cards: packages ? selectPackageCards() : selectLevelCards(deck) });
+      run = createRun({ name: practiceName, cards: special ? special[1]() : selectLevelCards(deck) });
       showCard();
     });
   });
@@ -3518,7 +3523,7 @@ function showCard() {
   // 2026-12-02). It is drawn once per question and kept on the entry, so a
   // redraw (a language switch, a resume) shows the same label and not a new
   // one for the same question.
-  if (entry.card.package?.kind !== 'bag') entry.label ??= labelFor(entry.card);
+  if (hasLabel(entry.card.package)) entry.label ??= labelFor(entry.card);
   const { card, options, label } = entry;
   // Which card this render belongs to. Every handler below checks it before
   // acting, so a tap that was already queued when the card resolved cannot

@@ -165,13 +165,14 @@ def content_digest(question: PackageQuestion) -> str:
 
 
 def label_route(question: PackageQuestion, bank, *, attempt_id, seq) -> LabelRoute | None:
-    """What the label reads in this attempt; None for a bag, which has none.
+    """What the label reads in this attempt; None for a bag, which has no ZIP
+    label of its own (a hub bag carries its own words, in `shown`).
 
     Seeded by the attempt and the position, so a reload reads the same.
     Never a ZIP that happens to go to the answer's own belt: a damaged box
     headed for BLUE anyway would teach nothing.
     """
-    if question.kind == 'bag':
+    if question.kind in ('bag', 'hub_bag'):
         return None
     if question.route is not None:
         return question.route
