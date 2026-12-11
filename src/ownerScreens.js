@@ -33,7 +33,7 @@ export function createOwnerScreens(deps) {
         <aside class="lab-disclaimer">${esc(t('These are the only administrator powers this app has. Approving does not change anybody’s points, badge or history, and gives you no access to a player’s record.'))}</aside>
         <button id="owner-eligibility" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.prizeEligibility}</span>
-          <span><strong>${esc(t('Prize eligibility'))}</strong><small>${esc(t('Who may win a hat this season.'))}</small></span>
+          <span><strong>${esc(t('Prize eligibility'))}</strong><small>${esc(t('Who may win a prize this season.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">→</span>
         </button>
         <button id="owner-recovery" class="lab-choice" type="button">
@@ -134,7 +134,10 @@ export function createOwnerScreens(deps) {
     // open; after that the row is gone, like the launch after the launch.
     const seasonEnd = view.querySelector('#owner-season-end');
     api('/ranked/season').then((season) => {
-      if (season?.phase === 'pre_season') launch.hidden = false;
+      if (season?.phase === 'pre_season') {
+        launch.hidden = false;
+        nextSeasonLabel = `Season ${season.next_number ?? season.pre_season_number ?? 1}`;
+      }
       if (season?.phase === 'official' && season.status === 'open' && season.closes_at) {
         seasonEnd.hidden = false;
         view.querySelector('#owner-season-end-when').textContent =
@@ -194,7 +197,7 @@ export function createOwnerScreens(deps) {
     }
     const approvals = body.approvals ?? [];
     panel.innerHTML = `
-      <p class="lab-intro">${esc(t('Approved sorters may win one of the three hats. Each sorter holds one approved account. New approvals close when the season ends; you can still withdraw one afterwards.'))}</p>
+      <p class="lab-intro">${esc(t('Approved sorters may win one of the three prizes. Each sorter holds one approved account. New approvals close when the season ends; you can still withdraw one afterwards.'))}</p>
       ${body.approvals_open ? `
         <div class="owner-form">
           <h2 class="lab-eyebrow">${esc(t('Approve a sorter'))}</h2>
@@ -253,7 +256,7 @@ export function createOwnerScreens(deps) {
       <section class="lab-screen">
         <p class="lab-eyebrow">${esc(t('Owner'))}</p>
         <h1 class="lab-title">${esc(t('Withdraw'))} ${esc(username)}?</h1>
-        <p class="lab-intro">${esc(t('They leave the standings and cannot win a hat this season. Their points, badge and history do not change, and they can go on playing. You can approve this sorter again while the season is open.'))}</p>
+        <p class="lab-intro">${esc(t('They leave the standings and cannot win a prize this season. Their points, badge and history do not change, and they can go on playing. You can approve this sorter again while the season is open.'))}</p>
         <button id="withdraw-keep" class="primary">${esc(t('Keep it'))}</button>
         <button id="withdraw-go" class="ghost owner-danger">${esc(t('Withdraw approval'))}</button>
       </section>
@@ -729,7 +732,8 @@ export function createOwnerScreens(deps) {
   // says 428). The console block in infra/azure/rollout-runbook.md does the
   // same thing and stays as the way round if this screen ever fails.
   const LAUNCH_WORD = 'LAUNCH';
-  const DEFAULT_SEASON_LABEL = 'Season 1';
+  // The next season's name: Season 1 the first time, then Season 2 (#621).
+  let nextSeasonLabel = 'Season 1';
 
   function showOwnerLaunch(message = null, bad = false) {
     stopQuizClock();
@@ -747,7 +751,7 @@ export function createOwnerScreens(deps) {
         </div>
         <label class="field">
           <span>${esc(t('Season name'))}</span>
-          <input id="launch-label" type="text" autocomplete="off" value="${esc(DEFAULT_SEASON_LABEL)}">
+          <input id="launch-label" type="text" autocomplete="off" value="${esc(nextSeasonLabel)}">
         </label>
         <p class="lab-study-meta">${esc(t('Players see this name on the leaderboard.'))}</p>
         <label class="field">
@@ -813,7 +817,7 @@ export function createOwnerScreens(deps) {
         <div class="delete-warn">
           <h2>${esc(t('What moves with it'))}</h2>
           <p>${esc(t('Quiz Cup stops taking new quizzes at 11:59 p.m. Eastern that day. A quiz already started gets 5 more minutes.'))}</p>
-          <p>${esc(t('Hat approvals close at the same moment.'))}</p>
+          <p>${esc(t('Prize approvals close at the same moment.'))}</p>
           <p>${esc(t('Players were told the old date. Pin a notice so nobody is caught out.'))}</p>
         </div>
         <label class="field">
@@ -924,14 +928,14 @@ export function createOwnerScreens(deps) {
     }
     if (body.cases.length === 0) {
       panel.innerHTML = `<div class="owner-form"><h2 class="lab-eyebrow">${esc(t('Nothing waiting'))}</h2>
-        <p class="lab-intro">${esc(t('A tie comes here only when the rules say so: still tied after the last round, no fresh questions left, or several players who did not finish competing for fewer hats.'))}</p></div>`;
+        <p class="lab-intro">${esc(t('A tie comes here only when the rules say so: still tied after the last round, no fresh questions left, or several players who did not finish competing for fewer prizes.'))}</p></div>`;
       return;
     }
     panel.innerHTML = `
-      <aside class="lab-disclaimer">${esc(t('These ties could not be settled by a quiz, so the rules send them to you. Choose who takes the hats. Your choice is final, and it changes nobody\u2019s points, badge or tie-break results.'))}</aside>
+      <aside class="lab-disclaimer">${esc(t('These ties could not be settled by a quiz, so the rules send them to you. Choose who takes the prizes. Your choice is final, and it changes nobody\u2019s points, badge or tie-break results.'))}</aside>
       ${body.cases.map((c) => `
         <div class="owner-form sel-case" data-group="${esc(c.group_id)}" data-hats="${c.hats}">
-          <p class="lab-eyebrow">${c.hats} ${esc(c.hats === 1 ? t('hat') : t('hats'))} \u00b7 ${language.number(c.tied_points)} ${esc(t('points each'))}</p>
+          <p class="lab-eyebrow">${c.hats} ${esc(c.hats === 1 ? t('prize') : t('prizes'))} \u00b7 ${language.number(c.tied_points)} ${esc(t('points each'))}</p>
           <ul class="sel-list">${c.players.map((p) => `
             <li><label><input type="checkbox" value="${esc(p.account_id)}" data-name="${esc(p.username)}">
               <b>${esc(p.username)}</b> <small>#${esc(p.tag)}</small></label>
@@ -962,9 +966,9 @@ export function createOwnerScreens(deps) {
     const view = labPage(`
       <section class="lab-screen">
         <p class="lab-eyebrow">${esc(t('Owner'))}</p>
-        <h1 class="lab-title">${esc(t('Give the hat to'))} ${esc(names.join(', '))}?</h1>
+        <h1 class="lab-title">${esc(t('Give the prize to'))} ${esc(names.join(', '))}?</h1>
         <p class="lab-intro">${esc(others.length
-          ? `${others.join(', ')} ${t('does not take a hat this season.')}`
+          ? `${others.join(', ')} ${t('does not take a prize this season.')}`
           : '')} ${esc(t('This cannot be undone from the app. Nobody\u2019s points, badge or tie-break results change.'))}</p>
         <button id="sel-back-to" class="primary">${esc(t('Go back'))}</button>
         <button id="sel-record" class="ghost owner-danger">${esc(t('Record my choice'))}</button>

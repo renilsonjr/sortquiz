@@ -67,7 +67,7 @@ class SeasonNoticeTests(unittest.TestCase):
         self.assertEqual(
             set(response.json()),
             {"started", "label", "started_at", "closes_at",
-             "announced_start", "announced_end"},
+             "announced_start", "announced_end", "number", "prize"},
         )
 
     def test_before_a_launch_it_says_so_with_only_the_announced_dates(self):
@@ -82,10 +82,9 @@ class SeasonNoticeTests(unittest.TestCase):
         # the owner's announcement (#452): Dec 1, 2026 00:00 Eastern = 05:00 UTC
         self.assertEqual(body["announced_start"], "2026-12-01T05:00:00+00:00")
         self.assertEqual(body["announced_end"], "2027-01-01T04:59:00+00:00")
+        self.assertEqual((body["number"], body["prize"]), (1, "hat"))
 
-    def test_after_the_next_pre_season_opens_it_still_gives_the_season_end(self):
-        # the newest season is then a Pre-Season with no end at all; the
-        # notice is about the official season and keeps that season's end
+    def _season_1_then_pre_season_2(self):
         conn = migrate.connect(self.conninfo)
         self.addCleanup(conn.close)
         ids = [
@@ -113,7 +112,26 @@ class SeasonNoticeTests(unittest.TestCase):
         self.addCleanup(remove)
         self._refuse_every_sweep()
 
+    def test_in_pre_season_2_it_announces_season_2(self):
+        # owner, 2026-12-10 (#621): January 14, 2027 00:00 Eastern to
+        # February 28, 23:59 Eastern; the prize is provisional
+        self._season_1_then_pre_season_2()
+
         body = self.client.get("/api/ranked/season/notice").json()
+
+        self.assertFalse(body["started"])
+        self.assertEqual(
+            (body["number"], body["announced_start"], body["announced_end"], body["prize"]),
+            (2, "2027-01-14T05:00:00+00:00", "2027-03-01T04:59:00+00:00", "sweatshirt"),
+        )
+
+    def test_with_no_next_season_announced_it_still_gives_the_season_end(self):
+        # the newest season is then a Pre-Season with no end at all; the
+        # notice is about the official season and keeps that season's end
+        self._season_1_then_pre_season_2()
+
+        with mock.patch.dict("backend.ranked.launch.SCHEDULE", clear=True):
+            body = self.client.get("/api/ranked/season/notice").json()
 
         self.assertTrue(body["started"])
         self.assertEqual(body["label"], "Notice Season")

@@ -44,7 +44,7 @@ test('the button waits for exactly the number of hats', () => {
 
 test('the confirmation names who takes no hat, and going back is the easy answer', () => {
   const confirm = fn('function confirmSelection');
-  assert.match(confirm, /does not take a hat this season/);
+  assert.match(confirm, /does not take a prize this season/);
   assert.match(confirm, /cannot be undone from the app/);
   assert.match(confirm, /id="sel-back-to" class="primary"/);
   assert.match(confirm, /id="sel-record" class="ghost owner-danger"/);

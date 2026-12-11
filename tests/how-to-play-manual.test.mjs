@@ -13,7 +13,7 @@ test('the login screen has a How to play link that opens the manual in a new tab
 test('the link follows the chosen language', () => {
   assert.match(auth, /assets\/manual\/sortquiz-manual-\$\{forgotText\('How to play'\) === 'How to play' \? 'en' : 'es'\}\.pdf\?v=\$\{MANUAL_VERSION\}/);
   assert.match(auth, /'How to play':\s*'Cómo jugar'/);
-  assert.match(auth, /'Sign up, play, and how to win a hat\.':\s*'[^']+'/);
+  assert.match(auth, /'Sign up, play, and how to win a prize\.':\s*'[^']+'/);
 });
 
 test('both manual PDFs exist where the link points', () => {

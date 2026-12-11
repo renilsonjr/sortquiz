@@ -23,7 +23,7 @@ Abre **sortquiz.app** en tu teléfono. Esa es toda la app; no hay nada que insta
 **Paso 4. La próxima vez que entres:** escribe tu **nombre de usuario** y tu **Quiz Code**, y toca **Log in with Quiz Code** (entrar con Quiz Code). Tu navegador puede ofrecerte guardarlos.
 ![](screens/es/04-login-code.jpg)
 
-Tu perfil muestra tu **etiqueta**: seis letras y números, como `#AB12CD`. Nunca cambia. La necesitas para poder ganar una gorra (parte 3).
+Tu perfil muestra tu **etiqueta**: seis letras y números, como `#AB12CD`. Nunca cambia. La necesitas para poder ganar un premio (parte 3).
 ![](screens/es/06-profile-tag.jpg)
 
 > Nunca pedimos tu nombre real, tu número de empleado, tu teléfono ni tu correo.
@@ -39,6 +39,15 @@ Cada pregunta muestra la etiqueta de un paquete, como las del trabajo. Busca dos
 
 Después toca el color de la banda a la que va el paquete. El nombre, la calle y el número de rastreo de la etiqueta son inventados, y la etiqueta dice **NOT A REAL LABEL**.
 
+### Paquetes especiales
+Algunas preguntas son sobre el paquete en sí, no solo sobre su etiqueta:
+- **Small sort → GREY.** Una caja de hasta **16 × 16 × 7 pulgadas** y hasta **8 lb** va a **GREY**, sin importar su código postal. Si pasa cualquiera de esos límites, decide el código postal. Una bolsa **sin etiqueta**, o con **paquetes variados** adentro, también es small sort.
+- **Caja dañada → BLUE.** Va en un tote azul y a la banda **BLUE**, antes que cualquier otra regla.
+- **Bolsas de la tabla de bolsas.** Una bolsa amarilla con **BAG** arriba y una etiqueta cosida: el hub al que va, su sort (Night, Day, Twilight, Sunrise) y la ciudad, el estado y el código postal. La banda sale de la tabla de bolsas. Lee también el **sort**: CACH en 60500 va a ORANGE en Day y a BROWN en Sunrise.
+
+La práctica tiene una prueba para cada uno: **Small sort y dañados** y **Tabla de bolsas**.
+![](screens/es/18-bag-question.jpg)
+
 ### Practica (no necesitas cuenta)
 Toca **Practica** y elige una prueba. Cada pregunta te da **15 segundos** para leer la etiqueta de envío y tocar la banda. La práctica **nunca** cambia tus puntos, así que úsala para aprender la tabla.
 ![](screens/es/07-practice-pick.jpg) ![](screens/es/08-practice-question.jpg)
@@ -46,7 +55,8 @@ Toca **Practica** y elige una prueba. Cada pregunta te da **15 segundos** para l
 ### Quiz Cup (cuenta para los puntos)
 En Inicio toca **Jugar Quiz Cup** y luego **Empezar la prueba**. Tienes que haber iniciado sesión.
 ![](screens/es/05-home-play-ranked.jpg) ![](screens/es/09-ranked-start.jpg)
-- **15 preguntas**: 5 fáciles, 5 intermedias, 5 difíciles.
+- **9 preguntas**: 3 fáciles, 3 intermedias, 3 difíciles.
+- Cada prueba tiene **una bolsa** de la tabla de bolsas (difícil) y **una caja small sort o dañada** (fácil).
 - **10 segundos** por pregunta.
 - Cuando respondes, queda fija. No se puede volver atrás.
 - Después de cada respuesta ves si acertaste, y tocas **Siguiente**.
@@ -60,7 +70,12 @@ En Inicio toca **Jugar Quiz Cup** y luego **Empezar la prueba**. Tienes que habe
 | Intermedia | +20 | −10 |
 | Difícil | +30 | −5 |
 
-Si se acaba el tiempo, cuenta como incorrecta. Al final ves tu resultado y tu nuevo saldo.
+Si se acaba el tiempo, cuenta como incorrecta.
+
+**Pregunta de bono.** Después de la pregunta 5 aparece una pantalla dorada de **PUNTOS EXTRA** y luego una pregunta sobre DOK, seguridad o métodos de clasificación, con **20 segundos** y cuatro respuestas en palabras. Correcta: **+20**. Incorrecta o sin tiempo: **0**, no pierdes nada. No es una de las 9.
+![](screens/es/19-bonus-points.jpg) ![](screens/es/20-bonus-question.jpg)
+
+Al final ves tu resultado y tu nuevo saldo. Tus respuestas van en el camión: una caja por cada respuesta correcta, y una estrella para el bono.
 ![](screens/es/12-ranked-result.jpg)
 
 ### Insignias
@@ -74,16 +89,16 @@ Si se acaba el tiempo, cuenta como incorrecta. Al final ves tu resultado y tu nu
 
 ### Ascenso
 Cuando llegas al tope de tu insignia (1,000 / 2,000 / 3,000 / 4,000), la Quiz Cup normal se detiene. En su lugar aparece **Empezar el ascenso**.
-- Necesitas **15 de 15**.
-- Las respuestas correctas suman 0 puntos; las incorrectas restan lo de siempre.
-- Con 15/15 subes a la siguiente insignia.
+- **5 preguntas** sobre DOK, seguridad y métodos de clasificación, **20 segundos** cada una.
+- Necesitas **5 de 5**. La primera respuesta incorrecta o sin tiempo lo termina y resta **10 puntos**.
+- Las respuestas correctas suman 0 puntos. Con 5/5 subes a la siguiente insignia.
 - Tú eliges cuándo empezar. Abrir la pantalla no lo empieza.
 ![](screens/es/13-promotion.jpg)
 
 Si pierdes puntos, puedes bajar de insignia.
 
 ### Versus (1 vs 1)
-Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. Un duelo nunca cambia tus puntos de la Quiz Cup, tu insignia ni la carrera por la gorra.
+Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. Un duelo nunca cambia tus puntos de la Quiz Cup, tu insignia ni la carrera por el premio.
 
 **Empieza un duelo**
 1. Toca **Jugar**, luego **Versus**, y elige **Duelo de quiz** o **Duelo de Handler**. Así se abre una sala con un código, como **HAT-42**.
@@ -119,15 +134,15 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 
 ---
 
-## 3. Gana una gorra de UPS
+## 3. Gana un premio
 
-**La temporada:** la temporada oficial va del **1 de diciembre de 2026, 12:00 a.m. (hora del Este)** al **25 de diciembre de 2026, 11:59 p.m. (hora del Este)**. El 1 de diciembre **los puntos de la pretemporada de todos vuelven a 0**.
+**La temporada:** la Temporada 2 va del **14 de enero de 2027, 12:00 a.m. (hora del Este)** al **28 de febrero de 2027, 11:59 p.m. (hora del Este)**. El 14 de enero **los puntos de la Pretemporada 2 de todos vuelven a 0**.
 
-**El premio:** **3 gorras de UPS**, una para cada uno de los 3 primeros.
+**El premio:** uno para cada uno de los 3 primeros. Esta temporada es una **sudadera**; la tarjeta del premio en Inicio siempre muestra el premio actual. (La Temporada 1 dio 3 gorras de UPS.)
 
-**Quién puede ganar:** cualquiera puede jugar, pero **solo los jugadores aprobados pueden ganar una gorra**.
+**Quién puede ganar:** cualquiera puede jugar, pero **solo los jugadores aprobados pueden ganar un premio**.
 
-**Para ser aprobado, tienes que ser sorter de Primary Sort, en el turno Twilight, en Saddle Brook.** Si trabajas en otra área, puedes jugar y subir igual, pero no puedes ganar una gorra.
+**Para ser aprobado, tienes que ser sorter de Primary Sort, en el turno Twilight, en Saddle Brook.** Si trabajas en otra área, puedes jugar y subir igual, pero no puedes ganar un premio. **Si te aprobaron en la Temporada 1, sigues aprobado.**
 
 **Cómo te aprueban:**
 1. Busca al responsable **en persona en el trabajo**.
@@ -135,19 +150,19 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 3. El responsable confirma que eres sorter de Primary Sort Twilight en Saddle Brook y aprueba **esa cuenta**.
 4. Esa cuenta es la tuya para el premio durante toda la temporada. No puedes cambiarla por otra después.
 
-> Una cuenta aprobada y como máximo una gorra por persona. El responsable aprueba en privado. Nadie más ve tu nombre real ni tu número.
+> Una cuenta aprobada y como máximo un premio por persona. El responsable aprueba en privado. Nadie más ve tu nombre real ni tu número.
 
 **Para ganar, necesitas las tres cosas:**
 1. **Estar aprobado**, como arriba.
-2. **Antes del cierre.** Las aprobaciones se cierran cuando termina la temporada (25 de diciembre, 11:59 p.m., hora del Este). Hazlo pronto.
+2. **Antes del cierre.** Las aprobaciones se cierran cuando termina la temporada (28 de febrero, 11:59 p.m., hora del Este). Hazlo pronto.
 3. **Jugar.** Termina **al menos una prueba de la Quiz Cup** durante la temporada oficial. Aunque saques puntos negativos, cuenta. Las pruebas de la pretemporada no cuentan.
 
 La clasificación de la competencia muestra solo a los jugadores que cumplen. Los demás pueden seguir jugando y ver sus propios puntos.
 ![](screens/es/14-leaderboard.jpg)
 
-**Empates por una gorra:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.** La Quiz Cup sigue cerrada hasta que se decidan todos los desempates.
+**Empates por un premio:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.** La Quiz Cup sigue cerrada hasta que se decidan todos los desempates.
 
-**Después de la temporada:** cuando las tres gorras están decididas, la temporada queda como terminó. Sus tres ganadores aparecen en Inicio, y sus resultados finales están en la clasificación, en **Resultados finales**. Entonces se abre la **Pretemporada 2**:
+**Después de la temporada:** cuando los tres premios están decididos, la temporada queda como terminó. Sus tres ganadores aparecen en Inicio, y sus resultados finales están en la clasificación, en **Resultados finales**. Entonces se abre la **Pretemporada 3**:
 - **Todos vuelven a 0 puntos e Iron.** Tu historial se queda en tu perfil.
 - La Quiz Cup se abre otra vez, para todos, sin necesidad de aprobación.
 - **No da premio.** La próxima temporada oficial se anunciará en la app.
@@ -167,10 +182,10 @@ Sí, con la sesión iniciada: **Perfil → Ajustes → Cambiar Quiz Code**. Toca
 Está en tu **perfil** y junto a tu nombre en la app. Si no tienes la sesión iniciada, pregúntale al responsable **en persona en el trabajo**, que lo puede buscar.
 
 **No soy sorter de Primary Sort Twilight en Saddle Brook. ¿Puedo jugar?**
-Sí. Puedes jugar, ganar puntos e insignias y ver tu propio puesto en tu perfil. Solo que no te pueden aprobar para una gorra, así que no apareces en la clasificación de la competencia.
+Sí. Puedes jugar, ganar puntos e insignias y ver tu propio puesto en tu perfil. Solo que no te pueden aprobar para un premio, así que no apareces en la clasificación de la competencia.
 
 **¿Puedo tener dos cuentas?**
-Puedes, pero solo **la cuenta aprobada** cuenta para una gorra. Los puntos nunca pasan de una cuenta a otra.
+Puedes, pero solo **la cuenta aprobada** cuenta para un premio. Los puntos nunca pasan de una cuenta a otra.
 
 **¿Los puntos de la práctica cuentan?**
 No. La práctica nunca cambia los puntos de la Quiz Cup.
@@ -185,13 +200,13 @@ Estás en el tope de tu insignia. Solo está disponible **Empezar el ascenso** h
 Todavía no te aprobaron, o no has terminado una prueba de la Quiz Cup en la temporada oficial. Mira la parte 3.
 
 **¿Qué pasa con mis puntos de la pretemporada?**
-Vuelven a 0 el 1 de diciembre de 2026. Tu historial de la pretemporada se queda en tu perfil.
+Vuelven a 0 el 14 de enero de 2027. Tu historial de la pretemporada se queda en tu perfil.
 
 **¿Cuándo termina la temporada? ¿Y si hay empate?**
-El 25 de diciembre de 2026 a las 11:59 p.m., hora del Este. Una prueba ya empezada tiene 5 minutos más para terminar. Los empates por una gorra van a desempate (parte 3).
+El 28 de febrero de 2027 a las 11:59 p.m., hora del Este. Una prueba ya empezada tiene 5 minutos más para terminar. Los empates por un premio van a desempate (parte 3).
 
 **¿Qué pasa cuando termina la temporada?**
-La Quiz Cup se cierra hasta que se decidan las tres gorras. Después se abre la Pretemporada 2: todos vuelven a 0 puntos e Iron, y la Quiz Cup se abre otra vez sin premio. Los ganadores siguen en Inicio y los resultados finales de la temporada siguen en la clasificación (parte 3).
+La Quiz Cup se cierra hasta que se decidan los tres premios. Después se abre la Pretemporada 3: todos vuelven a 0 puntos e Iron, y la Quiz Cup se abre otra vez sin premio. Los ganadores siguen en Inicio y los resultados finales de la temporada siguen en la clasificación (parte 3).
 
 **¿Puedo cambiar mi nombre de usuario?**
 Hoy no, desde la app no.
@@ -214,6 +229,6 @@ Cómo leer un ZIP:
 - `890 0-0` es el código completo como aparece en la etiqueta.
 - **ends 1S / 2S** es un código que termina en esas letras, en cualquier estado.
 
-> En las pruebas de ascenso, una respuesta correcta suma 0. La práctica usa la misma tabla, pero nunca cambia los puntos.
+> Las preguntas de la tabla de bolsas son siempre difíciles; las de small sort y cajas dañadas, siempre fáciles. El ascenso no usa la tabla: sus preguntas son sobre DOK, seguridad y métodos de clasificación. La práctica usa la misma tabla, pero nunca cambia los puntos.
 
 <!-- ZIP-TABLE -->

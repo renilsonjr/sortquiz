@@ -13,7 +13,7 @@
 // look to see WHO won, the winner was the only person without a face.
 //
 // Below the podium the same swap replaced the player's place -- the one
-// number that column is for -- on a row that already says "Hat winner" in
+// number that column is for -- on a row that already says "Prize winner" in
 // words and is drawn in gold.
 
 import test from 'node:test';
@@ -65,7 +65,7 @@ test('#443 the list row shows the place again, and still says it in words', () =
   const board = body('fillLeaderboard');
   assert.match(board, /<span class="board-place">\$\{row\.place\}<\/span>/);
   // The two marks that were never the problem stay: the words and the gold.
-  assert.match(board, /board-marker board-marker-hat">\$\{esc\(t\('Hat winner'\)\)\}/);
+  assert.match(board, /board-marker board-marker-hat">\$\{esc\(t\('Prize winner'\)\)\}/);
   assert.match(board, /\$\{row\.hat \? ' board-hat' :/);
   assert.match(css, /\.board li\.board-hat \{/);
 });

@@ -162,6 +162,7 @@ def season(account: dict = Depends(current_account), conn=Depends(get_db)):
     closes_at = current.closes_at
     # in a Pre-Season: which one, and the finished season it follows
     after = seasons.after_season(conn) if current.phase == "pre_season" else None
+    next_up = launch.upcoming(conn)
     return {
         "season_id": str(current.season_id),
         "phase": current.phase,
@@ -173,8 +174,11 @@ def season(account: dict = Depends(current_account), conn=Depends(get_db)):
         else closes_at.astimezone(timezone.utc).isoformat(),
         "points_final": current.status == "frozen",
         "approvals_open": current.approvals_open,
-        # the owner's announced start (#452), for the Pre-Season line
-        "announced_start": utc(launch.ANNOUNCED_OFFICIAL_START),
+        # the owner's announced start (#452), for the Pre-Season line, and
+        # what the season played for -- or waited for -- wins (#621)
+        "announced_start": None if next_up["start"] is None else utc(next_up["start"]),
+        "next_number": next_up["number"],
+        "prize": next_up["prize"],
     }
 
 
@@ -277,6 +281,7 @@ def final_leaderboard(account: dict = Depends(current_account), conn=Depends(get
     _, winners = _prize_state(conn, after.finished_id)
     return {
         "season_label": after.finished_label,
+        "prize": launch.prize_for(after.number - 1),
         "rows": [
             {
                 "place": row.place,
@@ -328,16 +333,25 @@ def season_notice(conn=Depends(get_plain_db)):
     ``started: false`` and no launch dates.
 
     ``announced_start`` and ``announced_end`` are the dates the owner
-    announced on 2026-11-24 (#452): the season is scheduled to start
-    December 1, 2026 at midnight Eastern. They are an announcement, not a
-    launch: ``started`` stays false until the owner actually launches.
+    announced for the season to come, or the one running (``launch.SCHEDULE``;
+    #452, #621). They are an announcement, not a launch: ``started`` stays
+    false until the owner actually launches. In the Pre-Season after a
+    finished season, the notice is about the next one again. ``number`` is
+    that season's number and ``prize`` what its top three win.
     """
+    next_up = launch.upcoming(conn)
     announced = {
-        "announced_start": utc(launch.ANNOUNCED_OFFICIAL_START),
-        "announced_end": utc(launch.DEFAULT_OFFICIAL_END),
+        "announced_start": None if next_up["start"] is None else utc(next_up["start"]),
+        "announced_end": None if next_up["end"] is None else utc(next_up["end"]),
+        "number": next_up["number"],
+        "prize": next_up["prize"],
     }
     fact = seasons.official_launch(conn)
-    if fact is None:
+    newest = seasons.newest_season(conn)
+    # Before the first launch, and in the Pre-Season after a finished season
+    # once the next one is announced, the notice is about the season to come
+    # (#621). Before that announcement it still tells how the last one ran.
+    if fact is None or (newest["phase"] == "pre_season" and next_up["start"] is not None):
         return {
             "started": False, "label": None, "started_at": None, "closes_at": None,
             **announced,

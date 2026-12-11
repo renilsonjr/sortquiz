@@ -3,8 +3,8 @@
 // they cannot disagree about the date (#338).
 //
 // Three states, all from /api/ranked/season/notice:
-//   upcoming  not launched yet: the owner's announced start (Dec 1, 2026,
-//             midnight Eastern) and that Pre-Season points go back to 0
+//   upcoming  not launched yet: the owner's announced start and that
+//             Pre-Season points go back to 0; from Season 2 on, what is new
 //   live      launched and still admitting: it is on, and when it ends
 //   ended     its end has passed
 // An X closes it. Closing remembers the state and its date on this device,
@@ -63,10 +63,18 @@ export function seasonBubbleCopy(notice, { t, locale, signedIn, now = Date.now()
     };
   }
   if (!notice.announced_start) return null;
+  const date = longDate(notice.announced_start, locale);
+  // The first season was "the official season"; every later one has a
+  // number, and new rules to tell about (#621).
+  const later = notice.number > 1;
   return {
     state: `upcoming|${notice.announced_start}`,
-    title: t('The official season starts {date}', { date: longDate(notice.announced_start, locale) }),
-    text: `${t('It starts at {time}.', { time: clockTime(notice.announced_start, locale) })} ${t('Pre-Season points go back to 0 that day.')}`,
+    title: later ? t('Season {n} starts {date}', { n: notice.number, date }) : t('The official season starts {date}', { date }),
+    text: [
+      t('It starts at {time}.', { time: clockTime(notice.announced_start, locale) }),
+      t('Pre-Season points go back to 0 that day.'),
+      later ? t('New this season: 9 questions and a bonus, the bag chart, small sort and damaged boxes, and promotion in 5.') : '',
+    ].filter(Boolean).join(' '),
   };
 }
 

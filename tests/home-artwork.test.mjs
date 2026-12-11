@@ -31,11 +31,10 @@ test('Home states the prize in English and Spanish', () => {
   assert.ok(home.includes("t('Quiz Cup')"), 'Home should name the Quiz Cup block');
   assert.ok(home.includes('${prizeLine({ howTo: true })}'), 'Home should show the prize line');
   // On Home it is the way to the rules: it opens the player manual.
-  assert.match(prize, /<a id="home-hat-howto" class="home-prize home-prize-link" href="\$\{esc\(manualHref\(\)\)\}" target="_blank" rel="noopener">/);
-  assert.ok(prize.includes("t('How to win a free hat')"));
-  for (const label of ['UPS hat', 'Prize for the podium: 1st, 2nd and 3rd']) {
-    assert.ok(prize.includes(`t('${label}')`), `the prize line should show: ${label}`);
-  }
+  assert.match(prize, /<a id="home-hat-howto" class="home-prize home-prize-link" data-prize-how href="\$\{esc\(manualHref\(\)\)\}" target="_blank" rel="noopener">/);
+  // which prize is the season's (#621): the words come from src/prize.js
+  assert.ok(prize.includes('t(prize.howTo)') && prize.includes('t(prize.name)'));
+  assert.ok(prize.includes("t('Prize for the podium: 1st, 2nd and 3rd')"));
   const language = createLanguage();
   assert.equal(language.text('UPS hat'), 'UPS hat');
   language.set('es');
@@ -45,7 +44,7 @@ test('Home states the prize in English and Spanish', () => {
 });
 
 test('the prize tile shows the cut-out cap, inside a phone download budget', () => {
-  assert.match(prize, /src="assets\/prize-hat\.svg"/);
+  assert.match(prize, /src="\$\{esc\(prize\.image\)\}"/);
   const svg = readFileSync(new URL('../assets/prize-hat.svg', import.meta.url), 'utf8');
   assert.match(svg, /<clipPath id="cap">/, 'the cap is clipped out of the photo');
   // The page's policy allows images from itself and data: only, so the photo
@@ -130,6 +129,6 @@ test('the leaderboard opens from Home and goes back to Home', () => {
 test('Ranked shows the prize where the leaderboard link was', () => {
   const fill = app.slice(app.indexOf('async function fillRanked'));
   const loaded = fill.slice(fill.indexOf('const seasonName ='), fill.indexOf('\n}\n'));
-  assert.ok(loaded.includes("t('Prize')") && loaded.includes('${prizeLine()}'));
+  assert.ok(loaded.includes("t('Prize')") && loaded.includes('${prizeLine({ key: season.prize })}'));
   assert.doesNotMatch(loaded, /ranked-board/, 'the leaderboard link left the loaded Quiz Cup screen');
 });

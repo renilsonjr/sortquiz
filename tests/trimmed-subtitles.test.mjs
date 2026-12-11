@@ -95,7 +95,7 @@ test('the sub-labels that are NOT repetition stayed', () => {
   //   locked state says why there is none;
   //   and the rest are captions for values -- a tag, a date, a balance.
   for (const kept of [
-    'Who may win a hat this season.',
+    'Who may win a prize this season.',
     'In person, for a sorter who lost their Quiz Code.',
     'Tickets players opened, and connection flags.',
     'Remove an account that should not exist.',
