@@ -151,7 +151,7 @@ class EngineProperties(unittest.TestCase):
             self.conn, account_id, clock=self.clock, bank=self.bank, mode=mode
         )
         seconds = modes.settings_for(mode).question_seconds
-        count = modes.settings_for(mode).question_count
+        count = sum(modes.SEASON_1_QUOTAS)
         model = {"last_touch": self.clock.now(), "quit_called": False,
                  "silence_seen": False, "settled_points": None}
         diligent = rng.random() < 0.5

@@ -121,6 +121,7 @@ def entry(account: dict = Depends(current_account), conn=Depends(get_db)):
         "points": entry_status.points,
         "badge": entry_status.badge,
         "mode": entry_status.mode,
+        "questions": entry_status.questions,
     }
 
 
@@ -129,11 +130,9 @@ def profile_stats(account: dict = Depends(current_account), conn=Depends(get_pla
     """The signed-in account's Profile stats: best Ranked correct-count and
     current leaderboard place. Read-only and private to the account; opening
     it starts no attempt and reveals nothing about anyone else."""
-    correct = ranked_profile_stats.best_ranked_correct(conn, account["id"])
     place = ranked_profile_stats.leaderboard_place(conn, account["id"])
     return {
-        "best_ranked": None if correct is None
-        else {"correct": correct, "total": ranked_profile_stats.RANKED_QUIZ_LENGTH},
+        "best_ranked": ranked_profile_stats.best_ranked(conn, account["id"]),
         "place": place,
     }
 
@@ -180,7 +179,10 @@ def start(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Active attempt exists"
         ) from None
-    return {"attempt_id": str(attempt_id), "capability": token, "mode": mode}
+    return {
+        "attempt_id": str(attempt_id), "capability": token, "mode": mode,
+        "questions": engine.question_count(conn, attempt_id),
+    }
 
 
 @router.get("/tiebreak/mine")

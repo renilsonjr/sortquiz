@@ -185,7 +185,7 @@ export function createProfileScreens(deps) {
       ${entry.mode === 'promotion' ? `
       <div class="profile-promo">
         <h2>${esc(t('Promotion unlocked'))}</h2>
-        <p>${esc(t('A perfect 15 out of 15 quiz moves you up. Start promotion is on the Quiz Cup screen; nothing starts from here.'))}</p>
+        <p>${esc(t('A perfect {n} out of {n} quiz moves you up. Start promotion is on the Quiz Cup screen; nothing starts from here.', { n: entry.questions ?? 15 }))}</p>
       </div>` : ''}
       <button id="pf-chart" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.chart}</span>

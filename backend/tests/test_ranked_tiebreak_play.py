@@ -192,7 +192,7 @@ class TiebreakPlayTests(unittest.TestCase):
 
     def test_five_questions_and_the_round_clock(self):
         """Rounds 1-3 at five seconds, round 4 at four, round 5 at three."""
-        self.assertEqual(modes.settings_for("tiebreak", 1).question_count, 5)
+        self.assertEqual(modes.TIEBREAK_QUESTIONS, 5)
         self.assertEqual(
             [modes.settings_for("tiebreak", n).question_seconds for n in range(1, 6)],
             [5, 5, 5, 4, 3],

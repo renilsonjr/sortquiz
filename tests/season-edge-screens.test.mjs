@@ -153,7 +153,7 @@ test('a restarted round says so, on the invite and on the callout', () => {
 });
 
 test('one question to go is singular, and a season-close result says why it ended', () => {
-  assert.match(app, /t\(15 - q\.seq === 1 \? 'question to go\.' : 'questions to go\.'\)/);
+  assert.match(app, /t\(tally\.total - q\.seq === 1 \? 'question to go\.' : 'questions to go\.'\)/);
   assert.match(app, /result\.final_outcome === 'season_close' \? `<p class="lab-intro" id="rq-season-close">/);
 });
 

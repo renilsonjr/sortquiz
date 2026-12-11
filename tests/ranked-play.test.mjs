@@ -132,12 +132,12 @@ test('a passed promotion shows the new badge the server confirmed', () => {
   const promo = fn('function showPromotionResult');
   assert.match(promo, /result\.badge_after !== result\.badge_before/);
   assert.match(promo, /badgeArt\(result\.badge_after\)/);
-  assert.match(promo, /15 \$\{esc\(t\('of'\)\)\} 15/);
+  assert.match(promo, /\$\{tally\.total\} \$\{esc\(t\('of'\)\)\} \$\{tally\.total\}/);
 });
 
-test('a failed promotion says all fifteen were needed, and what it cost', () => {
+test('a failed promotion says all of them were needed, and what it cost', () => {
   const promo = fn('function showPromotionResult');
-  assert.match(promo, /promotion needs all 15/);
+  assert.match(promo, /promotion needs all \{n\}/);
   assert.match(promo, /points to the cap again/);
   // the quit penalty is its own line, never folded into what the wrong
   // answers cost

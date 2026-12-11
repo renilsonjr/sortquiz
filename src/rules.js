@@ -9,13 +9,13 @@ import { COMBO_STEP, COMBO_CAP } from './conveyor/engine.js';
 
 export const RULE_MODES = ['ranked', 'handler', 'versus'];
 
-function rulesFor(mode, t) {
+function rulesFor(mode, t, questions) {
   if (mode === 'ranked') {
     return {
       title: t('Quiz Cup'),
       parts: [
         [t('The quiz'), [
-          t('15 questions: 5 Easy, 5 Medium, 5 Hard.'),
+          t('{n} questions: {each} Easy, {each} Medium, {each} Hard.', { n: questions, each: questions / 3 }),
           t('10 seconds per question. Running out of time counts as wrong.'),
           t('Once you answer, it is locked. There is no going back.'),
         ]],
@@ -27,7 +27,7 @@ function rulesFor(mode, t) {
         ]],
         [t('Badges and promotion'), [
           t('Iron up to 1,000, Bronze up to 2,000, Silver up to 3,000, Gold up to 4,000, then Challenger.'),
-          t('At the top of a badge, normal Quiz Cup stops and promotion opens: 15 out of 15 moves you up.'),
+          t('At the top of a badge, normal Quiz Cup stops and promotion opens: {n} out of {n} moves you up.', { n: questions }),
           t('Losing points can drop you a badge.'),
         ]],
         [t('If something goes wrong'), [
@@ -92,12 +92,13 @@ function rulesFor(mode, t) {
 
 // The button, as markup. Any screen can place it; one click listener on the
 // document (installRulesButtons) opens the right sheet.
-export function rulesButtonMarkup(mode, t, esc) {
-  return `<button class="rules-open" type="button" data-rules="${esc(mode)}"><span aria-hidden="true">?</span>${esc(t('Understand the rules'))}</button>`;
+// `questions` is how many a Quiz Cup quiz has this season (#614).
+export function rulesButtonMarkup(mode, t, esc, questions = 15) {
+  return `<button class="rules-open" type="button" data-rules="${esc(mode)}" data-questions="${esc(questions)}"><span aria-hidden="true">?</span>${esc(t('Understand the rules'))}</button>`;
 }
 
-export function rulesSheetMarkup(mode, t, esc) {
-  const { title, parts } = rulesFor(mode, t);
+export function rulesSheetMarkup(mode, t, esc, questions = 15) {
+  const { title, parts } = rulesFor(mode, t, questions);
   return `
     <div class="rules-head">
       <p class="lab-eyebrow">${esc(t('Understand the rules'))}</p>
@@ -111,12 +112,12 @@ export function rulesSheetMarkup(mode, t, esc) {
     <button class="primary rules-close" type="button" data-rules-close>${esc(t('Got it'))}</button>`;
 }
 
-export function openRules(mode, { t, esc, doc = globalThis.document }) {
+export function openRules(mode, { t, esc, questions, doc = globalThis.document }) {
   if (!RULE_MODES.includes(mode)) return null;
   const sheet = doc.createElement('dialog');
   sheet.className = 'rules-sheet';
   sheet.setAttribute('aria-labelledby', 'rules-title');
-  sheet.innerHTML = rulesSheetMarkup(mode, t, esc);
+  sheet.innerHTML = rulesSheetMarkup(mode, t, esc, questions);
   const close = () => sheet.close();
   sheet.querySelector('[data-rules-close]').addEventListener('click', close);
   // A tap on the dimmed backdrop closes it too.
@@ -134,6 +135,6 @@ export function openRules(mode, { t, esc, doc = globalThis.document }) {
 export function installRulesButtons({ t, esc, doc = globalThis.document }) {
   doc.addEventListener('click', event => {
     const button = event.target.closest?.('[data-rules]');
-    if (button) openRules(button.dataset.rules, { t, esc, doc });
+    if (button) openRules(button.dataset.rules, { t, esc, questions: Number(button.dataset.questions) || 15, doc });
   });
 }

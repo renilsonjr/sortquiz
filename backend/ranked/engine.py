@@ -139,6 +139,7 @@ class EntryStatus:
     points: int
     badge: str
     mode: str  # the only kind of attempt this account may start now
+    questions: int  # how many questions that attempt has
 
 
 @dataclass(frozen=True)
@@ -191,8 +192,11 @@ def entry_status(conn, account_id) -> EntryStatus:
         conn, "SELECT current_points FROM balances WHERE account_id = %s", (account_id,)
     )
     points = row["current_points"] if row is not None else 0
+    season = seasons.newest_season(conn)
+    number = 1 if season is None else seasons.season_number(conn, season["id"])
     return EntryStatus(
-        points=points, badge=ranks.badge_for(points), mode=ranks.entry_mode(points)
+        points=points, badge=ranks.badge_for(points), mode=ranks.entry_mode(points),
+        questions=sum(modes.quotas_for(number)),
     )
 
 
@@ -230,8 +234,9 @@ def start_attempt(
             raise PromotionRequiredError("at the badge cap only promotion can start")
         raise PromotionNotAvailableError("promotion is only available at a badge cap")
     season_id = _open_season(conn, clock.now())
-    snapshot = select_assignment(bank)
-    expected = modes.settings_for(mode).question_count
+    quotas = modes.quotas_for(seasons.season_number(conn, season_id))
+    snapshot = select_assignment(bank, quotas=quotas)
+    expected = sum(quotas)
     if len(snapshot.questions) != expected:
         # refuse before writing: a quiz of the wrong length must never start
         raise EngineError(
@@ -431,7 +436,7 @@ def submit_answer(conn, attempt_id, seq, choice, *, clock, bank) -> AnswerResult
 
     The answer to the final question also completes the attempt, in the same
     transaction: there is no Next after it. So does the first miss of a
-    promotion (owner decision, #268): it needs all fifteen right, so nothing
+    promotion (owner decision, #268): it needs every one right, so nothing
     is sent after a wrong or late answer.
     """
     now = clock.now()
@@ -468,7 +473,7 @@ def submit_answer(conn, attempt_id, seq, choice, *, clock, bank) -> AnswerResult
         graded = "correct" if choice == question.correct_belt else "wrong"
     _record_answer(conn, attempt_id, seq, graded, now)
     finished = (
-        seq == _settings(conn, attempt_id).question_count
+        seq == question_count(conn, attempt_id)
         or _promotion_lost(conn, attempt_id, graded)
     )
     if finished:
@@ -865,7 +870,7 @@ def _promotion_lost(conn, attempt_id, graded) -> bool:
     """Whether this answer is the miss that ends a promotion attempt.
 
     Owner decision 2026-11-22 (#268): a promotion stops at its first wrong or
-    late answer instead of playing out all fifteen. The outcome stays
+    late answer instead of playing out the rest. The outcome stays
     ``completed``, so scoring is unchanged: that one miss deducts its ordinary
     points and nothing else can, because nothing else is asked.
     """
@@ -893,7 +898,7 @@ def _complete_if_final_question_timed_out(conn, attempt_id, now) -> bool:
     The final timeout ends the attempt without Next. With no background timer
     this is applied by the first call that arrives after the deadline.
     """
-    final_seq = _settings(conn, attempt_id).question_count
+    final_seq = question_count(conn, attempt_id)
     row = migrate.fetch_one(
         conn,
         "SELECT answer, deadline_at FROM attempt_answers"
@@ -922,7 +927,7 @@ def _advance_timed_out_tiebreak(conn, attempt_id, now, clock) -> None:
     if live is None or now <= live["deadline_at"]:
         return
     _record_answer(conn, attempt_id, live["seq"], "timeout", now)
-    if live["seq"] >= _settings(conn, attempt_id).question_count:
+    if live["seq"] >= question_count(conn, attempt_id):
         _complete(conn, attempt_id, now)
     else:
         _send_question(conn, attempt_id, live["seq"] + 1, clock)
@@ -938,8 +943,18 @@ def _record_answer(conn, attempt_id, seq, answer, now) -> None:
     )
 
 
+def question_count(conn, attempt_id) -> int:
+    """How many questions this attempt was assigned when it started."""
+    return migrate.fetch_one(
+        conn,
+        "SELECT count(*) AS n FROM assignment_questions aq"
+        " JOIN attempts a ON a.assignment_id = aq.assignment_id WHERE a.id = %s",
+        (attempt_id,),
+    )["n"]
+
+
 def _settings(conn, attempt_id) -> modes.ModeSettings:
-    """The quiz shape (question count and seconds) of this attempt's mode."""
+    """The quiz shape (seconds per question) of this attempt's mode."""
     row = migrate.fetch_one(
         conn, "SELECT mode, tiebreak_round FROM attempts WHERE id = %s", (attempt_id,)
     )
