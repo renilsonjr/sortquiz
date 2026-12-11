@@ -118,7 +118,8 @@ def start(conn, room, bank, *, now) -> str:
 def _store_draw(conn, match_id, bank) -> None:
     """Draw once for both players: the ordinary selection's five Medium
     and five Hard, shuffled, stored as versions with their options."""
-    snapshot = select_assignment(bank)
+    # its own 5/5/5, whatever length a Ranked quiz has this season (#614)
+    snapshot = select_assignment(bank, quotas=(5, 5, 5))
     harder = [q for q in snapshot.questions if q.difficulty in ("Medium", "Hard")]
     SystemRandom().shuffle(harder)
     belts = belt_options.all_belts(bank)

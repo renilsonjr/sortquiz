@@ -157,6 +157,20 @@ def newest_season(conn):
     )
 
 
+def season_number(conn, season_id) -> int:
+    """Which season's rules *season_id* plays by: 1 for the first Pre-Season
+    and the official season launched from it, 2 for the Pre-Season after that
+    one and its official season, and so on."""
+    row = migrate.fetch_one(
+        conn,
+        "SELECT count(o.id) AS finished FROM seasons s LEFT JOIN seasons o"
+        " ON o.phase = 'official' AND o.id <> s.id AND o.opened_at < s.opened_at"
+        " WHERE s.id = %s",
+        (season_id,),
+    )
+    return row["finished"] + 1
+
+
 @dataclass(frozen=True)
 class AfterSeason:
     """Where a Pre-Season stands among the seasons."""

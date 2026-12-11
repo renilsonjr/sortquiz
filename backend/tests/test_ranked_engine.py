@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from backend.db import migrate, settings
-from backend.ranked import engine, modes
+from backend.ranked import engine, modes, settlement
 from backend.tests.ranked_helpers import make_unconstrained_bank
 from backend.tests.test_ranked_clock import FakeClock
 
@@ -998,23 +998,125 @@ class RankedEngineTests(unittest.TestCase):
         self.conn.commit()
         self.assertEqual(self._events(attempt_id), [])
 
+    # --- the nine-question quiz (#614) ---
+
+    def _season(self, phase, label, opened_at, *, over=False):
+        season_id = migrate.fetch_one(
+            self.conn,
+            "INSERT INTO seasons (phase, label, opened_at, closed_at, frozen_at)"
+            " VALUES (%s, %s, %s, %s, %s) RETURNING id",
+            (phase, label, opened_at, *((opened_at + timedelta(days=1),) * 2 if over else (None, None))),
+        )["id"]
+        self.conn.commit()
+        return season_id
+
+    def _difficulties(self, attempt_id):
+        rows = migrate.fetch_all(
+            self.conn,
+            "SELECT qv.difficulty, count(*) AS n FROM assignment_questions aq"
+            " JOIN attempts a ON a.assignment_id = aq.assignment_id"
+            " JOIN question_versions qv ON qv.id = aq.question_version_id"
+            " WHERE a.id = %s GROUP BY qv.difficulty",
+            (attempt_id,),
+        )
+        return {row["difficulty"]: row["n"] for row in rows}
+
+    def _through_season(self, *steps):
+        """Open these seasons in order, every one but the last already over."""
+        opened = self.clock.now() - timedelta(days=90)
+        for index, (phase, label) in enumerate(steps):
+            self._season(phase, label, opened + timedelta(days=10 * index),
+                         over=index < len(steps) - 1)
+        return self._make_account()
+
+    PRE_1, ONE = ("pre_season", "Pre-Season"), ("official", "Season 1")
+    PRE_2, TWO = ("pre_season", "Pre-Season 2"), ("official", "Season 2")
+
+    def test_season_1_and_the_pre_season_before_it_have_fifteen_questions(self):
+        for steps in ((self.PRE_1,), (self.PRE_1, self.ONE)):
+            with self.subTest(steps=steps):
+                migrate.execute(self.conn, "DELETE FROM attempts")
+                migrate.execute(self.conn, "DELETE FROM accounts")
+                migrate.execute(self.conn, "DELETE FROM seasons")
+                account_id = self._through_season(*steps)
+                self.assertEqual(engine.entry_status(self.conn, account_id).questions, 15)
+                attempt_id = engine.start_attempt(
+                    self.conn, account_id, clock=self.clock, bank=self.bank
+                )
+                self.assertEqual(
+                    self._difficulties(attempt_id), {"easy": 5, "medium": 5, "hard": 5}
+                )
+
+    def test_pre_season_2_plays_nine_questions_and_ends_on_the_ninth(self):
+        account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2)
+        self.assertEqual(engine.entry_status(self.conn, account_id).questions, 9)
+        attempt_id = engine.start_attempt(
+            self.conn, account_id, clock=self.clock, bank=self.bank
+        )
+        self.assertEqual(
+            self._difficulties(attempt_id), {"easy": 3, "medium": 3, "hard": 3}
+        )
+        for seq in range(1, 9):
+            self.assertEqual(self._play_one(attempt_id, seq).next_seq, seq + 1)
+        self.assertTrue(self._play_one(attempt_id, 9).finished)
+        result = settlement.settle_attempt(self.conn, attempt_id, clock=self.clock)
+        self.assertEqual(result.adjustment, 180)
+
+    def test_season_2_has_nine_and_the_ninth_running_out_ends_it(self):
+        account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2, self.TWO)
+        attempt_id = engine.start_attempt(
+            self.conn, account_id, clock=self.clock, bank=self.bank
+        )
+        for seq in range(1, 9):
+            self._play_one(attempt_id, seq)
+        self.clock.advance(11)
+        with self.assertRaises(engine.AttemptEndedError):
+            engine.heartbeat(self.conn, attempt_id, clock=self.clock)
+        self.assertEqual(self._attempt_row(attempt_id)["final_outcome"], "completed")
+
+    def test_a_season_2_promotion_needs_all_nine(self):
+        account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2, self.TWO)
+        migrate.execute(
+            self.conn,
+            "INSERT INTO balances (account_id, current_points) VALUES (%s, 1000)",
+            (account_id,),
+        )
+        self.conn.commit()
+        attempt_id = engine.start_attempt(
+            self.conn, account_id, clock=self.clock, bank=self.bank, mode="promotion"
+        )
+        for seq in range(1, 10):
+            self._play_one(attempt_id, seq)
+        result = settlement.settle_attempt(self.conn, attempt_id, clock=self.clock)
+        self.assertEqual((result.points_after, result.badge_after), (1001, "Bronze"))
+
+    def test_an_attempt_open_when_the_rules_change_ends_on_its_own_last_question(self):
+        _, attempt_id = self._start()
+        with mock.patch.object(modes, "SEASON_1_QUOTAS", (3, 3, 3)):
+            for seq in range(1, 15):
+                self.assertFalse(getattr(self._play_one(attempt_id, seq), "finished", False))
+            self.assertTrue(self._play_one(attempt_id, 15).finished)
+
     # --- per-mode settings (slice 9) ---
 
     def _short_normal_mode(self, *, trim_selection=True):
         """Temporarily make a normal attempt three questions of four seconds."""
-        short = modes.ModeSettings(question_count=3, question_seconds=4)
-        patches = [mock.patch.dict(modes.SETTINGS, {"normal": short})]
-        if trim_selection:
+        short = modes.ModeSettings(question_seconds=4)
+        patches = [
+            mock.patch.dict(modes.SETTINGS, {"normal": short}),
+            mock.patch.object(modes, "SEASON_1_QUOTAS", (1, 1, 1)),
+        ]
+        if not trim_selection:
             real_select = engine.select_assignment
 
-            def three_questions(bank, **kwargs):
+            def two_questions(bank, **kwargs):
                 snapshot = real_select(bank, **kwargs)
                 return dataclasses.replace(
-                    snapshot, questions=snapshot.questions[:3]
+                    snapshot, questions=snapshot.questions[:2]
                 )
 
             patches.append(
-                mock.patch.object(engine, "select_assignment", three_questions)
+                mock.patch.object(engine, "select_assignment", two_questions)
             )
         for patch in patches:
             patch.start()
@@ -1053,7 +1155,7 @@ class RankedEngineTests(unittest.TestCase):
         self.assertEqual(self._answer_of(attempt_id, 3), "timeout")
 
     def test_selection_size_must_match_the_mode_settings(self):
-        self._short_normal_mode(trim_selection=False)  # 15 selected, 3 expected
+        self._short_normal_mode(trim_selection=False)  # 2 selected, 3 expected
         self._open_season()
         account_id = self._make_account()
         with self.assertRaises(engine.EngineError):

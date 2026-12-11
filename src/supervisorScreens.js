@@ -382,7 +382,7 @@ export function createSupervisorScreens(deps) {
         <p class="lab-intro">${esc(t('You can play like everyone else. Supervisors earn points and badges, but do not compete for the hats.'))}</p>
         <button id="play-cup" class="lab-choice lab-choice-quiz" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.ranked}</span>
-          <span><strong>${esc(t('Quiz Cup'))}</strong><small>${esc(t('15 questions for points.'))}</small></span>
+          <span><strong>${esc(t('Quiz Cup'))}</strong><small>${esc(t('A quiz for points.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">→</span>
         </button>
         <button id="play-handler" class="lab-choice lab-choice-quiz" type="button">

@@ -2,7 +2,9 @@
 
 The attempt engine reads these settings instead of assuming one quiz shape, so
 a later kind of attempt (prize tie-breaks, #24) can bring its own without the
-engine being rewritten. Tie-break settings depend on the round and arrived
+engine being rewritten. How many questions an attempt has is not here: the
+engine counts the ones it was assigned, so an attempt open during a deploy
+ends on its own last question (#614). Tie-break settings depend on the round and arrived
 with #24.
 """
 from dataclasses import dataclass
@@ -10,14 +12,24 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ModeSettings:
-    question_count: int    # questions in one attempt
     question_seconds: int  # server deadline for each question, from first send
 
 
 SETTINGS = {
-    "normal": ModeSettings(question_count=15, question_seconds=10),
-    "promotion": ModeSettings(question_count=15, question_seconds=10),
+    "normal": ModeSettings(question_seconds=10),
+    "promotion": ModeSettings(question_seconds=10),
 }
+
+
+# How many Easy, Medium and Hard questions an ordinary or promotion quiz has.
+# Owner decision 2026-12-10 (#614): nine from Season 2 on. Season 1 keeps its
+# fifteen to the end, so this can be deployed while it is still running.
+SEASON_1_QUOTAS = (5, 5, 5)
+QUOTAS = (3, 3, 3)
+
+
+def quotas_for(season_number: int) -> tuple[int, int, int]:
+    return SEASON_1_QUOTAS if season_number == 1 else QUOTAS
 
 
 # Prize tie-breaks (#24): five questions, and the clock tightens with the
@@ -38,7 +50,6 @@ def settings_for(mode: str, tiebreak_round: int | None = None) -> ModeSettings:
         if tiebreak_round not in TIEBREAK_SECONDS:
             raise ValueError(f"no tie-break settings for round: {tiebreak_round!r}")
         return ModeSettings(
-            question_count=TIEBREAK_QUESTIONS,
             question_seconds=TIEBREAK_SECONDS[tiebreak_round],
         )
     try:

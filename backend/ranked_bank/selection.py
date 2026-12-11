@@ -14,7 +14,9 @@ _DIFFICULTIES = ('Easy', 'Medium', 'Hard')
 FEATURED_PROVENANCE = 'owner-override-10'
 
 
-def select_assignment(bank: Bank, *, rng: Random | None = None) -> AssignmentSnapshot:
+def select_assignment(
+    bank: Bank, *, rng: Random | None = None, quotas: tuple[int, int, int] = (5, 5, 5)
+) -> AssignmentSnapshot:
     """Search all compatible choices if necessary, without mutating the bank.
 
     Candidate order comes only from tuple order and the supplied generator, never
@@ -25,7 +27,10 @@ def select_assignment(bank: Bank, *, rng: Random | None = None) -> AssignmentSna
     filled around it, so every quiz holds at least one. A bank with no featured
     route, or one where no featured choice can be completed, falls back to the
     ordinary search unchanged.
+
+    ``quotas`` is how many Easy, Medium and Hard questions to draw.
     """
+    wanted = quotas
     generator = SystemRandom() if rng is None else rng
     pools = []
     for difficulty in _DIFFICULTIES:
@@ -67,7 +72,7 @@ def select_assignment(bank: Bank, *, rng: Random | None = None) -> AssignmentSna
         generator.shuffle(selected)
         return AssignmentSnapshot(bank.revision, bank.sha256, bank.source_revision, tuple(selected))
 
-    # Pin one featured route, then fill the other 14 around it with the ordinary
+    # Pin one featured route, then fill the rest around it with the ordinary
     # search. Try the featured routes in a shuffled order so which one appears
     # varies, and fall through to an unforced selection if none can complete.
     featured = [
@@ -88,16 +93,16 @@ def select_assignment(bank: Bank, *, rng: Random | None = None) -> AssignmentSna
             )
             for category in range(3)
         )
-        quotas = tuple(5 - (1 if category == forced_category else 0) for category in range(3))
+        quotas = tuple(wanted[category] - (1 if category == forced_category else 0) for category in range(3))
         failed.clear()
         rest = search(eligible, quotas)
         if rest is not None:
             return completed((forced,) + rest)
 
     failed.clear()
-    result = search(tuple(tuple(range(len(pool))) for pool in pools), (5, 5, 5))
+    result = search(tuple(tuple(range(len(pool))) for pool in pools), wanted)
     if result is None:
-        raise BankUnavailableError('No compatible five-question set exists for every difficulty')
+        raise BankUnavailableError('No compatible set of questions exists for every difficulty')
     return completed(result)
 
 

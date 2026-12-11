@@ -117,6 +117,15 @@ class SelectionTests(unittest.TestCase):
             for selected in select_assignment(bank, rng=Random(seed)).questions:
                 self.assertEqual(selected, next(q for q in bank.questions if q.canonical_id == selected.canonical_id))
 
+    def test_draws_the_quotas_it_is_asked_for(self):
+        bank = load_reviewed_bank()
+        for seed in range(50):
+            snapshot = select_assignment(bank, rng=Random(seed), quotas=(3, 3, 3))
+            self.assertEqual(
+                sorted(q.difficulty for q in snapshot.questions),
+                ['Easy'] * 3 + ['Hard'] * 3 + ['Medium'] * 3,
+            )
+
     def test_check_cli_returns_counts_and_no_partial_output_on_error(self):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):

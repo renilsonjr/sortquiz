@@ -62,8 +62,8 @@ class _StatsBase(unittest.TestCase):
 
     def _settled_attempt(self, account_id, season_id, *, correct,
                          mode="normal", final_outcome="completed",
-                         state="finalized", tiebreak_round=None):
-        """A finalized attempt whose first `correct` of 15 answers are correct."""
+                         state="finalized", tiebreak_round=None, total=15):
+        """A finalized attempt whose first `correct` of `total` answers are correct."""
         assignment_id = migrate.fetch_one(
             self.conn,
             "INSERT INTO assignments (account_id, mode, season_id)"
@@ -82,7 +82,14 @@ class _StatsBase(unittest.TestCase):
         # question is sent, with outcome 'unsent', and the grade lands in
         # `answer` when it is accepted. `outcome` never changes afterwards
         # (the table rejects it), so it says nothing about correctness.
-        for seq in range(1, 16):
+        for seq in range(1, total + 1):
+            version_id = self._question_version()
+            migrate.execute(
+                self.conn,
+                "INSERT INTO assignment_questions (assignment_id, seq, question_version_id)"
+                " VALUES (%s, %s, %s)",
+                (assignment_id, seq, version_id),
+            )
             answer = "correct" if seq <= correct else "wrong"
             migrate.execute(
                 self.conn,
@@ -90,7 +97,7 @@ class _StatsBase(unittest.TestCase):
                 " first_sent_at, deadline_at, outcome, answer, accepted_at)"
                 " VALUES (%s, %s, %s, '2026-01-01T00:00:00Z',"
                 " '2026-01-01T00:00:10Z', 'unsent', %s, '2026-01-01T00:00:05Z')",
-                (attempt_id, seq, self._question_version(), answer),
+                (attempt_id, seq, version_id, answer),
             )
         return attempt_id
 
@@ -101,17 +108,31 @@ class BestRankedTests(_StatsBase):
         season = self._season()
         self._settled_attempt(acc, season, correct=8)
         self._settled_attempt(acc, season, correct=13)
-        self.assertEqual(profile_stats.best_ranked_correct(self.conn, acc), 13)
+        self.assertEqual(profile_stats.best_ranked(self.conn, acc), {"correct": 13, "total": 15})
+
+    def test_a_nine_question_quiz_is_read_out_of_nine(self):
+        acc = self._account()
+        season = self._season()
+        self._settled_attempt(acc, season, correct=11)
+        self._settled_attempt(acc, season, correct=8, total=9)
+        self.assertEqual(profile_stats.best_ranked(self.conn, acc), {"correct": 8, "total": 9})
+
+    def test_the_best_is_the_highest_share_right_whatever_the_length(self):
+        acc = self._account()
+        season = self._season()
+        self._settled_attempt(acc, season, correct=14)
+        self._settled_attempt(acc, season, correct=8, total=9)
+        self.assertEqual(profile_stats.best_ranked(self.conn, acc), {"correct": 14, "total": 15})
 
     def test_none_when_no_settled_attempt(self):
         acc = self._account()
-        self.assertIsNone(profile_stats.best_ranked_correct(self.conn, acc))
+        self.assertIsNone(profile_stats.best_ranked(self.conn, acc))
 
     def test_perfect_quiz_counts_all_fifteen(self):
         acc = self._account()
         season = self._season()
         self._settled_attempt(acc, season, correct=15)
-        self.assertEqual(profile_stats.best_ranked_correct(self.conn, acc), 15)
+        self.assertEqual(profile_stats.best_ranked(self.conn, acc), {"correct": 15, "total": 15})
 
     def test_excludes_voids_and_tiebreaks(self):
         acc = self._account()
@@ -121,14 +142,14 @@ class BestRankedTests(_StatsBase):
         # nor does a tie-break, whose score stays hidden
         self._settled_attempt(acc, season, correct=14, mode="tiebreak",
                               tiebreak_round=1, final_outcome="completed")
-        self.assertIsNone(profile_stats.best_ranked_correct(self.conn, acc))
+        self.assertIsNone(profile_stats.best_ranked(self.conn, acc))
 
     def test_includes_promotion_and_quit(self):
         acc = self._account()
         season = self._season()
         self._settled_attempt(acc, season, correct=15, mode="promotion")
         self._settled_attempt(acc, season, correct=6, final_outcome="quit")
-        self.assertEqual(profile_stats.best_ranked_correct(self.conn, acc), 15)
+        self.assertEqual(profile_stats.best_ranked(self.conn, acc), {"correct": 15, "total": 15})
 
     def test_unfinalized_attempt_does_not_count(self):
         acc = self._account()
@@ -136,7 +157,7 @@ class BestRankedTests(_StatsBase):
         # an ended-but-not-settled attempt is not a result yet
         self._settled_attempt(acc, season, correct=12, state="terminal_pending",
                               final_outcome="completed")
-        self.assertIsNone(profile_stats.best_ranked_correct(self.conn, acc))
+        self.assertIsNone(profile_stats.best_ranked(self.conn, acc))
 
     def test_private_to_the_account(self):
         mine = self._account("mine")
@@ -144,7 +165,7 @@ class BestRankedTests(_StatsBase):
         season = self._season()
         self._settled_attempt(other, season, correct=15)
         self._settled_attempt(mine, season, correct=9)
-        self.assertEqual(profile_stats.best_ranked_correct(self.conn, mine), 9)
+        self.assertEqual(profile_stats.best_ranked(self.conn, mine), {"correct": 9, "total": 15})
 
 
 class LeaderboardPlaceTests(_StatsBase):

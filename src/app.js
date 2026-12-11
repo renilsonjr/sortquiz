@@ -1863,12 +1863,12 @@ async function fillRanked(panel, title) {
       <button id="ranked-start" class="primary" type="button">${esc(atCap ? t('Start promotion') : t('Start quiz'))} <span aria-hidden="true">\u2192</span></button>
 ` : ''}
     </div>
-    ${rulesButtonMarkup('ranked', t, esc)}
+    ${rulesButtonMarkup('ranked', t, esc, quizLength(entry))}
     ${closes ? `<p class="lab-intro">${esc(t(open ? 'Closes' : 'Closed'))}: ${esc(closes)}</p>` : ''}
     ${atCap ? `
     <div class="profile-promo">
       <h2>${esc(t('Promotion unlocked'))}</h2>
-      <p>${esc(t('You are at the cap, so promotion is the only Quiz Cup quiz available. It needs a perfect 15 out of 15. Practice is available as usual and never changes these points.'))}</p>
+      <p>${esc(t('You are at the cap, so promotion is the only Quiz Cup quiz available. It needs a perfect {n} out of {n}. Practice is available as usual and never changes these points.', { n: quizLength(entry) }))}</p>
     </div>` : ''}
     <div id="tiebreak-callout" hidden></div>
     <!-- The leaderboard lives on Home now; what Ranked shows instead is
@@ -1968,7 +1968,13 @@ async function startRankedAttempt(mode) {
   }
   attempt.startHeartbeat();
   holdLiveAttempt(attempt);
-  playRankedAttempt(attempt, mode, { correctCount: 0 });
+  playRankedAttempt(attempt, mode, { correctCount: 0, total: quizLength(started.data) });
+}
+
+// How many questions a Quiz Cup quiz has: fifteen in Season 1, nine after it
+// (#614). The server says; one from before it did could only mean fifteen.
+function quizLength(source) {
+  return source?.questions ?? 15;
 }
 
 // Which ranked screen the page means to be showing. A read that was in
@@ -2003,7 +2009,7 @@ async function playRankedAttempt(attempt, mode, tally) {
   const view = labPage(`
     <section class="lab-screen" id="rq-play" data-ranked-music data-attempt-live>
       <div class="tb-top">
-        <span class="lab-eyebrow" id="rq-count">${esc(t('Question'))} ${q.seq} ${esc(t('of'))} 15</span>
+        <span class="lab-eyebrow" id="rq-count">${esc(t('Question'))} ${q.seq} ${esc(t('of'))} ${tally.total}</span>
         ${/* Quit sits up here, beside the clock and away from the four
               answers. It used to be a full-width button directly under the
               bottom two belts, where a thumb racing a ten-second clock lands. */ ''}
@@ -2014,7 +2020,7 @@ async function playRankedAttempt(attempt, mode, tally) {
       </div>
       ${/* Promotion ends at the first miss, so its run is all right answers
             by definition and the line above the label already counts them. */ ''}
-      ${progressRow(15, tally.marks ?? [], q.seq - 1, { streak: mode !== 'promotion' })}
+      ${progressRow(tally.total, tally.marks ?? [], q.seq - 1, { streak: mode !== 'promotion' })}
       <div id="rq-question"></div>
     </section>
   `, 'ranked', () => playRankedAttempt(attempt, mode, tally), {
@@ -2124,7 +2130,7 @@ async function playRankedAttempt(attempt, mode, tally) {
     if (isRight) playCorrectSfx(); else playIncorrectSfx();
     const marks = [...(tally.marks ?? [])];
     marks[q.seq - 1] = isRight ? 'ok' : 'miss';
-    const nextTally = { correctCount: tally.correctCount + (isRight ? 1 : 0), marks };
+    const nextTally = { ...tally, correctCount: tally.correctCount + (isRight ? 1 : 0), marks };
     setTimeout(() => {
       showRankedFeedback(attempt, mode, q, choice, result.data, nextTally);
     }, FEEDBACK_PAUSE_MS);
@@ -2162,7 +2168,7 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
       <h1 class="lab-title rq-verdict ${right ? 'good' : 'bad'}">${esc(verdict)}</h1>
       ${mode === 'promotion'
         ? (promoCorrect
-          ? `<p class="rq-worth">${esc(tally.correctCount)} ${esc(t('of'))} ${esc(tally.correctCount)} ${esc(t('right.'))} ${q.seq < 15 ? `${esc(15 - q.seq)} ${esc(t(15 - q.seq === 1 ? 'question to go.' : 'questions to go.'))}` : esc(t('That was the last one.'))}</p>`
+          ? `<p class="rq-worth">${esc(tally.correctCount)} ${esc(t('of'))} ${esc(tally.correctCount)} ${esc(t('right.'))} ${q.seq < tally.total ? `${esc(tally.total - q.seq)} ${esc(t(tally.total - q.seq === 1 ? 'question to go.' : 'questions to go.'))}` : esc(t('That was the last one.'))}</p>`
           : `<p class="rq-worth bad">${response.worth} ${esc(t('points'))} · ${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`)
         : `<p class="rq-worth ${right ? 'good' : 'bad'}">${response.worth > 0 ? '+' : ''}${response.worth} ${esc(t('points'))} · ${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`}
       </div>
@@ -2175,11 +2181,11 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
       </div>`}
       ${promoCorrect ? boardNotice(
           t('A right answer in promotion adds no points'),
-          t('It keeps the attempt alive. Only passing all fifteen changes your balance, and it sets you to the next cap.'),
+          t('It keeps the attempt alive. Only a perfect quiz changes your balance, and it sets you to the next cap.'),
         ) : `<p class="rq-why">${esc(language.code === 'es' ? response.explanation_es : response.explanation_en)}</p>`}
       ${promoLost ? boardNotice(
           t('This promotion ends here'),
-          t('Promotion needs all fifteen right, so it stops at the first miss. This mistake takes its points off your balance. Reach the cap again to try next time.'),
+          t('Promotion needs every answer right, so it stops at the first miss. This mistake takes its points off your balance. Reach the cap again to try next time.'),
         ) : ''}
       <button id="rq-next" class="primary" type="button">${esc(t(promoLost ? 'Result' : (response.finished ? 'Finish' : 'Next')))}</button>
     </section>
@@ -2303,7 +2309,7 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
   const gainSign = gain > 0 ? '+' : gain < 0 ? '−' : '';
   const gainTone = gain > 0 ? 'good' : gain < 0 ? 'lost' : 'flat';
   // Where the balance now stands on the way to the next badge. The card on
-  // this screen used to measure only the hits out of fifteen.
+  // this screen used to measure only the right answers.
   const now = { badge: result.badge_after, points: result.points_after };
   const climb = badgeProgress(now);
   const view = labPage(`
@@ -2311,10 +2317,10 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
       <p class="lab-eyebrow">${esc(t('Quiz Cup'))} · ${esc(t(quit ? 'attempt ended' : 'attempt finished'))}</p>
       <div class="home-spot rq-score">
         <div class="rq-score-top">
-          <h1 class="lab-title rq-score-line"><b>${esc(tally.correctCount)}</b> ${esc(t('of'))} 15 ${esc(t('correct'))}</h1>
+          <h1 class="lab-title rq-score-line"><b>${esc(tally.correctCount)}</b> ${esc(t('of'))} ${tally.total} ${esc(t('correct'))}</h1>
           <span class="rq-gain ${gainTone}" id="rq-gain">${gainSign}${language.number(Math.abs(gain))} ${esc(t('points'))}</span>
         </div>
-        <div class="profile-bar home-meter"><i style="width:${Math.round((tally.correctCount / 15) * 100)}%"></i></div>
+        <div class="profile-bar home-meter"><i style="width:${Math.round((tally.correctCount / tally.total) * 100)}%"></i></div>
       </div>
       ${result.final_outcome === 'season_close' ? `<p class="lab-intro" id="rq-season-close">${esc(t('The season closed before you finished. What you had scored counts, with no penalty.'))}</p>` : ''}
       ${result.final_outcome === 'disconnect' ? `<p class="lab-intro" id="rq-disconnect">${esc(t('The app lost contact with the server, so the match was closed. Questions already answered counted; one left unanswered counted as a timeout.'))}</p>` : ''}
@@ -2455,7 +2461,7 @@ function showPromotionCelebration(result, tally, attemptId) {
         <img class="cheer-badge" src="${badgeArt(badge)}" alt="">
       </div>
       <h1 class="lab-title cheer-name">${esc(t('You are'))} ${esc(badge)}.</h1>
-      <p class="lab-intro">${esc(t('Fifteen out of fifteen. The new badge is yours.'))}</p>
+      <p class="lab-intro">${esc(t('{n} out of {n}. The new badge is yours.', { n: tally.total }))}</p>
       <p class="sr-only" role="status">${esc(t('Promoted to'))} ${esc(badge)}.</p>
       <button id="cheer-continue" class="primary" type="button">${esc(t('Continue'))}</button>
       <button id="cheer-skip" class="ghost" type="button">${esc(t('Skip'))}</button>
@@ -2483,7 +2489,7 @@ function showPromotionResult(result, tally, { quit = false, attemptId = null } =
     const view = labPage(`
       <section class="lab-screen screen-promo">
         <p class="lab-eyebrow">${esc(t('Promotion'))} · ${esc(t('passed'))}</p>
-        <h1 class="lab-title">15 ${esc(t('of'))} 15. ${esc(t('You are'))} ${esc(result.badge_after)}.</h1>
+        <h1 class="lab-title">${tally.total} ${esc(t('of'))} ${tally.total}. ${esc(t('You are'))} ${esc(result.badge_after)}.</h1>
         <div class="profile-balance">
           <img class="profile-badge" src="${badgeArt(result.badge_after)}" alt="">
           <div>
@@ -2505,7 +2511,7 @@ function showPromotionResult(result, tally, { quit = false, attemptId = null } =
   const view = labPage(`
     <section class="lab-screen screen-promo">
       <p class="lab-eyebrow">${esc(t('Promotion'))} · ${esc(t(quit ? 'quit' : 'ended'))}</p>
-      <h1 class="lab-title">${esc(tally.correctCount)} ${esc(t('of'))} 15 — ${esc(t('promotion needs all 15'))}</h1>
+      <h1 class="lab-title">${esc(tally.correctCount)} ${esc(t('of'))} ${tally.total} — ${esc(t('promotion needs all {n}', { n: tally.total }))}</h1>
       <div class="sum">
         <div><span>${esc(t('Before this attempt'))}</span><b>${language.number(result.points_before)}</b></div>
         ${mistakes < 0
@@ -2546,7 +2552,7 @@ function showPromotionOffer(entry) {
         </div>
       </div>
       <ol class="lab-rules">
-        <li>${esc(t('15 questions. You need every one of them right.'))}</li>
+        <li>${esc(t('{n} questions. You need every one of them right.', { n: quizLength(entry) }))}</li>
         <li>${esc(t('One wrong answer or timeout ends the promotion right there, and that mistake deducts its points.'))}</li>
         <li>${esc(t('Losing points drops you below the cap, so promotion is not available again until you earn them back.'))}</li>
         <li>${esc(t('Passing sets you to'))} ${language.number((BADGE_CAP[entry.badge] ?? entry.points) + 1)} ${esc(t('points and'))} ${esc(next || entry.badge)}.</li>
