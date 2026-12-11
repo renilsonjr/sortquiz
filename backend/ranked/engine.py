@@ -25,6 +25,7 @@ from backend.db import migrate
 from backend.ranked import belt_options, modes, ranks, seasons
 from backend.ranked.capability import hash_token
 from backend.ranked.versions import materialize_question_version
+from backend.ranked_bank import packages
 from backend.ranked_bank.identity import question_content_digest
 from backend.ranked_bank.display import routing_code_for
 from backend.ranked_bank.selection import select_assignment
@@ -159,6 +160,9 @@ class QuestionView:
     # The four belts offered, for a tie-break; None where the screen offers
     # every belt or has not been built yet.
     options: list | None = None
+    # What is drawn when the question is about the package itself (#623,
+    # #624): its size and weight, a bag, or damage. Never the answer.
+    package: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -234,13 +238,14 @@ def start_attempt(
             raise PromotionRequiredError("at the badge cap only promotion can start")
         raise PromotionNotAvailableError("promotion is only available at a badge cap")
     season_id = _open_season(conn, clock.now())
-    quotas = modes.quotas_for(seasons.season_number(conn, season_id))
-    snapshot = select_assignment(bank, quotas=quotas)
+    number = seasons.season_number(conn, season_id)
+    quotas = modes.quotas_for(number)
+    questions = _draw_questions(bank, number, quotas)
     expected = sum(quotas)
-    if len(snapshot.questions) != expected:
+    if len(questions) != expected:
         # refuse before writing: a quiz of the wrong length must never start
         raise EngineError(
-            f"assignment has {len(snapshot.questions)} questions,"
+            f"assignment has {len(questions)} questions,"
             f" {mode} attempts need {expected}"
         )
     assignment = migrate.fetch_one(
@@ -268,7 +273,17 @@ def start_attempt(
         ) from None
     attempt_id = attempt["id"]
     belts = belt_options.all_belts(bank)
-    for seq, question in enumerate(snapshot.questions, start=1):
+    if number > 1:
+        # a wrong option on route questions too, or GREY would be its own answer
+        belts = sorted({*belts, packages.SMALL_SORT_BELT})
+    for seq, question in enumerate(questions, start=1):
+        if isinstance(question, packages.PackageQuestion):
+            route = packages.label_route(question, bank, attempt_id=attempt_id, seq=seq)
+            options = packages.draw_options(
+                question, belts, route, belt_options.SYSTEM_RANDOM
+            )
+        else:
+            options = belt_options.draw_options(question.correct_belt, belts)
         version_id = materialize_question_version(conn, question)
         migrate.execute(
             conn,
@@ -276,13 +291,27 @@ def start_attempt(
             " (assignment_id, seq, question_version_id, options)"
             " VALUES (%s, %s, %s, %s)",
             (
-                assignment_id, seq, version_id,
-                belt_options.draw_options(question.correct_belt, belts),
+                assignment_id, seq, version_id, options,
             ),
         )
     _send_question(conn, attempt_id, 1, clock)
     conn.commit()
     return attempt_id
+
+
+def _draw_questions(bank, season_number, quotas) -> list:
+    """This quiz's questions, in the order they are asked.
+
+    From Season 2 on, one Easy question is about the package itself: the
+    small sort or a damaged box (#623, #624).
+    """
+    if season_number == 1:
+        return list(select_assignment(bank, quotas=quotas).questions)
+    easy, medium, hard = quotas
+    questions = list(select_assignment(bank, quotas=(easy - 1, medium, hard)).questions)
+    at = belt_options.SYSTEM_RANDOM.randrange(len(questions) + 1)
+    questions.insert(at, packages.draw())
+    return questions
 
 
 class TiebreakEntryError(EngineError):
@@ -410,6 +439,22 @@ def current_question(conn, attempt_id, *, clock, bank) -> QuestionView | None:
         conn.commit()  # releases the attempt lock
         return None
     question = _question_for_version(conn, bank, row["vid"])
+    if isinstance(question, packages.PackageQuestion):
+        options = _options_for_assignment(conn, attempt_id, row["seq"], question, bank)
+        route = packages.label_route(question, bank, attempt_id=attempt_id, seq=row["seq"])
+        conn.commit()  # releases the attempt lock
+        return QuestionView(
+            seq=row["seq"],
+            deadline_at=row["deadline_at"],
+            prompt_en=question.text.en.prompt,
+            prompt_es=question.text.es.prompt,
+            service=route.service if route else "",
+            mode="ordinary",
+            routing_code=route.routing_code if route else "",
+            region_label=route.region_label if route else "",
+            options=options,
+            package=question.shown(),
+        )
     if _is_tiebreak(conn, attempt_id):
         from backend.ranked import tiebreaks
 
@@ -1034,6 +1079,9 @@ def _question_for_version(conn, bank, version_id):
         "SELECT bank_key, content_sha256 FROM question_versions WHERE id = %s",
         (version_id,),
     )
+    package = packages.find(row["bank_key"], row["content_sha256"])
+    if package is not None:
+        return package
     for question in bank.questions:
         if (
             question.canonical_id == row["bank_key"]

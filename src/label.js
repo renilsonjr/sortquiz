@@ -187,7 +187,9 @@ export function labelFor(source, rand = Math.random) {
     street: `${100 + Math.floor(rand() * 900)} ${pick(STREETS, rand)}`,
     // The address names its own state when the rule is about the address.
     city: ['ANYTOWN', addressZip ? card.addressState : state, zip].filter(Boolean).join(' '),
-    weight: `${1 + Math.floor(rand() * 40)} LBS`,
+    // Always over the small sort's 8 lb, so a label never says GREY while
+    // its ZIP says another belt (#623).
+    weight: `${12 + Math.floor(rand() * 29)} LBS`,
     tracking: `PRACTICE ${digits(4, rand)} ${digits(4, rand)}`,
   };
 }

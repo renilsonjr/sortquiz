@@ -8,6 +8,7 @@ trigger forbids updates), so materialization is a get-or-create keyed by
 ``(bank_key, content_sha256)``.
 """
 from backend.db import migrate
+from backend.ranked_bank import packages
 from backend.ranked_bank.identity import question_content_digest
 
 
@@ -18,7 +19,11 @@ def materialize_question_version(conn, question) -> str:
     Never updates an existing row — question versions are immutable.
     """
     bank_key = question.canonical_id
-    digest = question_content_digest(question)
+    digest = (
+        packages.content_digest(question)
+        if isinstance(question, packages.PackageQuestion)
+        else question_content_digest(question)
+    )
     difficulty = question.difficulty.lower()
     inserted = migrate.fetch_one(
         conn,

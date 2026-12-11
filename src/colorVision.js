@@ -1,8 +1,8 @@
 // Color vision (#532): how a player sees color, and how each belt is drawn
 // so it stays readable for them.
 //
-// The app answers with belt colors, and there are 11 belts. No palette of
-// 11 colors can be told apart by color alone by a colorblind player, so
+// The app answers with belt colors, and there are 12 belts. No palette of
+// 12 colors can be told apart by color alone by a colorblind player, so
 // color is half of the answer: each belt also has a pattern of its own, the
 // same one in every setting. Belts that share a pattern are far apart in
 // shade. Belt names never change: GOLD is still GOLD.
@@ -25,6 +25,7 @@ export const BELT_PATTERN = {
   ORANGE: 'stripes', PURPLE: 'stripes',
   RED: 'bars', BROWN: 'bars',
   GREEN: 'cross',
+  GREY: 'rows',
   CHECK: 'check',
 };
 
@@ -37,19 +38,19 @@ export const BELT_PALETTES = {
     GOLD: { bg: '#c79a00', fg: DARK }, BLUE: { bg: '#0b5fb8', fg: LIGHT }, ORANGE: { bg: '#eda23c', fg: DARK },
     BROWN: { bg: '#3b2616', fg: LIGHT }, YELLOW: { bg: '#f7e04b', fg: DARK }, GREEN: { bg: '#0a7f72', fg: LIGHT },
     PINK: { bg: '#7d2460', fg: LIGHT }, RED: { bg: '#c8452c', fg: LIGHT }, PURPLE: { bg: '#3d2378', fg: LIGHT },
-    BLACK: { bg: '#000000', fg: LIGHT }, CHECK: { bg: '#4a4a4a', fg: LIGHT },
+    BLACK: { bg: '#000000', fg: LIGHT }, GREY: { bg: '#6d6d6d', fg: LIGHT }, CHECK: { bg: '#4a4a4a', fg: LIGHT },
   },
   blueyellow: {
     GOLD: { bg: '#cf9a12', fg: DARK }, BLUE: { bg: '#12509e', fg: LIGHT }, ORANGE: { bg: '#ee7f2d', fg: DARK },
     BROWN: { bg: '#3f2617', fg: LIGHT }, YELLOW: { bg: '#f4d21f', fg: DARK }, GREEN: { bg: '#0f6b34', fg: LIGHT },
     PINK: { bg: '#8a1f55', fg: LIGHT }, RED: { bg: '#c42525', fg: LIGHT }, PURPLE: { bg: '#4a2273', fg: LIGHT },
-    BLACK: { bg: '#000000', fg: LIGHT }, CHECK: { bg: '#4a4a4a', fg: LIGHT },
+    BLACK: { bg: '#000000', fg: LIGHT }, GREY: { bg: '#6d6d6d', fg: LIGHT }, CHECK: { bg: '#4a4a4a', fg: LIGHT },
   },
   nocolor: {
     GOLD: { bg: '#b9b9b9', fg: DARK }, BLUE: { bg: '#6e6e6e', fg: LIGHT }, ORANGE: { bg: '#d0d0d0', fg: DARK },
     BROWN: { bg: '#3a3a3a', fg: LIGHT }, YELLOW: { bg: '#f2f2f2', fg: DARK }, GREEN: { bg: '#8c8c8c', fg: DARK },
     PINK: { bg: '#4f4f4f', fg: LIGHT }, RED: { bg: '#9a9a9a', fg: DARK }, PURPLE: { bg: '#3f3f3f', fg: LIGHT },
-    BLACK: { bg: '#000000', fg: LIGHT }, CHECK: { bg: '#4a4a4a', fg: LIGHT },
+    BLACK: { bg: '#000000', fg: LIGHT }, GREY: { bg: '#6d6d6d', fg: LIGHT }, CHECK: { bg: '#4a4a4a', fg: LIGHT },
   },
 };
 
@@ -76,6 +77,7 @@ function patternImage(kind, fg) {
   if (kind === 'stripes') return `repeating-linear-gradient(45deg, ${ink} 0 6px, transparent 6px 14px)`;
   if (kind === 'dots') return `radial-gradient(${ink} 2.6px, transparent 3.2px)`;
   if (kind === 'bars') return `repeating-linear-gradient(90deg, ${ink} 0 5px, transparent 5px 15px)`;
+  if (kind === 'rows') return `repeating-linear-gradient(0deg, ${ink} 0 5px, transparent 5px 15px)`;
   if (kind === 'cross') return `repeating-linear-gradient(0deg, ${ink} 0 2px, transparent 2px 11px), repeating-linear-gradient(90deg, ${ink} 0 2px, transparent 2px 11px)`;
   if (kind === 'check') return `conic-gradient(${ink} 25%, transparent 0 50%, ${ink} 0 75%, transparent 0)`;
   return null;

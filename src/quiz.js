@@ -17,7 +17,8 @@ export function buildOptions(card, rand = Math.random) {
 
   if (decoys.length < 3) {
     const filler = shuffle(
-      BELTS.filter((belt) => belt !== card.belt && !decoys.includes(belt)),
+      // GREY is the small sort, never a place a ZIP can go (#623)
+      BELTS.filter((belt) => belt !== card.belt && belt !== 'GREY' && !decoys.includes(belt)),
       rand,
     );
     decoys.push(...filler.slice(0, 3 - decoys.length));
@@ -56,6 +57,7 @@ function record(run, outcome, answered, elapsedMs) {
     ...(card.destinationModifier === undefined ? {} : { destinationModifier: card.destinationModifier }),
     ...(card.addressState === undefined ? {} : { addressState: card.addressState }),
     ...(card.referenceVersion === undefined ? {} : { referenceVersion: card.referenceVersion }),
+    ...(card.package === undefined ? {} : { package: card.package, whyEs: card.whyEs }),
     correctBelt: card.belt,
     why: card.why,
     answered,

@@ -52,6 +52,7 @@
 <link rel="modulepreload" href="src/chartProgress.js">
 <link rel="modulepreload" href="src/progressScreens.js">
 <link rel="modulepreload" href="src/label.js">
+<link rel="modulepreload" href="src/packages.js">
 <link rel="modulepreload" href="src/weakSpots.js">
 <link rel="modulepreload" href="src/colorVision.js">
 <link rel="modulepreload" href="src/versus/client.js">
@@ -2766,6 +2767,22 @@
   html[data-theme="day"]:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-split .is-learning, html[data-theme="day"]:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .cp-row.is-learning .cp-bar i { background: repeating-linear-gradient(135deg, var(--gold-ring) 0 4px, transparent 4px 7px); }
   /* The study chart's chips are small: the plate is as tight as the chip. */
   .lab-belt-chip .belt-plate { padding: 0 5px; border-radius: 999px; }
+  /* Questions about the package itself (#623, #624): a small box or a bag
+     drawn whole, or a label torn across on a damaged box. */
+  .rq-package { color: var(--ink); }
+  .pkg-draw { display: block; width: 100%; max-width: 380px; max-height: 38dvh; margin: 0 auto; }
+  .pkg-hurt { width: 100%; max-width: 420px; margin: 0 auto; padding: 12px 14px; background: linear-gradient(160deg, #c99a66, #a87943); clip-path: polygon(0 0, 86% 0, 90% 2.5%, 94% 2%, 97% 6%, 100% 9%, 100% 100%, 7% 100%, 5% 97.5%, 2% 97%, 0 93%); }
+  .pkg-hurt .sl-top, .pkg-hurt .sl-foot, .pkg-hurt .sl-svc small { display: none; }
+  .pkg-hurt .sl-ship { padding-top: 6px; }
+  .pkg-hurt .sl-big .sl-bars { height: 26px; }
+  .pkg-torn { display: grid; isolation: isolate; padding: 5px 0 15px; }
+  .pkg-torn > * { grid-area: 1 / 1; }
+  .pkg-torn::before { content: ""; grid-area: 1 / 1; z-index: -1; position: relative; align-self: center; top: 28px; height: 80px; margin: 0 -8px; background: #2b1a0d; clip-path: polygon(0 42%, 9% 12%, 18% 36%, 30% 6%, 42% 34%, 55% 10%, 67% 38%, 80% 8%, 91% 30%, 100% 14%, 100% 62%, 90% 88%, 78% 64%, 66% 94%, 54% 70%, 41% 96%, 29% 68%, 17% 92%, 8% 66%, 0 84%); }
+  .pkg-torn-top { clip-path: polygon(0 0, 100% 0, 100% 64%, 91% 68%, 80% 62%, 67% 69%, 55% 63%, 42% 69%, 30% 62%, 18% 69%, 9% 63%, 0 68%); transform: translateY(-4px) rotate(-1.5deg); }
+  .pkg-torn-bottom { clip-path: polygon(0 68%, 9% 63%, 18% 69%, 30% 62%, 42% 69%, 55% 63%, 67% 69%, 80% 62%, 91% 68%, 100% 64%, 100% 100%, 0 100%); transform: translateY(14px) rotate(2deg); }
+  .pkg-on-belt { display: flex; justify-content: center; margin-bottom: -10px; position: relative; z-index: 1; }
+  .pkg-on-belt svg { display: block; width: 118px; }
+  .pkg-on-belt + .belt-hero { margin-top: 0; }
   /* The label on a served question (Ranked, tie-break, Versus). The stake
      pill that rode on the old route card sits above it. */
   .rq-label { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0; }

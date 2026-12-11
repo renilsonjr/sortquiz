@@ -203,9 +203,9 @@ test('the markup escapes what it prints and names the label for a screen reader'
 // ------------------------------------------------------------ in the app
 
 test('Practice draws a label for every question of every test, once per question', () => {
-  assert.match(app, /entry\.label \?\?= labelFor\(entry\.card\);/);
+  assert.match(app, /entry\.card\.package\?\.kind !== 'bag'\) entry\.label \?\?= labelFor\(entry\.card\);/);
   assert.doesNotMatch(app, /deck\.label/);
-  assert.match(app, /\$\{label \? labelMarkup\(label, esc\) : `/);
+  assert.match(app, /: label \? labelMarkup\(label, esc\) : `/);
 });
 
 test('a language switch on a label question does not look for the service line', () => {

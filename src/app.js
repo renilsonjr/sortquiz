@@ -35,6 +35,7 @@ import { createLoaderScreen } from './loader/view.js';
 import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom, INVITE_PARAM, inviteCode } from './versus/logic.js';
+import { PACKAGE_DECK, packageMarkup, packageOnBelt, packageTitle, selectPackageCards } from './packages.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 
 const app = document.getElementById('app');
@@ -164,6 +165,13 @@ function renderRoutingCode(value) {
   if (!range) return esc(code);
   const [, start, end] = range;
   return `<span class="sr-only">${esc(start)} to ${esc(end)}</span><span class="range-display" aria-hidden="true"><span class="range-number">${esc(start)}</span><span class="range-dash"></span><span class="range-number">${esc(end)}</span></span>`;
+}
+
+// What a Practice answer was about, in one line: the route, or the package.
+function answeredLine(r) {
+  const route = `${esc(serviceName(r.svc, r.destinationModifier, r.addressState))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}`;
+  if (!r.package) return route;
+  return esc(packageTitle(r.package, t)) + (r.package.kind === 'bag' ? '' : ` &middot; ${route}`);
 }
 
 // `addressState` is set on a question about a label whose address is in
@@ -1440,6 +1448,10 @@ function modeWord(mode) {
   return mode.startsWith('suffix:') ? mode.slice('suffix:'.length) : mode;
 }
 
+function packageDrawing(pkg, label) {
+  return packageMarkup(pkg, { label, labelHtml: label ? labelMarkup(label, esc) : '', t, esc });
+}
+
 function destinationLine(q, tag) {
   // '*' is the bank's mark for a code with no state of its own.
   const service = [SERVICE_LABEL[q.service] || q.service, modeWord(q.mode), q.region_label === '*' ? '' : q.region_label]
@@ -1455,8 +1467,12 @@ function destinationLine(q, tag) {
 // carried. Should a question ever fail to draw, the bare route is shown
 // rather than nothing: a player must never face an empty question.
 function questionLabel(q, seed, pill = '') {
-  const label = labelForQuestion(q, seed);
+  // a bag has no label to draw, and nothing to draw one from
+  const label = q.package?.kind === 'bag' ? null : labelForQuestion(q, seed);
   const head = pill ? `<span class="home-pill">${esc(pill)}</span>` : '';
+  if (q.package) {
+    return `<div class="rq-prompt rq-label rq-package">${head}${packageDrawing(q.package, label)}</div>`;
+  }
   if (!label) {
     const where = destinationLine(q);
     return `<div class="rq-prompt rq-route home-spot">${head}
@@ -2173,7 +2189,9 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
         : `<p class="rq-worth ${right ? 'good' : 'bad'}">${response.worth > 0 ? '+' : ''}${response.worth} ${esc(t('points'))} · ${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`}
       </div>
       </div>
-      ${beltHero(response.correct_belt, `${esc(where.service)} · ${esc(where.code)}`)}
+      ${q.package
+        ? packageOnBelt(q.package) + beltHero(response.correct_belt, esc(packageTitle(q.package, t)))
+        : beltHero(response.correct_belt, `${esc(where.service)} · ${esc(where.code)}`)}
       ${right ? '' : `<div class="rq-cmp">
         ${response.outcome === 'timeout'
           ? `<div><span>${esc(t('Your choice'))}</span><small>${esc(t('none sent in time'))}</small></div>`
@@ -3319,6 +3337,15 @@ function showDeckPicker(name) {
         </div>
       </section>
       <section class="home-stripe">
+        <p class="lab-eyebrow">${esc(t('Special packages · Twilight'))}</p>
+        <div class="decks decks-card">
+          ${deckRow(PACKAGE_DECK, {
+            count: PACKAGE_DECK.questionCount,
+            meta: t('{count} questions · {seconds}s each', { count: PACKAGE_DECK.questionCount, seconds: CARD_SECONDS }),
+          })}
+        </div>
+      </section>
+      <section class="home-stripe">
         <p class="lab-eyebrow">${esc(t('Current quizzes · Twilight'))}</p>
         <div class="decks decks-card">
           ${DECKS.filter((deck) => !deck.questionCount).map((deck) => deckRow(deck, {
@@ -3343,10 +3370,11 @@ function showDeckPicker(name) {
 
   view.querySelectorAll('.lab-choice[data-deck]').forEach((button) => {
     button.addEventListener('click', () => {
-      const deck = deckById(button.dataset.deck);
+      const packages = button.dataset.deck === PACKAGE_DECK.id;
+      const deck = packages ? PACKAGE_DECK : deckById(button.dataset.deck);
       if (!deck) return;
       activeDeck = deck;
-      run = createRun({ name: practiceName, cards: selectLevelCards(deck) });
+      run = createRun({ name: practiceName, cards: packages ? selectPackageCards() : selectLevelCards(deck) });
       showCard();
     });
   });
@@ -3455,7 +3483,7 @@ function showCard() {
   // 2026-12-02). It is drawn once per question and kept on the entry, so a
   // redraw (a language switch, a resume) shows the same label and not a new
   // one for the same question.
-  entry.label ??= labelFor(entry.card);
+  if (entry.card.package?.kind !== 'bag') entry.label ??= labelFor(entry.card);
   const { card, options, label } = entry;
   // Which card this render belongs to. Every handler below checks it before
   // acting, so a tap that was already queued when the card resolved cannot
@@ -3466,7 +3494,7 @@ function showCard() {
   const view = el(`
     <section class="screen quiz-card">
       ${quizHeader(cardIndex + 1, run.cards.length, true)}
-      ${label ? labelMarkup(label, esc) : `
+      ${card.package ? `<div class="rq-package">${packageDrawing(card.package, label)}</div>` : label ? labelMarkup(label, esc) : `
       <div class="quiz-route">
         <div class="p-line">${esc(serviceName(card.svc, card.destinationModifier, card.addressState))} &middot; ${esc(card.state)}</div>
         <div class="p-code">${renderRoutingCode(card.code)}</div>
@@ -3584,7 +3612,7 @@ function showFeedback(response) {
             : `<p class="quiz-auto">${esc(t('Nothing lost. This is practice.'))}</p>`}
         </div>
       </div>
-      ${beltHero(response.correctBelt, `<span class="p-line">${esc(serviceName(response.svc, response.destinationModifier, response.addressState))} &middot; ${esc(response.state)}</span> &middot; <span class="p-code">${renderRoutingCode(response.code)}</span>`)}
+      ${response.package ? packageOnBelt(response.package) + beltHero(response.correctBelt, esc(packageTitle(response.package, t))) : beltHero(response.correctBelt, `<span class="p-line">${esc(serviceName(response.svc, response.destinationModifier, response.addressState))} &middot; ${esc(response.state)}</span> &middot; <span class="p-code">${renderRoutingCode(response.code)}</span>`)}
       ${/* The wait for the next card, as something to watch instead of a
             sentence to read. It runs for the same 2.1 seconds the timer
             below does; with reduced motion the sentence stays instead. */ ''}
@@ -3647,7 +3675,7 @@ function missedMarkup(summary) {
         <ul class="missed">
           ${summary.missed.map((r) => `
             <li>
-              <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier, r.addressState))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
+              <div class="mcard">${answeredLine(r)}</div>
               <div class="mans${r.outcome === 'timeout' ? ' timeout' : ''}">${esc(r.outcome === 'timeout' ? t('ran out of time') : t('said {answer}', { answer: r.answered }))} &rarr; <strong>${esc(r.correctBelt)}</strong></div>
               <div class="why">${esc(language.explanation(r))}</div>
             </li>
@@ -3764,7 +3792,7 @@ function showLog() {
                 <ul class="logmiss">
                   ${s.missed.map((r) => `
                     <li>
-                      <div class="mcard">${esc(serviceName(r.svc, r.destinationModifier, r.addressState))} &middot; ${esc(r.state)} &middot; ${renderRoutingCode(r.code)}</div>
+                      <div class="mcard">${answeredLine(r)}</div>
                       <div class="mans${r.outcome === 'timeout' ? ' timeout' : ''}">${esc(r.outcome === 'timeout' ? t('ran out of time') : t('said {answer}', { answer: r.answered }))} &rarr; <strong>${esc(r.correctBelt)}</strong></div>
                     </li>
                   `).join('')}
