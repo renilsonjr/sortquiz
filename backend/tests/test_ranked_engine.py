@@ -7,7 +7,7 @@ from unittest import mock
 
 from backend.db import migrate, settings
 from backend.ranked import belt_options, engine, modes, settlement
-from backend.ranked_bank import packages
+from backend.ranked_bank import bag_chart, packages
 from backend.tests.ranked_helpers import make_unconstrained_bank
 from backend.tests.test_ranked_clock import FakeClock
 
@@ -83,7 +83,8 @@ class RankedEngineTests(unittest.TestCase):
             " WHERE a.id = %s AND aq.seq = %s",
             (attempt_id, seq),
         )
-        return packages.find(row["bank_key"], row["content_sha256"])
+        key = (row["bank_key"], row["content_sha256"])
+        return packages.find(*key) or bag_chart.find(*key)
 
     def test_full_happy_path_reaches_terminal_pending(self):
         self._open_season()
@@ -1083,7 +1084,7 @@ class RankedEngineTests(unittest.TestCase):
             view = engine.current_question(
                 self.conn, attempt_id, clock=self.clock, bank=self.bank
             )
-            if view.package is not None:
+            if view.package is not None and view.package["kind"] != "hub_bag":
                 seen.append((seq, view))
             self._play_one(attempt_id, seq)
         return seen
@@ -1105,6 +1106,42 @@ class RankedEngineTests(unittest.TestCase):
                 # a bag has no label; the rest show one
                 self.assertEqual(bool(view.routing_code), package.kind != "bag")
 
+    def test_a_season_2_quiz_has_exactly_one_hard_bag_from_the_bag_chart(self):
+        self._through_season(self.PRE_1, self.ONE, self.PRE_2)
+        for index, bag in enumerate((bag_chart.ALL[1], bag_chart.ALL[25], bag_chart.ALL[36])):
+            with self.subTest(bag=bag.canonical_id):
+                account_id = self._make_account(f"BAG00{index}")
+                with mock.patch.object(bag_chart, "draw", return_value=bag):
+                    attempt_id = engine.start_attempt(
+                        self.conn, account_id, clock=self.clock, bank=self.bank
+                    )
+                self.assertEqual(
+                    self._difficulties(attempt_id), {"easy": 3, "medium": 3, "hard": 3}
+                )
+                bags = []
+                for seq in range(1, 10):
+                    view = engine.current_question(
+                        self.conn, attempt_id, clock=self.clock, bank=self.bank
+                    )
+                    if view.package is None or view.package["kind"] != "hub_bag":
+                        self._play_one(attempt_id, seq)
+                        continue
+                    bags.append(view)
+                    again = engine.current_question(
+                        self.conn, attempt_id, clock=self.clock, bank=self.bank
+                    )
+                    self.assertEqual(again, view)  # a reload reads the same
+                    self.assertEqual(view.routing_code, "")
+                    self.assertIn(bag.correct_belt, view.options)
+                    result = engine.submit_answer(
+                        self.conn, attempt_id, seq, bag.correct_belt,
+                        clock=self.clock, bank=self.bank,
+                    )
+                    self.assertEqual((result.difficulty, result.worth), ("hard", 30))
+                    if not result.finished:
+                        engine.advance(self.conn, attempt_id, clock=self.clock)
+                self.assertEqual([view.package for view in bags], [bag.shown()])
+
     def test_season_1_has_no_package_question_and_never_offers_grey(self):
         _, attempt_id = self._start()
         self.assertEqual(self._package_views(attempt_id, 15), [])
@@ -1119,14 +1156,15 @@ class RankedEngineTests(unittest.TestCase):
         rows = migrate.fetch_all(
             self.conn,
             "SELECT aq.options FROM assignment_questions aq JOIN question_versions qv"
-            " ON qv.id = aq.question_version_id WHERE qv.bank_key <> 'pkg-damaged'",
+            " ON qv.id = aq.question_version_id"
+            " WHERE qv.bank_key <> 'pkg-damaged' AND qv.bank_key NOT LIKE 'bag-%%'",
         )
-        self.assertEqual([sorted(row["options"]) for row in rows], [["GOLD", "GREY"]] * 8)
+        self.assertEqual([sorted(row["options"]) for row in rows], [["GOLD", "GREY"]] * 7)
 
     def test_a_damaged_box_sent_by_its_label_is_wrong_and_costs_an_easy_miss(self):
         account_id = self._through_season(self.PRE_1, self.ONE, self.PRE_2)
         with mock.patch.object(packages, "draw", return_value=packages.DAMAGED), \
-                mock.patch.object(belt_options.SYSTEM_RANDOM, "randrange", return_value=0):
+                mock.patch.object(belt_options.SYSTEM_RANDOM, "randrange", side_effect=(0, 8)):
             attempt_id = engine.start_attempt(
                 self.conn, account_id, clock=self.clock, bank=self.bank
             )

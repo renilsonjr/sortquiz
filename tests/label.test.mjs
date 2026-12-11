@@ -203,7 +203,7 @@ test('the markup escapes what it prints and names the label for a screen reader'
 // ------------------------------------------------------------ in the app
 
 test('Practice draws a label for every question of every test, once per question', () => {
-  assert.match(app, /entry\.card\.package\?\.kind !== 'bag'\) entry\.label \?\?= labelFor\(entry\.card\);/);
+  assert.match(app, /if \(hasLabel\(entry\.card\.package\)\) entry\.label \?\?= labelFor\(entry\.card\);/);
   assert.doesNotMatch(app, /deck\.label/);
   assert.match(app, /: label \? shipStage\(labelMarkup\(label, esc\)\) : `/);
 });

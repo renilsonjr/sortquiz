@@ -52,6 +52,7 @@
 <link rel="modulepreload" href="src/chartProgress.js">
 <link rel="modulepreload" href="src/progressScreens.js">
 <link rel="modulepreload" href="src/label.js">
+<link rel="modulepreload" href="src/bagChart.js">
 <link rel="modulepreload" href="src/packages.js">
 <link rel="modulepreload" href="src/shipScene.js">
 <link rel="modulepreload" href="src/weakSpots.js">
@@ -2781,6 +2782,25 @@
   .pkg-torn::before { content: ""; grid-area: 1 / 1; z-index: -1; position: relative; align-self: center; top: 28px; height: 80px; margin: 0 -8px; background: #2b1a0d; clip-path: polygon(0 42%, 9% 12%, 18% 36%, 30% 6%, 42% 34%, 55% 10%, 67% 38%, 80% 8%, 91% 30%, 100% 14%, 100% 62%, 90% 88%, 78% 64%, 66% 94%, 54% 70%, 41% 96%, 29% 68%, 17% 92%, 8% 66%, 0 84%); }
   .pkg-torn-top { clip-path: polygon(0 0, 100% 0, 100% 64%, 91% 68%, 80% 62%, 67% 69%, 55% 63%, 42% 69%, 30% 62%, 18% 69%, 9% 63%, 0 68%); transform: translateY(-4px) rotate(-1.5deg); }
   .pkg-torn-bottom { clip-path: polygon(0 68%, 9% 63%, 18% 69%, 30% 62%, 42% 69%, 55% 63%, 67% 69%, 80% 62%, 91% 68%, 100% 64%, 100% 100%, 0 100%); transform: translateY(14px) rotate(2deg); }
+  /* A bag from the bag chart (#616): yellow, with a mesh pocket and a white
+     patch sewn on with two rows of thread. */
+  .hub-bag { width: 100%; max-width: 400px; margin: 0 auto; padding: 0 10px 12px; border-radius: 14px 14px 20px 20px; color: #1d1800; background: radial-gradient(120% 60% at 18% 0, rgba(255, 255, 255, .34), transparent 60%), linear-gradient(100deg, transparent 60%, rgba(140, 92, 0, .26)), repeating-linear-gradient(0deg, rgba(120, 80, 0, .13) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .13) 0 1px, transparent 1px 3px), #f2bd05; box-shadow: inset 0 0 0 1px #c79400; }
+  .hub-bag-name { padding: 8px 0 6px; text-align: center; font-weight: 900; font-size: 24px; line-height: 1; letter-spacing: .2em; text-indent: .2em; }
+  .hub-bag-mesh { padding: 12px 10px 14px; border-radius: 16px; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .2) 0 1px, transparent 1px 3px), linear-gradient(160deg, #a58b12, #84700f); border: 1.5px dashed #fff3c0; outline: 1.5px dashed #fff3c0; outline-offset: 3px; }
+  .hub-bag-patch { transform: rotate(-1.2deg); background: #f7f6f2; border: 9px solid #f7f6f2; border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' width='30' height='30'%3E%3Cpath fill='%23f7f6f2' d='M0 0h30v30H0z'/%3E%3Cpath d='M0 0l10 9 5-8 5 8L30 0l-9 10 8 5-8 5 9 10-10-9-5 8-5-8L0 30l9-10-8-5 8-5z' fill='none' stroke='%23807a6c' stroke-width='1.3'/%3E%3C/svg%3E") 10 / 9px round; box-shadow: 0 2px 5px rgba(0, 0, 0, .28); }
+  .hub-bag-label { padding: 6px 8px 4px; border-right: 12px solid #000; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; text-align: left; }
+  .hub-bag-label p { margin: 0; }
+  .hb-top { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 700; line-height: 1.25; }
+  .hb-bin { flex: none; }
+  .hb-hub { font-size: 18px; font-weight: 900; line-height: 1.1; }
+  .hb-sort { font-size: 16px; font-weight: 900; line-height: 1.3; }
+  .hb-city { padding-top: 2px; font-size: 18px; font-weight: 900; line-height: 1.15; }
+  .hb-city span { white-space: nowrap; }
+  .hb-code { margin-top: 6px; padding-top: 5px; border-top: 2px solid #000; }
+  .hb-code .sl-bars { height: 34px; margin: 0 18px 0 0; }
+  .hb-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 4px; font-size: 14px; font-weight: 900; }
+  .hb-foot small { font-size: 10px; font-weight: 700; }
+  @media (max-height: 700px) { .hb-code .sl-bars { height: 20px; } .hub-bag-mesh { padding: 8px; } .hub-bag-name { padding: 5px 0 4px; font-size: 20px; } }
   /* The pictures of a quiz (#625): the question rides in on a conveyor,
      the answer stands on its belt, and the quiz ends as a loaded truck.
      Short ease-outs on transform and opacity only. */

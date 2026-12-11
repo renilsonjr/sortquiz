@@ -25,7 +25,7 @@ from backend.db import migrate
 from backend.ranked import belt_options, modes, ranks, seasons
 from backend.ranked.capability import hash_token
 from backend.ranked.versions import materialize_question_version
-from backend.ranked_bank import packages
+from backend.ranked_bank import bag_chart, packages
 from backend.ranked_bank.identity import question_content_digest
 from backend.ranked_bank.display import routing_code_for
 from backend.ranked_bank.selection import select_assignment
@@ -277,7 +277,11 @@ def start_attempt(
         # a wrong option on route questions too, or GREY would be its own answer
         belts = sorted({*belts, packages.SMALL_SORT_BELT})
     for seq, question in enumerate(questions, start=1):
-        if isinstance(question, packages.PackageQuestion):
+        if isinstance(question, bag_chart.BagQuestion):
+            options = bag_chart.draw_options(
+                question, belts, belt_options.SYSTEM_RANDOM
+            )
+        elif isinstance(question, packages.PackageQuestion):
             route = packages.label_route(question, bank, attempt_id=attempt_id, seq=seq)
             options = packages.draw_options(
                 question, belts, route, belt_options.SYSTEM_RANDOM
@@ -303,14 +307,16 @@ def _draw_questions(bank, season_number, quotas) -> list:
     """This quiz's questions, in the order they are asked.
 
     From Season 2 on, one Easy question is about the package itself: the
-    small sort or a damaged box (#623, #624).
+    small sort or a damaged box (#623, #624), and one Hard question is a
+    bag from the bag chart (#617).
     """
     if season_number == 1:
         return list(select_assignment(bank, quotas=quotas).questions)
     easy, medium, hard = quotas
-    questions = list(select_assignment(bank, quotas=(easy - 1, medium, hard)).questions)
-    at = belt_options.SYSTEM_RANDOM.randrange(len(questions) + 1)
-    questions.insert(at, packages.draw())
+    questions = list(select_assignment(bank, quotas=(easy - 1, medium, hard - 1)).questions)
+    for pinned in (packages.draw(), bag_chart.draw()):
+        at = belt_options.SYSTEM_RANDOM.randrange(len(questions) + 1)
+        questions.insert(at, pinned)
     return questions
 
 
@@ -1079,7 +1085,9 @@ def _question_for_version(conn, bank, version_id):
         "SELECT bank_key, content_sha256 FROM question_versions WHERE id = %s",
         (version_id,),
     )
-    package = packages.find(row["bank_key"], row["content_sha256"])
+    package = packages.find(row["bank_key"], row["content_sha256"]) or bag_chart.find(
+        row["bank_key"], row["content_sha256"]
+    )
     if package is not None:
         return package
     for question in bank.questions:

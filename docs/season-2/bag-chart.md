@@ -42,4 +42,4 @@ Read from the owner's photo, 2026-12-10. 36 rows on the paper, plus one the owne
 | 36 | NORTH BAY HUB | DAY | RICHMOND | CA | 94800 | BROWN |
 | 37 | SADDLE BROOK (not on the paper; owner, 2026-12-10) | NIGHT | SADDLE BROOK | NJ | 07500 | BLUE |
 
-Hard, by owner decision: 2 (Chelmsford) and 37 (Saddle Brook).
+All 37 are Hard, without exception (owner, 2026-12-11).

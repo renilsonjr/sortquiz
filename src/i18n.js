@@ -1189,6 +1189,7 @@ const SERVICE_ES = {
 };
 
 const DECK_ES = {
+  'bag-chart': ['Tabla de bolsas', 'Lee el hub, el sort y el código postal de la bolsa'],
   packages: ['Small sort y dañados', 'Cajas pequeñas, bolsas sin etiqueta y cajas dañadas'],
   // the Flash tests a supervisor gives (#567)
   'flash-five': ['Flash 1', 'Cinco que suelen clasificarse mal: Texas, California, Nueva York, Nueva Jersey e Illinois en aéreo de 2 días'],
@@ -1303,6 +1304,7 @@ export function createLanguage(storage) {
         'New York · Twilight': 'Nueva York · Twilight',
         'Read the label · Twilight': 'Lee la etiqueta · Twilight',
         'Small sort and damaged · Twilight': 'Small sort y dañados · Twilight',
+        'Bag chart · Twilight': 'Tabla de bolsas · Twilight',
         'Weak spots · Twilight': 'Puntos débiles · Twilight',
       };
       return names[label] ?? label;

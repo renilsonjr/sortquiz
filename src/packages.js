@@ -8,6 +8,8 @@
 // The Quiz Cup's own questions are on the server (ranked_bank/packages.py);
 // this file draws them, and holds the cards of the Practice test.
 
+import { hubBagMarkup, hubBagTitle } from './bagChart.js';
+
 // --- drawings ---------------------------------------------------------------
 
 // The bag's mesh pocket. Drawn the same wherever the bag is.
@@ -52,9 +54,13 @@ function tornMarkup(labelHtml, title, esc) {
     <div class="pkg-torn"><div class="pkg-torn-top">${labelHtml}</div><div class="pkg-torn-bottom" aria-hidden="true">${labelHtml}</div></div></div>`;
 }
 
+// A bag has no shipping label to draw, and nothing to draw one from.
+export const hasLabel = (pkg) => pkg?.kind !== 'bag' && pkg?.kind !== 'hub_bag';
+
 // What it is, in words: for screen readers, and for the line that names a
 // question once it is answered.
 export function packageTitle(pkg, t) {
+  if (pkg.kind === 'hub_bag') return hubBagTitle(pkg);
   if (pkg.kind === 'damaged') return t('Damaged box');
   if (pkg.kind === 'bag') return t(pkg.bag === 'mixed' ? 'Bag with mixed packages' : 'Bag with no label');
   return t('Box {size} in, {pounds} lb', { size: pkg.inches.join(' x '), pounds: pkg.pounds });
@@ -64,6 +70,7 @@ export function packageTitle(pkg, t) {
 // markup; a bag has neither.
 export function packageMarkup(pkg, { label = null, labelHtml = '', t, esc }) {
   const title = packageTitle(pkg, t);
+  if (pkg.kind === 'hub_bag') return hubBagMarkup(pkg, esc);
   if (pkg.kind === 'bag') return bagMarkup(pkg.bag, title, esc);
   if (pkg.kind === 'damaged') return tornMarkup(labelHtml, title, esc);
   return boxMarkup(pkg, label, title, esc);
@@ -74,6 +81,9 @@ const ON_BELT = {
   damaged: '<svg viewBox="0 0 132 98"><path d="M34 16 72 8l26 12v32H34Z" fill="#c4945e"/><path d="m34 32 12 6 10-8 10 9 11-9 11 7 10-6" fill="none" stroke="#2b1a0d" stroke-width="4"/><path d="M12 48h108l-8 50H20Z" fill="#2f6fd0"/><path d="M8 42h116v11H8Z" fill="#4d8be6"/><rect x="50" y="66" width="32" height="9" rx="4.5" fill="#1a458c"/></svg>',
   bag: '<svg viewBox="0 0 132 98"><path d="M44 24C44 4 88 4 88 24" fill="none" stroke="#2b2b2b" stroke-width="5"/><path d="M9 24q57-6 114 0c5 22 6 46 2 70q-59 5-118 0C3 70 4 46 9 24Z" fill="#f2bd05"/><path d="M109 23l14 1c5 22 6 46 2 70l-15 1q7-36-1-72Z" fill="#d39e00"/><path d="M9 24q57-6 114 0" fill="none" stroke="#b98700" stroke-width="5" stroke-linecap="round"/><text x="66" y="44" text-anchor="middle" font-family="Inter,system-ui" font-weight="900" font-size="14" letter-spacing="2.5" fill="#1d1800">BAG</text><rect x="22" y="50" width="88" height="39" rx="7" fill="#857210" stroke="#fff3c0" stroke-width="1.6" stroke-dasharray="4 2.5"/></svg>',
 };
+
+// a bag from the bag chart: the same one, with its white patch sewn on
+ON_BELT.hub_bag = ON_BELT.bag.replace('</svg>', '<rect x="34" y="56" width="64" height="27" rx="2" fill="#fff" transform="rotate(-2 66 70)"/><path d="M40 64h30M40 70h22M40 76h44" stroke="#000" stroke-width="2.5"/></svg>');
 
 // The package as it stands on a belt: a plain box unless the question was
 // about something else. A damaged box is in its blue tote.
