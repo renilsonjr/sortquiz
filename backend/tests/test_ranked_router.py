@@ -245,7 +245,7 @@ class RankedRouterTests(unittest.TestCase):
         self._sign_in(self.client, "entry_player")
         entry = self.client.get("/api/ranked/entry")
         self.assertEqual(entry.status_code, 200, entry.text)
-        self.assertEqual(entry.json(), {"points": 0, "badge": "Iron", "mode": "normal", "questions": 15})
+        self.assertEqual(entry.json(), {"points": 0, "badge": "Iron", "mode": "normal", "questions": 15, "promotion_questions": 15})
         # reading the entry information starts nothing
         self.assertEqual(self.client.post("/api/ranked/attempts").status_code, 201)
 
@@ -270,7 +270,7 @@ class RankedRouterTests(unittest.TestCase):
         self._set_points("capped_player", 1000)
         entry = self.client.get("/api/ranked/entry")
         self.assertEqual(
-            entry.json(), {"points": 1000, "badge": "Iron", "mode": "promotion", "questions": 15}
+            entry.json(), {"points": 1000, "badge": "Iron", "mode": "promotion", "questions": 15, "promotion_questions": 15}
         )
         normal = self.client.post("/api/ranked/attempts")
         self.assertEqual(normal.status_code, 409)

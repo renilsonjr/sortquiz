@@ -9,7 +9,10 @@ import { COMBO_STEP, COMBO_CAP } from './conveyor/engine.js';
 
 export const RULE_MODES = ['ranked', 'handler', 'versus'];
 
+// Season 1's quiz is the only one with fifteen. Every later season has the
+// bonus question and the five-question promotion (#619, #620).
 function rulesFor(mode, t, questions) {
+  const later = questions !== 15;
   if (mode === 'ranked') {
     return {
       title: t('Quiz Cup'),
@@ -18,6 +21,7 @@ function rulesFor(mode, t, questions) {
           t('{n} questions: {each} Easy, {each} Medium, {each} Hard.', { n: questions, each: questions / 3 }),
           t('10 seconds per question. Running out of time counts as wrong.'),
           t('Once you answer, it is locked. There is no going back.'),
+          ...(later ? [t('After question 5 comes a bonus question: +20 right, and nothing lost if you miss. 20 seconds.')] : []),
         ]],
         [t('Points per question'), [
           t('Easy: +10 right, -15 wrong.'),
@@ -27,7 +31,8 @@ function rulesFor(mode, t, questions) {
         ]],
         [t('Badges and promotion'), [
           t('Iron up to 1,000, Bronze up to 2,000, Silver up to 3,000, Gold up to 4,000, then Challenger.'),
-          t('At the top of a badge, normal Quiz Cup stops and promotion opens: {n} out of {n} moves you up.', { n: questions }),
+          t('At the top of a badge, normal Quiz Cup stops and promotion opens: {n} out of {n} moves you up.', { n: later ? 5 : questions }),
+          ...(later ? [t('A promotion asks about DOK, safety and sort methods, 20 seconds each. The first miss ends it and costs 10 points.')] : []),
           t('Losing points can drop you a badge.'),
         ]],
         [t('If something goes wrong'), [

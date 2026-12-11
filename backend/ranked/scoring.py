@@ -16,6 +16,12 @@ from backend.ranked import ranks
 POINTS = {"easy": (10, -15), "medium": (20, -10), "hard": (30, -5)}
 QUIT_PENALTY = -10
 
+# DOK, safety and sort methods questions, by the attempt's mode: a bonus only
+# ever adds (#619), and in a promotion a right answer adds nothing and the one
+# miss costs ten (#620). `DOK` stands where a difficulty would.
+DOK = "dok"
+DOK_POINTS = {ranks.NORMAL: (20, 0), ranks.PROMOTION: (0, -10)}
+
 # How far a balance may travel in either direction (audit M-3). The columns
 # holding it are integer since migration 0040, which is far past anything
 # the game can reach -- but a Challenger is deliberately uncapped, so
@@ -61,10 +67,14 @@ class Settlement:
     badge_after: str
 
 
-def answer_points(difficulty: str, result: str | None) -> int:
-    """Ordinary points for one question. Unanswered (``None``) scores 0."""
+def answer_points(difficulty: str, result: str | None, mode: str = ranks.NORMAL) -> int:
+    """Ordinary points for one question. Unanswered (``None``) scores 0.
+
+    ``mode`` matters only to a DOK question; every other is worth the same
+    wherever it is asked.
+    """
     try:
-        correct, missed = POINTS[difficulty]
+        correct, missed = DOK_POINTS[mode] if difficulty == DOK else POINTS[difficulty]
     except KeyError:
         raise ValueError(f"unknown difficulty: {difficulty!r}") from None
     if result is None:
@@ -76,9 +86,9 @@ def answer_points(difficulty: str, result: str | None) -> int:
     raise ValueError(f"unknown answer result: {result!r}")
 
 
-def raw_score(answers) -> int:
+def raw_score(answers, mode: str = ranks.NORMAL) -> int:
     """Sum of ordinary points over ``(difficulty, result)`` pairs."""
-    return sum(answer_points(difficulty, result) for difficulty, result in answers)
+    return sum(answer_points(difficulty, result, mode) for difficulty, result in answers)
 
 
 def settle(points_before: int, mode: str, final_outcome: str, answers) -> Settlement:
@@ -88,7 +98,7 @@ def settle(points_before: int, mode: str, final_outcome: str, answers) -> Settle
     if final_outcome not in _PARTIAL_OUTCOMES + _VOID_OUTCOMES:
         raise ValueError(f"unknown final outcome: {final_outcome!r}")
     answers = list(answers)
-    raw = raw_score(answers)
+    raw = raw_score(answers, mode)
     badge_before = ranks.badge_for(points_before)
     cap = ranks.cap_for(badge_before)
 
@@ -128,7 +138,7 @@ def _promotion_result(points_before, cap, final_outcome, answers) -> int:
         return cap + 1  # replaces the ordinary +300
     # correct answers add nothing; mistakes deduct their ordinary amount
     deductions = sum(
-        min(answer_points(difficulty, result), 0) for difficulty, result in answers
+        min(answer_points(difficulty, result, ranks.PROMOTION), 0) for difficulty, result in answers
     )
     penalty = QUIT_PENALTY if final_outcome == "quit" else 0
     return points_before + deductions + penalty

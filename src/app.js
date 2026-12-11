@@ -37,6 +37,7 @@ import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom, INVITE_PARAM, inviteCode } from './versus/logic.js';
 import { answerScene, countUp, shipStage, shipTo, truckMarkup, wireTruck } from './shipScene.js';
 import { BAG_DECK, selectBagCards } from './bagChart.js';
+import { BURST_MS, bonusBurst, bonusScene, isWords, wordAnswer, wordChosen, wordQuestion } from './wordQuestion.js';
 import { PACKAGE_DECK, hasLabel, packageMarkup, packageTitle, selectPackageCards } from './packages.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 
@@ -1888,7 +1889,7 @@ async function fillRanked(panel, title) {
     ${atCap ? `
     <div class="profile-promo">
       <h2>${esc(t('Promotion unlocked'))}</h2>
-      <p>${esc(t('You are at the cap, so promotion is the only Quiz Cup quiz available. It needs a perfect {n} out of {n}. Practice is available as usual and never changes these points.', { n: quizLength(entry) }))}</p>
+      <p>${esc(t('You are at the cap, so promotion is the only Quiz Cup quiz available. It needs a perfect {n} out of {n}. Practice is available as usual and never changes these points.', { n: promotionLength(entry) }))}</p>
     </div>` : ''}
     <div id="tiebreak-callout" hidden></div>
     <!-- The leaderboard lives on Home now; what Ranked shows instead is
@@ -1988,13 +1989,40 @@ async function startRankedAttempt(mode) {
   }
   attempt.startHeartbeat();
   holdLiveAttempt(attempt);
-  playRankedAttempt(attempt, mode, { correctCount: 0, total: quizLength(started.data) });
+  playRankedAttempt(attempt, mode, {
+    correctCount: 0, total: quizLength(started.data), bonusAfter: started.data?.bonus_after ?? null,
+  });
 }
 
 // How many questions a Quiz Cup quiz has: fifteen in Season 1, nine after it
 // (#614). The server says; one from before it did could only mean fifteen.
 function quizLength(source) {
   return source?.questions ?? 15;
+}
+
+// And a promotion: five from Season 2 on, as long as a quiz before it (#620).
+function promotionLength(entry) {
+  return entry?.promotion_questions ?? quizLength(entry);
+}
+
+// The bonus is asked between two numbered questions and has no number of its
+// own (#619), so every question after it is one less than its place.
+const isBonus = (q, tally) => Boolean(tally.bonusAfter) && q.seq === tally.bonusAfter + 1;
+const questionNumber = (q, tally) => (tally.bonusAfter && q.seq > tally.bonusAfter ? q.seq - 1 : q.seq);
+
+// "BONUS POINTS". The question is sent only once this is over, so its clock
+// never runs behind the announcement.
+function showBonusBurst(then) {
+  const view = labPage(`
+    <section class="lab-screen" data-ranked-music data-attempt-live>${bonusBurst({ t, esc })}</section>
+  `, 'ranked', () => showBonusBurst(then));
+  let gone = false;
+  const go = () => { if (gone || !view.isConnected) return; gone = true; then(); };
+  const burst = view.querySelector('.wq-burst');
+  burst.addEventListener('click', go);
+  burst.focus?.();
+  setTimeout(go, BURST_MS);
+  return view;
 }
 
 // Which ranked screen the page means to be showing. A read that was in
@@ -2026,10 +2054,12 @@ async function playRankedAttempt(attempt, mode, tally) {
     return;
   }
   const q = current.data;
+  const bonus = isBonus(q, tally);
+  const number = questionNumber(q, tally);
   const view = labPage(`
     <section class="lab-screen" id="rq-play" data-ranked-music data-attempt-live>
       <div class="tb-top">
-        <span class="lab-eyebrow" id="rq-count">${esc(t('Question'))} ${q.seq} ${esc(t('of'))} ${tally.total}</span>
+        <span class="lab-eyebrow" id="rq-count">${bonus ? esc(t('Bonus question')) : `${esc(t('Question'))} ${number} ${esc(t('of'))} ${tally.total}`}</span>
         ${/* Quit sits up here, beside the clock and away from the four
               answers. It used to be a full-width button directly under the
               bottom two belts, where a thumb racing a ten-second clock lands. */ ''}
@@ -2040,7 +2070,7 @@ async function playRankedAttempt(attempt, mode, tally) {
       </div>
       ${/* Promotion ends at the first miss, so its run is all right answers
             by definition and the line above the label already counts them. */ ''}
-      ${progressRow(tally.total, tally.marks ?? [], q.seq - 1, { streak: mode !== 'promotion' })}
+      ${progressRow(tally.total, tally.marks ?? [], number - 1, { streak: mode !== 'promotion' })}
       <div id="rq-question"></div>
     </section>
   `, 'ranked', () => playRankedAttempt(attempt, mode, tally), {
@@ -2050,7 +2080,9 @@ async function playRankedAttempt(attempt, mode, tally) {
   const stake = mode === 'promotion'
     ? `${t('Promotion')} · ${tally.correctCount} ${t('of')} ${q.seq - 1} ${t('right so far')}`
     : `${t('Quiz Cup')} · ${t('counts for points')}`;
-  view.querySelector('#rq-question').innerHTML = `
+  view.querySelector('#rq-question').innerHTML = isWords(q)
+    ? wordQuestion(q, { bonus, stake, t, esc, code: language.code })
+    : `
     ${questionLabel(q, `ranked:${attempt.attemptId}:${q.seq}`, stake, { ride: true })}
     <p class="lab-eyebrow rq-cue">${esc(t('Where does this go?'))}</p>
     <div class="belts" role="group" aria-label="${esc(t('Choose a belt'))}">
@@ -2061,7 +2093,7 @@ async function playRankedAttempt(attempt, mode, tally) {
   // A desktop means a keyboard (#273). 1-4 answer in the order the belts are
   // drawn, Escape asks to cancel. The number is drawn on each belt so nobody
   // has to discover it; CSS hides it below the desktop breakpoint.
-  const belts = [...view.querySelectorAll('.belt')];
+  const belts = [...view.querySelectorAll('.belt, .wq-ans')];
   belts.forEach((button, index) => {
     button.querySelector('.belt-key')?.setAttribute('data-key', String(index + 1));
   });
@@ -2122,9 +2154,9 @@ async function playRankedAttempt(attempt, mode, tally) {
   function runOut() {
     if (over) return;
     over = true;
-    view.querySelectorAll('.belt').forEach((b) => { b.disabled = true; });
+    belts.forEach((b) => { b.disabled = true; });
     const cue = view.querySelector('.rq-cue');
-    if (cue) { cue.textContent = t('Time ran out'); cue.classList.add('over'); }
+    if (cue) { cue.textContent = t('Time ran out'); cue.classList.add('over'); cue.classList.remove('sr-only'); }
     submit(null, null);
   }
 
@@ -2153,20 +2185,23 @@ async function playRankedAttempt(attempt, mode, tally) {
     }
     if (isRight) playCorrectSfx(); else playIncorrectSfx();
     const marks = [...(tally.marks ?? [])];
-    marks[q.seq - 1] = isRight ? 'ok' : 'miss';
     const load = [...(tally.load ?? [])];
-    load[q.seq - 1] = { ok: isRight, belt: result.data.correct_belt, worth: result.data.worth, q };
-    const nextTally = { ...tally, correctCount: tally.correctCount + (isRight ? 1 : 0), marks, load };
+    if (!bonus) marks[number - 1] = isRight ? 'ok' : 'miss';
+    if (!bonus) load[number - 1] = { ok: isRight, belt: result.data.correct_belt, worth: result.data.worth, q };
+    // the bonus is apart from the nine: not a mark, not a place on the count
+    const nextTally = bonus
+      ? { ...tally, bonus: { ok: isRight, worth: result.data.worth } }
+      : { ...tally, correctCount: tally.correctCount + (isRight ? 1 : 0), marks, load };
     setTimeout(() => {
       showRankedFeedback(attempt, mode, q, choice, result.data, nextTally);
     }, FEEDBACK_PAUSE_MS);
   }
 
-  startCountdown(new Date(q.deadline_at).getTime(), 10000);
-  view.querySelectorAll('.belt').forEach((button) => button.addEventListener('click', () => {
+  startCountdown(new Date(q.deadline_at).getTime(), (q.seconds || 10) * 1000);
+  belts.forEach((button) => button.addEventListener('click', () => {
     if (over) return;
     over = true;
-    view.querySelectorAll('.belt').forEach((b) => { b.disabled = true; b.classList.toggle('picked', b === button); });
+    belts.forEach((b) => { b.disabled = true; b.classList.toggle('picked', b === button); });
     shipTo(view, button);
     submit(button.dataset.belt, button);
   }));
@@ -2184,12 +2219,14 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
   // the engine completes it with that answer, nothing else is asked, and
   // the one miss deducts its ordinary points. `response.finished` is true.
   const promoLost = mode === 'promotion' && !right;
+  const words = isWords(q);
+  const bonus = isBonus(q, tally);
   const verdict = right
-    ? (mode === 'promotion' ? t('Correct · still perfect') : t('Nice one!'))
+    ? bonus ? t('Bonus earned!') : (mode === 'promotion' ? t('Correct · still perfect') : t('Nice one!'))
     : (response.outcome === 'timeout' ? t('Time ran out') : t('Almost. Now you know.'));
   const view = labPage(`
     <section class="lab-screen" data-ranked-music data-attempt-live>
-      ${answerScene({
+      ${words ? (bonus ? bonusScene(response.worth, { t, esc }) : '') : answerScene({
         belt: response.correct_belt, chosen, right, pkg: q.package,
         stamp: promoCorrect ? '' : `${response.worth > 0 ? '+' : ''}${response.worth} ${t('points')}`,
       }, { esc, beltPaint, beltName })}
@@ -2200,20 +2237,20 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
       ${mode === 'promotion'
         ? (promoCorrect
           ? `<p class="rq-worth">${esc(tally.correctCount)} ${esc(t('of'))} ${esc(tally.correctCount)} ${esc(t('right.'))} ${q.seq < tally.total ? `${esc(tally.total - q.seq)} ${esc(t(tally.total - q.seq === 1 ? 'question to go.' : 'questions to go.'))}` : esc(t('That was the last one.'))}</p>`
-          : `<p class="rq-worth bad">${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`)
-        : `<p class="rq-worth ${right ? 'good' : 'bad'}">${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`}
+          : words ? `<p class="rq-worth bad">${esc(response.worth)} ${esc(t('points'))}</p>` : `<p class="rq-worth bad">${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`)
+        : bonus ? `<p class="rq-worth ${right ? 'good' : 'bad'}">${esc(t(right ? 'On top of everything else.' : 'No points lost.'))}</p>` : `<p class="rq-worth ${right ? 'good' : 'bad'}">${esc(t(response.difficulty === 'easy' ? 'Easy question' : response.difficulty === 'hard' ? 'Hard question' : 'Medium question'))}</p>`}
       </div>
       </div>
-      ${goesTo(q.package ? esc(packageTitle(q.package, t)) : `${esc(where.service)} · ${esc(where.code)}`, response.correct_belt)}
+      ${words ? wordAnswer(q, response, { t, esc, code: language.code }) : goesTo(q.package ? esc(packageTitle(q.package, t)) : `${esc(where.service)} · ${esc(where.code)}`, response.correct_belt)}
       ${right ? '' : `<div class="rq-cmp">
         ${response.outcome === 'timeout'
           ? `<div><span>${esc(t('Your choice'))}</span><small>${esc(t('none sent in time'))}</small></div>`
-          : `<div><span>${esc(t('Your choice'))}</span>${rqChip(chosen)}</div>`}
+          : `<div><span>${esc(t('Your choice'))}</span>${words ? `<strong>${esc(wordChosen(q, chosen, language.code))}</strong>` : rqChip(chosen)}</div>`}
       </div>`}
       ${promoCorrect ? boardNotice(
           t('A right answer in promotion adds no points'),
           t('It keeps the attempt alive. Only a perfect quiz changes your balance, and it sets you to the next cap.'),
-        ) : `<p class="rq-why">${esc(language.code === 'es' ? response.explanation_es : response.explanation_en)}</p>`}
+        ) : words ? '' : `<p class="rq-why">${esc(language.code === 'es' ? response.explanation_es : response.explanation_en)}</p>`}
       ${promoLost ? boardNotice(
           t('This promotion ends here'),
           t('Promotion needs every answer right, so it stops at the first miss. This mistake takes its points off your balance. Reach the cap again to try next time.'),
@@ -2235,8 +2272,11 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
       showRankedResult(mode, response.result, tally, { attemptId: attempt.attemptId });
       return;
     }
-    await attempt.advance();
-    playRankedAttempt(attempt, mode, tally);
+    const next = async () => {
+      await attempt.advance();
+      playRankedAttempt(attempt, mode, tally);
+    };
+    if (q.seq === tally.bonusAfter) showBonusBurst(next); else next();
   });
   return view;
 }
@@ -2247,13 +2287,15 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
 // is the same ten points the confirmation names before anything is sent.
 const QUIT_PENALTY = 10;
 
-function rankedSum(result, quit) {
+function rankedSum(result, quit, bonus = 0) {
+  const own = result.raw_score - bonus;
   const expected = result.points_before + result.raw_score - (quit ? QUIT_PENALTY : 0);
   const overflow = result.points_after - expected;
   return `
     <div class="sum">
       <div><span>${esc(t('Before this attempt'))}</span><b>${language.number(result.points_before)}</b></div>
-      <div class="${result.raw_score < 0 ? 'lost' : ''}"><span>${esc(t(quit ? 'Right before you quit' : 'This attempt'))}</span><b>${result.raw_score >= 0 ? '+' : ''}${language.number(result.raw_score)}</b></div>
+      <div class="${own < 0 ? 'lost' : ''}"><span>${esc(t(quit ? 'Right before you quit' : 'This attempt'))}</span><b>${own >= 0 ? '+' : ''}${language.number(own)}</b></div>
+      ${bonus ? `<div><span><span aria-hidden="true">★</span> ${esc(t('Bonus'))}</span><b>+${language.number(bonus)}</b></div>` : ''}
       ${quit ? `<div class="lost"><span>${esc(t('Quitting costs'))}</span><b>−${QUIT_PENALTY}</b></div>` : ''}
       ${overflow < 0 ? `<div class="lost"><span>${esc(t('Did not fit in'))} ${esc(result.badge_before)}</span><b>${language.number(overflow)}</b></div>` : ''}
       <div class="total"><span>${esc(t('Your balance now'))}</span><b>${language.number(result.points_after)}</b></div>
@@ -2362,6 +2404,12 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
       detail: `${number}: ${what} ${t('goes to')} ${one.belt}. ${signed(one.worth)} ${t('points')}.`,
     };
   });
+  // The bonus rides last, with a star: it is not one of the nine.
+  if (tally.bonusAfter) {
+    const one = tally.bonus;
+    const said = `${t('Bonus')}: ${t(!one ? 'not answered' : one.ok ? 'answered right' : 'missed')}`;
+    load.push({ ok: Boolean(one?.ok), star: true, label: said, detail: one ? `${said}. ${signed(one.worth)} ${t('points')}.` : `${said}.` });
+  }
   const view = labPage(`
     <section class="lab-screen">
       <p class="lab-eyebrow">${esc(t('Quiz Cup'))} · ${esc(t(quit ? 'attempt ended' : 'attempt finished'))}</p>
@@ -2377,7 +2425,7 @@ function showRankedResult(mode, result, tally, { quit = false, attemptId = null 
       ${result.final_outcome === 'season_close' ? `<p class="lab-intro" id="rq-season-close">${esc(t('The season closed before you finished. What you had scored counts, with no penalty.'))}</p>` : ''}
       ${result.final_outcome === 'disconnect' ? `<p class="lab-intro" id="rq-disconnect">${esc(t('The app lost contact with the server, so the match was closed. Questions already answered counted; one left unanswered counted as a timeout.'))}</p>` : ''}
       <p class="lab-eyebrow">${esc(t('Points'))}</p>
-      ${rankedSum(result, quit)}
+      ${rankedSum(result, quit, tally.bonus?.worth ?? 0)}
       ${droppedBadge ? boardNotice(
           `${t('You are')} ${result.badge_after} ${t('again')}`,
           `${t('Getting')} ${result.badge_before} ${t('back takes reaching its cap, then passing a perfect promotion.')}`,
@@ -2606,7 +2654,8 @@ function showPromotionOffer(entry) {
         </div>
       </div>
       <ol class="lab-rules">
-        <li>${esc(t('{n} questions. You need every one of them right.', { n: quizLength(entry) }))}</li>
+        <li>${esc(t('{n} questions. You need every one of them right.', { n: promotionLength(entry) }))}</li>
+        ${promotionLength(entry) === quizLength(entry) ? '' : `<li>${esc(t('They are about DOK, safety and sort methods, with {n} seconds for each.', { n: 20 }))}</li>`}
         <li>${esc(t('One wrong answer or timeout ends the promotion right there, and that mistake deducts its points.'))}</li>
         <li>${esc(t('Losing points drops you below the cap, so promotion is not available again until you earn them back.'))}</li>
         <li>${esc(t('Passing sets you to'))} ${language.number((BADGE_CAP[entry.badge] ?? entry.points) + 1)} ${esc(t('points and'))} ${esc(next || entry.badge)}.</li>

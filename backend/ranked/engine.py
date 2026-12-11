@@ -18,14 +18,14 @@ Every function takes an explicit DB connection and (where time matters) a clock,
 so callers own transactions and tests control time. The engine never reads the
 wall clock directly.
 """
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 
 from backend.db import migrate
 from backend.ranked import belt_options, modes, ranks, seasons
 from backend.ranked.capability import hash_token
 from backend.ranked.versions import materialize_question_version
-from backend.ranked_bank import bag_chart, packages
+from backend.ranked_bank import bag_chart, dok, packages
 from backend.ranked_bank.identity import question_content_digest
 from backend.ranked_bank.display import routing_code_for
 from backend.ranked_bank.selection import select_assignment
@@ -140,7 +140,15 @@ class EntryStatus:
     points: int
     badge: str
     mode: str  # the only kind of attempt this account may start now
-    questions: int  # how many questions that attempt has
+    questions: int  # how many questions an ordinary quiz has, the bonus apart
+    promotion_questions: int  # and a promotion
+
+
+@dataclass(frozen=True)
+class QuizShape:
+    """What the page shows of an attempt's length."""
+    questions: int  # the bonus is not one of them
+    bonus_after: int | None  # the bonus comes after this many, if there is one
 
 
 @dataclass(frozen=True)
@@ -163,6 +171,10 @@ class QuestionView:
     # What is drawn when the question is about the package itself (#623,
     # #624): its size and weight, a bag, or damage. Never the answer.
     package: dict | None = None
+    # A question of the DOK bank is answered in words: one {id, en, es} for
+    # each of ``options``, in the same order. None for a belt question.
+    answers: list | None = None
+    seconds: int = 0  # how long the question has, from when it was sent
 
 
 @dataclass(frozen=True)
@@ -180,6 +192,8 @@ class AnswerResult:
     worth: int | None = None
     explanation_en: str | None = None
     explanation_es: str | None = None
+    # the right answer in words, for a question of the DOK bank
+    correct_answer: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -201,6 +215,9 @@ def entry_status(conn, account_id) -> EntryStatus:
     return EntryStatus(
         points=points, badge=ranks.badge_for(points), mode=ranks.entry_mode(points),
         questions=sum(modes.quotas_for(number)),
+        promotion_questions=(
+            sum(modes.quotas_for(number)) if number == 1 else dok.PROMOTION_QUESTIONS
+        ),
     )
 
 
@@ -239,9 +256,18 @@ def start_attempt(
         raise PromotionNotAvailableError("promotion is only available at a badge cap")
     season_id = _open_season(conn, clock.now())
     number = seasons.season_number(conn, season_id)
-    quotas = modes.quotas_for(number)
-    questions = _draw_questions(bank, number, quotas)
-    expected = sum(quotas)
+    if number > 1 and mode == ranks.PROMOTION:
+        questions = dok.draw_promotion(belt_options.SYSTEM_RANDOM)
+        expected = dok.PROMOTION_QUESTIONS
+    else:
+        quotas = modes.quotas_for(number)
+        questions = _draw_questions(bank, number, quotas)
+        expected = sum(quotas)
+        if number > 1:
+            questions.insert(modes.BONUS_AFTER, dok.draw_bonus(
+                _last_bonus(conn, account_id), belt_options.SYSTEM_RANDOM
+            ))
+            expected += 1
     if len(questions) != expected:
         # refuse before writing: a quiz of the wrong length must never start
         raise EngineError(
@@ -277,7 +303,9 @@ def start_attempt(
         # a wrong option on route questions too, or GREY would be its own answer
         belts = sorted({*belts, packages.SMALL_SORT_BELT})
     for seq, question in enumerate(questions, start=1):
-        if isinstance(question, bag_chart.BagQuestion):
+        if isinstance(question, dok.DokQuestion):
+            options = dok.draw_options(question, belt_options.SYSTEM_RANDOM)
+        elif isinstance(question, bag_chart.BagQuestion):
             options = bag_chart.draw_options(
                 question, belts, belt_options.SYSTEM_RANDOM
             )
@@ -318,6 +346,20 @@ def _draw_questions(bank, season_number, quotas) -> list:
         at = belt_options.SYSTEM_RANDOM.randrange(len(questions) + 1)
         questions.insert(at, pinned)
     return questions
+
+
+def _last_bonus(conn, account_id) -> str | None:
+    """The bonus question this account was last asked, so the next differs."""
+    row = migrate.fetch_one(
+        conn,
+        "SELECT qv.bank_key FROM attempt_answers aa"
+        " JOIN attempts a ON a.id = aa.attempt_id"
+        " JOIN question_versions qv ON qv.id = aa.question_version_id"
+        " WHERE a.account_id = %s AND a.mode = 'normal' AND qv.bank_key LIKE %s"
+        " ORDER BY aa.first_sent_at DESC LIMIT 1",
+        (account_id, dok.KEY_PREFIX + "%"),
+    )
+    return None if row is None else row["bank_key"]
 
 
 class TiebreakEntryError(EngineError):
@@ -445,9 +487,23 @@ def current_question(conn, attempt_id, *, clock, bank) -> QuestionView | None:
         conn.commit()  # releases the attempt lock
         return None
     question = _question_for_version(conn, bank, row["vid"])
+    if isinstance(question, dok.DokQuestion):
+        options = _options_for_assignment(conn, attempt_id, row["seq"], question, bank)
+        conn.commit()  # releases the attempt lock
+        words = {answer.id: asdict(answer) for answer in question.answers}
+        return QuestionView(
+            seq=row["seq"],
+            deadline_at=row["deadline_at"],
+            prompt_en=question.en,
+            prompt_es=question.es,
+            options=options,
+            answers=[words[option] for option in options],
+            seconds=modes.DOK_SECONDS,
+        )
     if isinstance(question, packages.PackageQuestion):
         options = _options_for_assignment(conn, attempt_id, row["seq"], question, bank)
         route = packages.label_route(question, bank, attempt_id=attempt_id, seq=row["seq"])
+        seconds = _settings(conn, attempt_id).question_seconds
         conn.commit()  # releases the attempt lock
         return QuestionView(
             seq=row["seq"],
@@ -460,6 +516,7 @@ def current_question(conn, attempt_id, *, clock, bank) -> QuestionView | None:
             region_label=route.region_label if route else "",
             options=options,
             package=question.shown(),
+            seconds=seconds,
         )
     if _is_tiebreak(conn, attempt_id):
         from backend.ranked import tiebreaks
@@ -467,6 +524,7 @@ def current_question(conn, attempt_id, *, clock, bank) -> QuestionView | None:
         options = tiebreaks.options_for(conn, attempt_id, row["seq"], bank)
     else:
         options = _options_for_assignment(conn, attempt_id, row["seq"], question, bank)
+    seconds = _settings(conn, attempt_id).question_seconds
     conn.commit()  # releases the attempt lock
     return QuestionView(
         seq=row["seq"],
@@ -479,6 +537,7 @@ def current_question(conn, attempt_id, *, clock, bank) -> QuestionView | None:
         region_label=question.presentation.region_label,
         named_destination=question.presentation.named_destination,
         options=options,
+        seconds=seconds,
     )
 
 
@@ -501,6 +560,9 @@ def submit_answer(conn, attempt_id, seq, choice, *, clock, bank) -> AnswerResult
     if row is None:
         conn.commit()  # keep the recorded activity, release the attempt lock
         raise AnswerRejectedError(f"question {seq} has not been sent")
+    mode = migrate.fetch_one(
+        conn, "SELECT mode FROM attempts WHERE id = %s", (attempt_id,)
+    )["mode"]
     if row["answer"] is not None:
         # already resolved: report the stored result, write nothing more
         tiebreak = _is_tiebreak(conn, attempt_id)
@@ -508,7 +570,7 @@ def submit_answer(conn, attempt_id, seq, choice, *, clock, bank) -> AnswerResult
         if tiebreak:
             return _hidden_result(seq)
         question = _question_for_version(conn, bank, row["vid"])
-        return _answer_result(seq, row["answer"], question)
+        return _answer_result(seq, row["answer"], question, mode=mode)
     question = _question_for_version(conn, bank, row["vid"])
     if now > row["deadline_at"]:
         # too late: the question timed out and the submitted choice is discarded
@@ -537,7 +599,7 @@ def submit_answer(conn, attempt_id, seq, choice, *, clock, bank) -> AnswerResult
     conn.commit()
     if tiebreak:
         return _hidden_result(seq, finished=finished)
-    return _answer_result(seq, graded, question, finished=finished)
+    return _answer_result(seq, graded, question, finished=finished, mode=mode)
 
 
 def advance(conn, attempt_id, *, clock) -> AdvanceResult:
@@ -903,9 +965,17 @@ def _hidden_result(seq, *, finished=False) -> AnswerResult:
     return AnswerResult(seq=seq, correct=None, outcome="submitted", finished=finished)
 
 
-def _answer_result(seq, answer, question, *, finished=False) -> AnswerResult:
+def _answer_result(seq, answer, question, *, finished=False, mode=ranks.NORMAL) -> AnswerResult:
     from backend.ranked import scoring
 
+    if isinstance(question, dok.DokQuestion):
+        return AnswerResult(
+            seq=seq, correct=answer == "correct", outcome=answer, finished=finished,
+            correct_belt=question.correct_belt,
+            difficulty=scoring.DOK,
+            worth=scoring.answer_points(scoring.DOK, answer, mode),
+            correct_answer={"en": question.correct.en, "es": question.correct.es},
+        )
     difficulty = question.difficulty.lower()
     return AnswerResult(
         seq=seq, correct=answer == "correct", outcome=answer, finished=finished,
@@ -1004,6 +1074,22 @@ def question_count(conn, attempt_id) -> int:
     )["n"]
 
 
+def quiz_shape(conn, attempt_id) -> QuizShape:
+    """How long this attempt is to the player: a bonus is extra."""
+    count = question_count(conn, attempt_id)
+    bonus = migrate.fetch_one(
+        conn,
+        "SELECT min(aq.seq) AS seq FROM assignment_questions aq"
+        " JOIN attempts a ON a.assignment_id = aq.assignment_id"
+        " JOIN question_versions qv ON qv.id = aq.question_version_id"
+        " WHERE a.id = %s AND a.mode = 'normal' AND qv.bank_key LIKE %s",
+        (attempt_id, dok.KEY_PREFIX + "%"),
+    )["seq"]
+    if bonus is None:
+        return QuizShape(questions=count, bonus_after=None)
+    return QuizShape(questions=count - 1, bonus_after=bonus - 1)
+
+
 def _settings(conn, attempt_id) -> modes.ModeSettings:
     """The quiz shape (seconds per question) of this attempt's mode."""
     row = migrate.fetch_one(
@@ -1038,13 +1124,17 @@ def _open_season(conn, now) -> str:
 def _send_question(conn, attempt_id, seq, clock) -> None:
     version = migrate.fetch_one(
         conn,
-        "SELECT aq.question_version_id AS vid FROM assignment_questions aq"
+        "SELECT aq.question_version_id AS vid, qv.bank_key FROM assignment_questions aq"
         " JOIN attempts a ON a.assignment_id = aq.assignment_id"
+        " JOIN question_versions qv ON qv.id = aq.question_version_id"
         " WHERE a.id = %s AND aq.seq = %s",
         (attempt_id, seq),
     )
     now = clock.now()
-    seconds = _settings(conn, attempt_id).question_seconds
+    seconds = (
+        modes.DOK_SECONDS if dok.is_dok(version["bank_key"])
+        else _settings(conn, attempt_id).question_seconds
+    )
     deadline = now + timedelta(seconds=seconds)
     migrate.execute(
         conn,
@@ -1085,11 +1175,10 @@ def _question_for_version(conn, bank, version_id):
         "SELECT bank_key, content_sha256 FROM question_versions WHERE id = %s",
         (version_id,),
     )
-    package = packages.find(row["bank_key"], row["content_sha256"]) or bag_chart.find(
-        row["bank_key"], row["content_sha256"]
-    )
-    if package is not None:
-        return package
+    for own_bank in (packages, bag_chart, dok):
+        found = own_bank.find(row["bank_key"], row["content_sha256"])
+        if found is not None:
+            return found
     for question in bank.questions:
         if (
             question.canonical_id == row["bank_key"]

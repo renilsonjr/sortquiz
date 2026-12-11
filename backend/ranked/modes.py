@@ -32,6 +32,13 @@ def quotas_for(season_number: int) -> tuple[int, int, int]:
     return SEASON_1_QUOTAS if season_number == 1 else QUOTAS
 
 
+# From Season 2 on an ordinary quiz has one more question, a bonus, after the
+# fifth of its nine (#619), and a promotion is five questions of the same bank
+# (#620). Both are sentences to read, so they get twice the time.
+BONUS_AFTER = 5
+DOK_SECONDS = 20
+
+
 # Prize tie-breaks (#24): five questions, and the clock tightens with the
 # round. The record words it by tier -- Challenger rounds and lower-rank
 # rounds 1-3 at five seconds, lower-rank round 4 at four, round 5 at three --

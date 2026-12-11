@@ -51,7 +51,8 @@ _COUNTED = """
 _QUIZZES_SQL = f"SELECT a.id, a.account_id, a.started_at {_COUNTED}"
 
 # A question sent but never answered has NULL in `answer` and is not an
-# answer at all; a timeout is an answer, and a wrong one.
+# answer at all; a timeout is an answer, and a wrong one. The bonus and the
+# promotion questions are not about the chart this report is about.
 _ANSWERS_SQL = f"""
     SELECT a.id AS attempt_id, a.account_id, qv.bank_key,
            COUNT(*) AS seen,
@@ -60,6 +61,7 @@ _ANSWERS_SQL = f"""
     JOIN question_versions qv ON qv.id = aa.question_version_id
     JOIN (SELECT a.id, a.account_id {_COUNTED}) a ON a.id = aa.attempt_id
     WHERE aa.answer IS NOT NULL
+      AND qv.bank_key NOT LIKE 'dok-%%'
     GROUP BY a.id, a.account_id, qv.bank_key
 """
 

@@ -48,7 +48,7 @@ test('a question is served by the server, with its belts and its deadline', () =
   assert.match(play, /new Date\(q\.deadline_at\)\.getTime\(\)/);
   // ten seconds is the server's, shown as a countdown; the page never
   // decides when a question is over
-  assert.match(play, /startCountdown\(new Date\(q\.deadline_at\)\.getTime\(\), 10000\)/);
+  assert.match(play, /startCountdown\(new Date\(q\.deadline_at\)\.getTime\(\), \(q\.seconds \|\| 10\) \* 1000\)/);
 });
 
 test('an answer locks every belt and marks the one that was picked', () => {

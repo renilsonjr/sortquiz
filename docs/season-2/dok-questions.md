@@ -1,6 +1,8 @@
-# DOK, safety and sort methods: 36 questions to check
+# DOK, safety and sort methods: 32 questions
 
-Written from the owner's notes of 2026-12-11, for the bonus question (#619) and the promotion (#620). Nothing here comes from anywhere else. The right answer is always the first one below; the app will shuffle the four. Spanish is written once the owner approves these.
+Written from the owner's notes of 2026-12-11, for the bonus question (#619) and the promotion (#620). Nothing here comes from anywhere else. The right answer is always the first one below; the app shuffles the four. The app's copy, with the Spanish, is `backend/ranked_bank/dok.py`.
+
+Owner, 2026-12-11: no Seeing Habits; of the first DOK questions only the jam and the leaking package stay, the second rewritten; "who can unsecure the belt" and "the 3 Ds" are new.
 
 ## Sort work methods
 
@@ -14,7 +16,7 @@ Written from the owner's notes of 2026-12-11, for the bonus question (#619) and 
 | S6 | What should you do while you sort the current package? | Read the next package | Look at the clock / Count the packages left / Turn your back to the belt |
 | S7 | How long do you keep hand contact with a package? | Until it lands on its next surface | Until it leaves the first belt / Until you read its label / Until it is halfway there |
 | S8 | A package falls off the belt. What do you do? | Pick it up | Leave it for the next sort / Push it under the belt with your foot / Wait for a driver to find it |
-| S9 | Which of these must be separated from the normal flow? | A leaking package | A package going to Texas / A package going to another state / A Ground package |
+| S9 | Which of these must be separated from the normal flow? | A non-conveyable package | A package going to another state / A package going to Texas / A Ground package |
 | S10 | Which list names only packages you separate? | Non-conveyables, irregs and smalls | Ground, 2nd Day and Next Day / Heavy, light and medium / Local, state and national |
 | S11 | What is the best thing to do about fall-offs? | Prevent them, and pick up the ones that happen | Pick them up only at the end of the sort / Report them and keep walking / Leave them if the belt is busy |
 | S12 | You do not know which zone is yours today. What tells you? | The sort guide or chart | The color of your vest / The size of the first package / The number on the trailer |
@@ -24,17 +26,9 @@ Written from the owner's notes of 2026-12-11, for the bonus question (#619) and 
 | # | Question | Right answer | Wrong answers |
 |---|---|---|---|
 | D1 | Which procedure does operations use to clear a jam? | Conveyor securing | Lockout / Yard control / Facility inspection |
-| D2 | Which procedure does plant engineering use for maintenance? | Lockout | Conveyor securing / Yard control / Job setup |
-| D3 | How often are facility inspections done? | Twice a day | Once a week / Once a month / Only after an injury |
-| D4 | How many Seeing Habits are there? | 5 | 3 / 8 / 10 |
-| D5 | Which of these is one of the 5 Seeing Habits? | Aim high in steering | Keep one hand on the belt / Use three points of contact / Lift with your knees |
-| D6 | Complete the Seeing Habit: "Get the big..." | Picture | Package / Truck / Mirror |
-| D7 | Complete the Seeing Habit: "Keep your eyes..." | Moving | On the mirror / Closed at stops / On the package |
-| D8 | Complete the Seeing Habit: "Leave yourself..." | An out | A break / A note / A minute |
-| D9 | Complete the Seeing Habit: "Make sure they..." | See you | Stop first / Hear you / Know your name |
-| D10 | Who are the 5 Seeing Habits for? | Drivers | Sorters / Loaders / Plant engineering |
-| D11 | A diverter is blocked and operations needs to clear it. What comes first? | Securing the conveyor | Climbing on the belt / Reaching in while it runs / Calling a driver |
-| D12 | Which of these is NOT one of the 5 Seeing Habits? | Walk briskly | Aim high in steering / Get the big picture / Leave yourself an out |
+| D2 | You see a package leaking, fuming or smoking. What do you do? | Call the supervisor, leave the area and do not touch it | Pick it up and set it aside / Wipe it and put it back on the belt / Keep sorting and tell someone at the end |
+| D3 | The belt is secured. Who can unsecure it? | The person who secured it | Anyone, once the jam is clear / The next person who needs the belt / Whoever is closest to it |
+| D4 | What are the 3 Ds? | Designated walk path, designated walk entrance and designated break area | Distance, direction and destination / Damaged, delayed and dangerous packages / Detect, decide and do |
 
 ## Safe work methods
 
@@ -52,3 +46,7 @@ Written from the owner's notes of 2026-12-11, for the bonus question (#619) and 
 | W10 | Which of these should you stay off? | Rollers, chutes and unsecured belts | Marked walkways / Stairs / Clear exits |
 | W11 | What do you do before you lift a package? | Test its weight and shift | Guess its weight from its size / Lift it fast to save time / Read it aloud |
 | W12 | Which of these is part of Plan for the Unexpected? | Know where the emergency equipment is | Keep boxes in the exits for later / Try a new routine every day / Pick up sharp items quickly |
+| W13 | Which of these is part of a good job setup? | Proper gear and footwear, water, and a ready work area | Starting before you reach your area / Saving your water for after the sort / Clearing your area only at the end |
+| W14 | Where should you walk around moving vehicles and conveyors? | On the walkways | Between two moving belts / Behind a vehicle that is backing up / Over the rollers |
+| W15 | How should you lift a package? | With a smooth, steady lift | With one fast jerk / With your arms straight out / While you twist |
+| W16 | What do you do before you take a step? | Look where you are stepping | Close your eyes for a second / Speed up / Let go of the handrail |

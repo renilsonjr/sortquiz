@@ -54,8 +54,8 @@ export function answerScene({ belt, chosen = null, right, pkg = null, stamp = ''
 export function truckMarkup(load, { esc, tap = false }) {
   const small = load.length > 15;
   const cells = load.map((one, i) => {
-    const look = `class="ship-cell${one.ok ? '' : ' miss'}" style="--i:${small ? i / 3 : i};--c:${esc(one.color ?? 'transparent')}"`;
-    const face = `<i aria-hidden="true"><b>${one.ok ? '✓' : '×'}</b></i>`;
+    const look = `class="ship-cell${one.ok ? '' : ' miss'}${one.star ? ' star' : ''}" style="--i:${small ? i / 3 : i};--c:${esc(one.color ?? 'transparent')}"`;
+    const face = `<i aria-hidden="true"><b>${one.ok ? (one.star ? '★' : '✓') : '×'}</b></i>`;
     return tap
       ? `<button type="button" ${look} data-cell="${i}" aria-pressed="false" aria-label="${esc(one.label)}">${face}</button>`
       : `<span ${look}>${face}</span>`;
