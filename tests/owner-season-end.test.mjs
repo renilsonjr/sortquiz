@@ -37,15 +37,15 @@ test('the new date is read back from the answer, and kept copies are dropped', (
 });
 
 test('the hat notice names the season that is running', () => {
-  assert.match(app, /official season \(Dec 1-25, 2026\)/);
+  assert.match(app, /official season and finish/);
   assert.doesNotMatch(app, /Dec 1-31/);
 });
 
 test('every new string has its Spanish', () => {
   for (const key of ['Season end date', 'The day the official season ends.', 'Saved. The season now closes on the date below.',
-    'What moves with it', 'Hat approvals close at the same moment.', 'Last day of the season', 'Save the new date',
+    'What moves with it', 'Prize approvals close at the same moment.', 'Last day of the season', 'Save the new date',
     'Players were told the old date. Pin a notice so nobody is caught out.',
-    'Play Quiz Cup in the official season (Dec 1-25, 2026) and finish in the top 3.']) {
+    'Play Quiz Cup in the official season and finish in the top 3.']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
 });

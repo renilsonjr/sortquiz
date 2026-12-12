@@ -39,8 +39,8 @@ function rulesFor(mode, t, questions) {
           t('If your internet drops, you have 15 seconds to come back. The clock keeps running.'),
           t('If the server goes down, the quiz is cancelled and no points change.'),
         ]],
-        [t('The hat'), [
-          t('The top 3 approved players of the official season win a UPS hat. The How to play manual has the details.'),
+        [t('The prize'), [
+          t('The top 3 approved players of the official season win a prize. Home shows which one, and the How to play manual has the details.'),
         ]],
       ],
     };
@@ -89,7 +89,7 @@ function rulesFor(mode, t, questions) {
         t('The higher score wins. The same score is a tie.'),
         t('Leaving ends your duel with the points you have so far.'),
         t('The Versus leaderboard counts duels won this season, then total duel points.'),
-        t('A duel never changes your Quiz Cup points, your badge or the hat race.'),
+        t('A duel never changes your Quiz Cup points, your badge or the prize race.'),
       ]],
     ],
   };

@@ -95,8 +95,8 @@ const FORGOT_ES = {
   'Privacy': 'Privacidad',
   'How to play':
     'Cómo jugar',
-  'Sign up, play, and how to win a hat.':
-    'Crear cuenta, jugar y cómo ganar una gorra.',
+  'Sign up, play, and how to win a prize.':
+    'Crear cuenta, jugar y cómo ganar un premio.',
   'Made by RJ': 'Hecho por RJ',
   'Made by RJ. Meet the person behind the app':
     'Hecho por RJ. Conoce a quien está detrás de la app',
@@ -153,7 +153,7 @@ const FORGOT_ES = {
 // docs/player-manual/build_pdf.py into assets/manual/.
 // Bump MANUAL_VERSION whenever the PDFs are rebuilt, so a phone that opened
 // an older manual doesn't keep showing it from its cache.
-const MANUAL_VERSION = '2026-12-08b';
+const MANUAL_VERSION = '2026-12-11-season2';
 
 // What the app keeps about a player, and for how long: a plain page in each
 // language, opened in a new tab like the manual.
@@ -219,7 +219,7 @@ export function createAuthPanel(container, onContinueAsGuest, onLoggedIn) {
             sits on this screen, outside the login card. */ ''}
       <a id="auth-howto" class="auth-howto" href="${manualHref()}" target="_blank" rel="noopener">
         <span aria-hidden="true">?</span>
-        <span><strong>${forgotText('How to play')}</strong><small>${forgotText('Sign up, play, and how to win a hat.')}</small></span>
+        <span><strong>${forgotText('How to play')}</strong><small>${forgotText('Sign up, play, and how to win a prize.')}</small></span>
       </a>
       <p id="auth-message" class="warn"></p>
       <p class="auth-footer auth-footer-links"><a class="auth-footer-link" href="https://renilsonjr.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="${forgotText('Made by RJ. Meet the person behind the app')}">${forgotText('Made by RJ')}</a><a id="auth-privacy" class="auth-footer-link" href="${privacyHref()}" target="_blank" rel="noopener">${forgotText('Privacy')}</a></p>

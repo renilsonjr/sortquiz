@@ -86,7 +86,7 @@ async function walk(serverAnswers) {
 const EVERY_SCREEN = [
   'Owner tools', 'Prize eligibility', 'Withdraw', 'Accounts', 'Delete this account?',
   'Start the official season', 'The official season has started',
-  'Prize selection', 'Give the hat to', 'Case review', 'Close · network instability?',
+  'Prize selection', 'Give the prize to', 'Case review', 'Close · network instability?',
   'Access recovery', 'Recovery messages', 'Ana · #K7Q2MX', 'Hand this over now',
   'Server outage', 'Group report',
 ];

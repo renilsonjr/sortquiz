@@ -205,6 +205,37 @@ class LaunchTests(unittest.TestCase):
         row = self._one("SELECT closes_at FROM seasons WHERE id = %s", (official,))
         self.assertEqual(row["closes_at"], launch.DEFAULT_OFFICIAL_END)
 
+    def test_season_2_ends_on_its_own_announced_date_and_wins_its_own_prize(self):
+        # owner, 2026-12-10 (#621): not Season 1's end
+        self.assertEqual(launch.upcoming(self.conn)["number"], 1)
+        launch.launch_official_season(self.conn, label="Season 1", clock=self.clock)
+        self.assertEqual(launch.upcoming(self.conn)["prize"], "hat")
+        migrate.execute(
+            self.conn,
+            "UPDATE seasons SET closed_at = %s, frozen_at = %s, prizes_final_at = %s"
+            " WHERE phase = 'official'",
+            (T0, T0, T0),
+        )
+        self.conn.commit()
+        from backend.ranked import rollover
+
+        self.clock.advance(1)
+        self.assertIsNotNone(rollover.open_next_pre_season(self.conn, clock=self.clock))
+        self.assertEqual(
+            launch.upcoming(self.conn),
+            {"number": 2, "start": datetime(2027, 1, 14, 5, tzinfo=timezone.utc),
+             "end": datetime(2027, 3, 1, 4, 59, tzinfo=timezone.utc), "prize": "sweatshirt"},
+        )
+        second = launch.launch_official_season(self.conn, label="Season 2", clock=self.clock)
+        row = self._one("SELECT closes_at FROM seasons WHERE id = %s", (second,))
+        self.assertEqual(row["closes_at"], datetime(2027, 3, 1, 4, 59, tzinfo=timezone.utc))
+        self.assertEqual(launch.prize_for(3), "sweatshirt")
+
+    def test_a_season_with_no_announced_end_is_not_launched_without_one(self):
+        with mock.patch.dict(launch.SCHEDULE, clear=True):
+            with self.assertRaises(launch.InvalidLaunchError):
+                launch.launch_official_season(self.conn, label="Season 1", clock=self.clock)
+
     def test_official_play_starts_from_zero_after_launch(self):
         player = self._account(points=850)
         official = self._launch()

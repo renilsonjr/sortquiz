@@ -98,7 +98,7 @@ test('withdrawing asks first, and keeping is the easy answer', () => {
   assert.match(confirm, /id="withdraw-keep" class="primary"/);
   assert.match(confirm, /id="withdraw-go" class="ghost owner-danger"/);
   // what it costs, and what it does not
-  assert.match(confirm, /cannot win a hat this season/);
+  assert.match(confirm, /cannot win a prize this season/);
   assert.match(confirm, /points, badge and history do not change/);
   assert.match(confirm, /go on playing/);
 });

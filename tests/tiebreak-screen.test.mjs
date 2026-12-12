@@ -63,8 +63,8 @@ test('submitted explains why nothing is shown yet', () => {
 
 test('the standing a player is shown is their own, never a rival’s', () => {
   const standing = fn('function tiebreakStanding');
-  assert.match(standing, /You won a hat/);
-  assert.match(standing, /did not take a hat/);
+  assert.match(standing, /You won a prize/);
+  assert.match(standing, /did not take a prize/);
   assert.match(standing, /Waiting on the owner/);
   // nothing about who they were tied with or what anyone scored
   assert.doesNotMatch(standing, /opponent|other player|they scored/i);

@@ -19,18 +19,35 @@ from zoneinfo import ZoneInfo
 from backend.db import migrate
 from backend.ranked import engine, settlement
 
-# Owner decision 2026-11-24 (#452, #258): the first official season starts
-# December 1, 2026 at 12:00 a.m. Eastern. This is the announced date the app
-# shows players; the season still opens only when the owner runs the launch.
-ANNOUNCED_OFFICIAL_START = datetime(
-    2026, 12, 1, 0, 0, 0, tzinfo=ZoneInfo("America/New_York")
-)
+_EASTERN = ZoneInfo("America/New_York")
 
-# Owner decision: the first official season ends December 31, 2026 at
-# 11:59 p.m. Eastern, stored as 23:59:00.
-DEFAULT_OFFICIAL_END = datetime(
-    2026, 12, 31, 23, 59, 0, tzinfo=ZoneInfo("America/New_York")
-)
+# Each official season's announced start and default end, by its number.
+# These are announcements the app shows players: a season still opens only
+# when the owner runs the launch, and its end can be moved afterwards.
+#
+# Season 1 (owner, 2026-11-24, #452, #258): December 1, 2026, 12:00 a.m.
+# Eastern, to December 31, 11:59 p.m., later moved to December 25.
+# Season 2 (owner, 2026-12-10, #621): January 14, 2027, 12:00 a.m. Eastern,
+# to February 28, 2027, 11:59 p.m. An end is stored as 23:59:00.
+SCHEDULE = {
+    1: (datetime(2026, 12, 1, tzinfo=_EASTERN), datetime(2026, 12, 31, 23, 59, tzinfo=_EASTERN)),
+    2: (datetime(2027, 1, 14, tzinfo=_EASTERN), datetime(2027, 2, 28, 23, 59, tzinfo=_EASTERN)),
+}
+ANNOUNCED_OFFICIAL_START, DEFAULT_OFFICIAL_END = SCHEDULE[1]
+
+# What the top three of each official season win. Season 1: three UPS hats.
+# Season 2: a sweatshirt, provisional until the owner decides (2026-12-11).
+# A season with no entry wins what the last one listed did.
+PRIZES = {1: "hat", 2: "sweatshirt"}
+
+
+def announced(number: int) -> tuple[datetime | None, datetime | None]:
+    """The announced start and end of official season *number*, if any."""
+    return SCHEDULE.get(number, (None, None))
+
+
+def prize_for(number: int) -> str:
+    return PRIZES.get(number) or PRIZES[max(PRIZES)]
 
 
 class LaunchError(Exception):
@@ -50,9 +67,17 @@ class NoPreSeasonError(LaunchError):
     """There is no Pre-Season to launch from."""
 
 
-def launch_official_season(conn, *, label, clock, closes_at=DEFAULT_OFFICIAL_END):
-    """Launch the official season; return its id. See the module docstring."""
+def launch_official_season(conn, *, label, clock, closes_at=None):
+    """Launch the official season; return its id. See the module docstring.
+
+    Without ``closes_at`` the season ends on the date announced for it, so
+    Season 2 does not inherit Season 1's end.
+    """
     now = clock.now()
+    if closes_at is None:
+        closes_at = announced(_next_number(conn))[1]
+        if closes_at is None:
+            raise InvalidLaunchError("this season has no announced end: give one")
     label = (label or "").strip()
     if not label:
         raise InvalidLaunchError("the official season needs a name")
@@ -106,6 +131,29 @@ def launch_official_season(conn, *, label, clock, closes_at=DEFAULT_OFFICIAL_END
         raise InvalidLaunchError("that season name is already used") from None
     conn.commit()
     return official["id"]
+
+
+def _next_number(conn) -> int:
+    """The number the next official season will have."""
+    return migrate.fetch_one(
+        conn, "SELECT count(*) AS n FROM seasons WHERE phase = 'official'"
+    )["n"] + 1
+
+
+def upcoming(conn) -> dict:
+    """The official season the players are waiting for, or playing.
+
+    While the app is in a Pre-Season that is the next one; once a season is
+    launched, it is that season, until the next Pre-Season opens.
+    """
+    newest = migrate.fetch_one(
+        conn, "SELECT phase FROM seasons ORDER BY opened_at DESC LIMIT 1"
+    )
+    number = _next_number(conn)
+    if newest is not None and newest["phase"] == "official":
+        number -= 1
+    start, end = announced(number)
+    return {"number": number, "start": start, "end": end, "prize": prize_for(number)}
 
 
 def _lock_and_pick_pre_season(conn):

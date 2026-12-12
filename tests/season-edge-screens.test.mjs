@@ -117,7 +117,7 @@ test('a tie-break player is told their own score once the round has closed', () 
 });
 
 test('an excluded Challenger is told why, and a hat is not credited to a quiz the owner decided', () => {
-  assert.match(app, /tie\.placement === 'excluded'\) \{\s*return \{ title: t\('The tie-break is settled'\), text: t\('You did not complete the round, so you take no hat this season\./);
+  assert.match(app, /tie\.placement === 'excluded'\) \{\s*return \{ title: t\('The tie-break is settled'\), text: t\('You did not complete the round, so you take no prize this season\./);
   assert.doesNotMatch(app, /The tie-break decided it in your favour/);
 });
 

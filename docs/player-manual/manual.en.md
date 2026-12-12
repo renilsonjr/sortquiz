@@ -21,7 +21,7 @@ Open **sortquiz.app** on your phone. That's the whole app; nothing to install.
 **Step 4. Next time you log in:** type your **username** and your **Quiz Code**, then tap **Log in with Quiz Code**. Your browser may offer to save them.
 ![](screens/en/04-login-code.jpg)
 
-Your profile shows your **tag**, six letters and numbers like `#AB12CD`. It never changes. You'll need it to qualify for a hat (part 3).
+Your profile shows your **tag**, six letters and numbers like `#AB12CD`. It never changes. You'll need it to qualify for a prize (part 3).
 ![](screens/en/06-profile-tag.jpg)
 
 > We never ask for your real name, employee ID, phone or email.
@@ -37,6 +37,15 @@ Each question shows a package label, like the ones at work. Find two things on i
 
 Then tap the belt color where the package goes. The name, street and tracking number on the label are invented, and the label says **NOT A REAL LABEL**.
 
+### Special packages
+Some questions are about the package itself, not only its label:
+- **Small sort → GREY.** A box up to **16 × 16 × 7 inches** and up to **8 lb** goes to **GREY**, whatever its ZIP says. Over any one of those limits, the ZIP decides. A bag with **no label**, or with **mixed packages** inside, is small sort too.
+- **Damaged box → BLUE.** It goes in a blue tote and onto **BLUE**, before every other rule.
+- **Bags from the bag chart.** A yellow bag with **BAG** on top and a label sewn on: the hub it is sorted to, its sort (Night, Day, Twilight, Sunrise), and city, state and ZIP. The belt comes from the bag chart. Read the **sort** too: CACH at 60500 is ORANGE on Day and BROWN on Sunrise.
+
+Practice has a test for each: **Small sort and damaged** and **Bag chart**.
+![](screens/en/18-bag-question.jpg)
+
 ### Practice (no account needed)
 Tap **Practice** and pick a test. Each question gives you **15 seconds** to read the label and tap the belt. Practice **never** changes your points, so use it to learn the chart.
 ![](screens/en/07-practice-pick.jpg) ![](screens/en/08-practice-question.jpg)
@@ -44,7 +53,8 @@ Tap **Practice** and pick a test. Each question gives you **15 seconds** to read
 ### Quiz Cup (counts for points)
 On Home tap **Play Quiz Cup**, then **Start quiz**. You need to be logged in.
 ![](screens/en/05-home-play-ranked.jpg) ![](screens/en/09-ranked-start.jpg)
-- **15 questions**: 5 Easy, 5 Medium, 5 Hard.
+- **9 questions**: 3 Easy, 3 Medium, 3 Hard.
+- Every quiz has **one bag** from the bag chart (Hard) and **one small sort or damaged box** (Easy).
 - **10 seconds** per question.
 - Once you answer, it's locked. No going back.
 - After each answer you see if you were right, then tap **Next**.
@@ -58,7 +68,12 @@ On Home tap **Play Quiz Cup**, then **Start quiz**. You need to be logged in.
 | Medium | +20 | −10 |
 | Hard | +30 | −5 |
 
-Running out of time counts as wrong. At the end you see your score and your new balance.
+Running out of time counts as wrong.
+
+**Bonus question.** After question 5 comes a gold **BONUS POINTS** screen, then one question about DOK, safety or sort methods, with **20 seconds** and four answers in words. Right: **+20**. Wrong or out of time: **0**, nothing lost. It is not one of the 9.
+![](screens/en/19-bonus-points.jpg) ![](screens/en/20-bonus-question.jpg)
+
+At the end you see your score and your new balance. Your answers ride the truck: one box for each right answer, and a star for the bonus.
 ![](screens/en/12-ranked-result.jpg)
 
 ### Badges
@@ -72,16 +87,16 @@ Running out of time counts as wrong. At the end you see your score and your new 
 
 ### Promotion
 When you reach the top of your badge (1,000 / 2,000 / 3,000 / 4,000), normal Quiz Cup stops. You get **Start promotion** instead.
-- You need **15 out of 15**.
-- Right answers add 0 points, wrong ones cost the usual points.
-- 15/15 moves you up to the next badge.
+- **5 questions** about DOK, safety and sort methods, **20 seconds** each.
+- You need **5 out of 5**. The first wrong answer or time out ends it and costs **10 points**.
+- Right answers add 0 points. 5/5 moves you up to the next badge.
 - You choose when to start. Opening the screen does not start it.
 ![](screens/en/13-promotion.jpg)
 
 Losing points can drop you a badge.
 
 ### Versus (1 vs 1)
-Play a duel against one other player. You both need to be logged in. A duel never changes your Quiz Cup points, your badge or the hat race.
+Play a duel against one other player. You both need to be logged in. A duel never changes your Quiz Cup points, your badge or the prize race.
 
 **Start a duel**
 1. Tap **Play**, then **Versus**, and pick **Quiz duel** or **Handler duel**. This opens a room with a code, like **HAT-42**.
@@ -117,15 +132,15 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 
 ---
 
-## 3. Win a UPS hat
+## 3. Win a prize
 
-**The season:** the official season runs **December 1, 2026, 12:00 a.m. Eastern** to **December 25, 2026, 11:59 p.m. Eastern**. On December 1, **everyone's Pre-Season points go back to 0**.
+**The season:** Season 2 runs **January 14, 2027, 12:00 a.m. Eastern** to **February 28, 2027, 11:59 p.m. Eastern**. On January 14, **everyone's Pre-Season 2 points go back to 0**.
 
-**The prize:** **3 UPS hats**, one for each of the top 3 players.
+**The prize:** one for each of the top 3 players. This season it is a **sweatshirt**; the prize card on Home always shows the current one. (Season 1 gave 3 UPS hats.)
 
-**Who can win:** anyone can play, but **only approved players can win a hat**.
+**Who can win:** anyone can play, but **only approved players can win a prize**.
 
-**To be approved, you must be a sorter in Primary Sort, on the Twilight shift, at Saddle Brook.** If you work anywhere else, you can still play and climb, but you can't win a hat.
+**To be approved, you must be a sorter in Primary Sort, on the Twilight shift, at Saddle Brook.** If you work anywhere else, you can still play and climb, but you can't win a prize. **If you were approved in Season 1, you still are.**
 
 **How to get approved:**
 1. Find the owner **in person at work**.
@@ -133,19 +148,19 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 3. The owner confirms you're a Primary Sort Twilight sorter at Saddle Brook and approves **that one account**.
 4. That account is yours for the prize for the whole season. You can't switch to another one later.
 
-> One approved account and at most one hat per person. The owner approves privately. Nobody else sees your real name or ID.
+> One approved account and at most one prize per person. The owner approves privately. Nobody else sees your real name or ID.
 
 **To win, you need all three:**
 1. **Be approved**, as above.
-2. **Before the deadline.** Approvals close when the season ends (December 25, 11:59 p.m. Eastern). Get approved early.
+2. **Before the deadline.** Approvals close when the season ends (February 28, 11:59 p.m. Eastern). Get approved early.
 3. **Play.** Finish **at least one Quiz Cup quiz** during the official season. Even a negative score counts. Pre-Season quizzes don't.
 
 The competition leaderboard shows only qualified players. Everyone else can still play and see their own points.
 ![](screens/en/14-leaderboard.jpg)
 
-**Ties for a hat:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.** Quiz Cup stays closed until every tie-break is decided.
+**Ties for a prize:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.** Quiz Cup stays closed until every tie-break is decided.
 
-**After the season:** when the three hats are decided, the season stays as it ended. Its three winners are shown on Home, and its final results are on the leaderboard under **Final results**. Then **Pre-Season 2** opens:
+**After the season:** when the three prizes are decided, the season stays as it ended. Its three winners are shown on Home, and its final results are on the leaderboard under **Final results**. Then **Pre-Season 3** opens:
 - **Everyone goes back to 0 points and Iron.** Your history stays in your profile.
 - Quiz Cup is open again, for everyone, with no approval needed.
 - It **wins no prize**. The next official season will be announced in the app.
@@ -165,10 +180,10 @@ Yes, while you are logged in: **Profile → Settings → Change Quiz Code**. Tap
 It's on your **profile** and beside your name in the app. If you're logged out, ask the owner **in person at work**; they can look it up.
 
 **I'm not a Primary Sort Twilight sorter at Saddle Brook. Can I play?**
-Yes. You can play, earn points and badges, and see your own place on your profile. You just can't be approved for a hat, so you won't appear on the competition leaderboard.
+Yes. You can play, earn points and badges, and see your own place on your profile. You just can't be approved for a prize, so you won't appear on the competition leaderboard.
 
 **Can I have two accounts?**
-You can, but only the **one approved account** counts for a hat. Points never move between accounts.
+You can, but only the **one approved account** counts for a prize. Points never move between accounts.
 
 **Do Practice points count?**
 No. Practice never changes Quiz Cup points.
@@ -183,13 +198,13 @@ You're at the top of your badge. Only **Start promotion** is available until you
 You're not approved yet, or you haven't finished a Quiz Cup quiz in the official season. See part 3.
 
 **What happens to my Pre-Season points?**
-They go back to 0 on December 1, 2026. Your Pre-Season history stays in your profile.
+They go back to 0 on January 14, 2027. Your Pre-Season history stays in your profile.
 
 **When does the season end? What if there's a tie?**
-December 25, 2026, 11:59 p.m. Eastern. A quiz already started gets 5 more minutes to finish. Ties for a hat go to a tie-break (part 3).
+February 28, 2027, 11:59 p.m. Eastern. A quiz already started gets 5 more minutes to finish. Ties for a prize go to a tie-break (part 3).
 
 **What happens after the season ends?**
-Quiz Cup closes until the three hats are decided. Then Pre-Season 2 opens: everyone goes back to 0 points and Iron, and Quiz Cup is open again without a prize. The winners stay on Home and the season's final results stay on the leaderboard (part 3).
+Quiz Cup closes until the three prizes are decided. Then Pre-Season 3 opens: everyone goes back to 0 points and Iron, and Quiz Cup is open again without a prize. The winners stay on Home and the season's final results stay on the leaderboard (part 3).
 
 **Can I change my username?**
 Not in the app today.
@@ -212,6 +227,6 @@ How to read a ZIP:
 - `890 0-0` is the full code as printed on the label.
 - **ends 1S / 2S** means a code ending in those letters, in any state.
 
-> In promotion quizzes a right answer adds 0 instead. Practice uses the same chart, but never changes points.
+> Bag chart questions are always Hard, small sort and damaged boxes always Easy. Promotion uses no chart: its questions are about DOK, safety and sort methods. Practice uses the same chart, but never changes points.
 
 <!-- ZIP-TABLE -->

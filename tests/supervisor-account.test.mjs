@@ -57,7 +57,7 @@ test('Play offers Quiz Cup, Handler and Versus, and says the hats are out', () =
   for (const id of ['play-cup', 'play-handler', 'play-versus']) {
     assert.match(screens, new RegExp(`<button id="${id}" class="lab-choice lab-choice-quiz"`));
   }
-  assert.match(screens, /do not compete for the hats/);
+  assert.match(screens, /do not compete for the prizes/);
   assert.doesNotMatch(screens, /t\('Ranked'\)/, 'players see Quiz Cup, not Ranked');
 });
 

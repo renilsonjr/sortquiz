@@ -330,5 +330,5 @@ class SeasonNoticeTests(unittest.TestCase):
         self.assertEqual(
             set(body),
             {"started", "label", "started_at", "closes_at",
-             "announced_start", "announced_end"},
+             "announced_start", "announced_end", "number", "prize"},
         )

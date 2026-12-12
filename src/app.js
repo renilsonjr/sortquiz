@@ -20,6 +20,7 @@ import { escapeHtml as esc } from './common.js';
 import { noticeBoardMarkup } from './noticeBoard.js';
 import { feedbackSummaryMarkup, wireFeedbackCard } from './feedbackCard.js';
 import { homeArtMarkup } from './homeArt.js';
+import { keepPrize, keptPrize, prizeOf } from './prize.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
 import { idleVerdict } from './idle.js';
 import { createAttemptClient } from './attemptClient.js';
@@ -1308,8 +1309,8 @@ function showTiebreakInvite(tie) {
   const view = labPage(`
     <section class="lab-screen">
       <p class="lab-eyebrow">${esc(t('Prize tie-break'))} · ${esc(t('round'))} ${round.number}</p>
-      <h1 class="lab-title">${esc(t('You are tied for a hat'))}</h1>
-      <p class="lab-intro">${esc(t('You have the same points as another sorter. A separate quiz decides who takes the hat.'))}</p>
+      <h1 class="lab-title">${esc(t('You are tied for a prize'))}</h1>
+      <p class="lab-intro">${esc(t('You have the same points as another sorter. A separate quiz decides who takes the prize.'))}</p>
       ${tie.last_result ? `<p class="lab-intro" id="tb-last"><strong>${esc(lastRoundLine(tie.last_result, true))}</strong></p>` : ''}
       ${round.restarted ? `<div class="board-notice" id="tb-restarted"><h2>${esc(t('This round was restarted'))}</h2>
         <p>${esc(t('A server outage interrupted it, so the round starts again for everyone with new questions and a new deadline. Answers given before do not count, even a finished attempt. Play it again to stay in the tie-break.'))}</p></div>` : ''}
@@ -1320,7 +1321,7 @@ function showTiebreakInvite(tie) {
         <li>${esc(t('Nothing is shown until the round closes, for anyone.'))}</li>
       </ol>
       <div class="board-notice"><h2>${esc(t('This changes no points and no badge'))}</h2>
-        <p>${esc(t('It decides the hat only. Your season points, your badge and your history stay exactly as they are, whatever happens here.'))}</p></div>
+        <p>${esc(t('It decides the prize only. Your season points, your badge and your history stay exactly as they are, whatever happens here.'))}</p></div>
       <p class="lab-intro">${esc(t('Round closes'))}: ${esc(closes)}. ${esc(t('Nothing has started yet.'))}</p>
       <button id="tb-start" class="primary">${esc(t('Start round'))}</button>
       <button id="tb-not-yet" class="ghost">${esc(t('Not yet'))}</button>
@@ -1523,20 +1524,35 @@ function showLeaderboard() {
 // On Home the line is also the way to the rules (owner, 2026-12-02): it
 // reads "How to win a free hat" and opens the player manual, the same PDF
 // the login screen's "How to play" opens, in the language the app is in.
-function prizeLine({ howTo = false } = {}) {
-  const hat = '<img class="home-prize-hat" src="assets/prize-hat.svg" alt="">';
+// The prize the podium wins. Which prize is the season's (#621): `key` from
+// a read that says it, otherwise the last one this phone was told, and the
+// card is repainted by paintPrize when a read says otherwise.
+function prizeLine({ howTo = false, key = keptPrize() } = {}) {
+  const prize = prizeOf(key);
+  const hat = `<img class="home-prize-hat" data-prize-image src="${esc(prize.image)}" alt="">`;
   const podium = `<small>${esc(t('Prize for the podium: 1st, 2nd and 3rd'))}</small>`;
   if (howTo) {
-    return `<a id="home-hat-howto" class="home-prize home-prize-link" href="${esc(manualHref())}" target="_blank" rel="noopener">
+    return `<a id="home-hat-howto" class="home-prize home-prize-link" data-prize-how href="${esc(manualHref())}" target="_blank" rel="noopener">
           ${hat}
-          <div><strong>${esc(t('How to win a free hat'))}</strong>${podium}</div>
+          <div><strong data-prize-name>${esc(t(prize.howTo))}</strong>${podium}</div>
           <span class="lab-arrow" aria-hidden="true">→</span>
         </a>`;
   }
   return `<div class="home-prize">
           ${hat}
-          <div><strong>${esc(t('UPS hat'))}</strong>${podium}</div>
+          <div><strong data-prize-name>${esc(t(prize.name))}</strong>${podium}</div>
         </div>`;
+}
+
+function paintPrize(view, key) {
+  if (!key) return;
+  keepPrize(key);
+  const prize = prizeOf(key);
+  view?.querySelectorAll?.('.home-prize').forEach((card) => {
+    card.querySelector('[data-prize-image]')?.setAttribute('src', prize.image);
+    const name = card.querySelector('[data-prize-name]');
+    if (name) name.textContent = t(card.hasAttribute('data-prize-how') ? prize.howTo : prize.name);
+  });
 }
 
 function boardNotice(title, text) {
@@ -1686,14 +1702,14 @@ async function fillLeaderboard(panel, given = null) {
         <small>#${esc(row.tag)} · ${esc(row.badge)}${row.you ? ` · ${esc(t('your place'))}` : ''}${
           /* The marker rides on the tag line. It was a line of its own under
              the row, in a brown that only the day theme could read. */
-          row.hat ? ` <span class="board-marker board-marker-hat">${esc(t('Hat winner'))}</span>`
+          row.hat ? ` <span class="board-marker board-marker-hat">${esc(t('Prize winner'))}</span>`
             : (row.tied ? ` <span class="board-marker">${esc(t(board.prizes_final ? 'Tied on points, no hat' : 'Tied on points'))}</span>` : '')}</small>
       </span>
       <b class="board-points">${language.number(row.points)}</b>
     </li>
   `).join('');
   const intro = board.prizes_final
-    ? t('Final results. The three hats are decided.')
+    ? t('Final results. The three prizes are decided.')
     : (board.points_final
       ? t('Points are final for this season. Prize places stay provisional until any tie-break quizzes are played.')
       : t('Standings update after each settled Quiz Cup quiz, not once a day.'));
@@ -1811,9 +1827,13 @@ function seasonLine(season) {
   // The Pre-Season after a finished season has no announced start to
   // wait for: it says what ended and that these points win nothing.
   if (season.phase === 'pre_season' && season.status === 'open' && season.last_season_label) {
-    return t('{name}. {season} has ended. Quiz Cup stays open, but it wins no prize until the next official season.', {
+    const ended = t('{name}. {season} has ended. Quiz Cup stays open, but it wins no prize until the next official season.', {
       name: seasonTitle(season), season: season.last_season_label,
     });
+    // and when that season starts, once the owner has announced it (#621)
+    return season.announced_start
+      ? `${ended} ${t('Season {n} starts {date}.', { n: season.next_number, date: longDate(season.announced_start, language.locale) })}`
+      : ended;
   }
   const line = (SEASON_LINE[season.phase] ?? {})[season.status] ?? '';
   // #452: the owner announced the start; without it, say nothing invented
@@ -1896,7 +1916,7 @@ async function fillRanked(panel, title) {
          what the quiz is played for. -->
     <section class="home-stripe">
       <p class="lab-eyebrow">${esc(t('Prize'))}</p>
-      ${prizeLine()}
+      ${prizeLine({ key: season.prize })}
     </section>
     <section class="home-stripe">
       <p class="lab-eyebrow">${esc(t('Season'))}</p>
@@ -2734,16 +2754,16 @@ function lastRoundLine(last, stillTied) {
 function tiebreakStanding(tie) {
   if (tie.placement === 'hat') {
     // Says nothing about how: a quiz or the owner's selection both end here.
-    return { title: t('You won a hat'), text: t('The tie for the hat is settled in your favour. The leaderboard shows it once every prize place is settled.') };
+    return { title: t('You won a prize'), text: t('The tie for the prize is settled in your favour. The leaderboard shows it once every prize place is settled.') };
   }
   if (tie.placement === 'excluded') {
-    return { title: t('The tie-break is settled'), text: t('You did not complete the round, so you take no hat this season. Your points, badge and history are unchanged.') };
+    return { title: t('The tie-break is settled'), text: t('You did not complete the round, so you take no prize this season. Your points, badge and history are unchanged.') };
   }
   if (tie.placement === 'no_hat') {
-    return { title: t('The tie-break is settled'), text: t('You did not take a hat this season. Your points, badge and history are unchanged.') };
+    return { title: t('The tie-break is settled'), text: t('You did not take a prize this season. Your points, badge and history are unchanged.') };
   }
   if (tie.placement === 'owner_selection') {
-    return { title: t('Waiting on the owner'), text: t('This tie could not be settled by a quiz, so the owner decides who takes the hat.') };
+    return { title: t('Waiting on the owner'), text: t('This tie could not be settled by a quiz, so the owner decides who takes the prize.') };
   }
   return null;
 }
@@ -2991,12 +3011,12 @@ async function fillHomeWinners(box) {
     : `<ol class="board">${winners.map((row) => `
         <li class="board-hat${row.you ? ' board-you' : ''}">
           <span class="board-place">${row.place}</span>
-          <span class="board-who"><b>${esc(row.username)}</b><small><span class="board-marker board-marker-hat">${esc(t('Hat winner'))}</span></small></span>
+          <span class="board-who"><b>${esc(row.username)}</b><small><span class="board-marker board-marker-hat">${esc(t('Prize winner'))}</span></small></span>
           <b class="board-points">${language.number(row.points)}</b>
         </li>`).join('')}</ol>`;
   box.innerHTML = `
     <p class="lab-eyebrow">${esc(t('{season} · final', { season: board.season_label }))}</p>
-    <p class="home-winners-line">${esc(t('The three UPS hats went to:'))}</p>
+    <p class="home-winners-line">${esc(t(prizeOf(board.prize).wentTo))}</p>
     ${shown}
     <button id="home-final-open" class="lab-choice" type="button">
       <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
@@ -3107,9 +3127,9 @@ async function fillHatNotice(box) {
   if (!box) return;
   const body = await apiRead('/auth/hat-notice');
   if (!body?.show) return;
-  box.querySelector('[data-bubble-title]').textContent = t("You're approved for the UPS hat!");
+  box.querySelector('[data-bubble-title]').textContent = t("You're approved for the prize!");
   box.querySelector('[data-bubble-text]').textContent =
-    t('Play Quiz Cup in the official season (Dec 1-25, 2026) and finish in the top 3.');
+    t('Play Quiz Cup in the official season and finish in the top 3.');
   const close = box.querySelector('[data-bubble-close]');
   close.setAttribute('aria-label', t('Close'));
   close.onclick = () => {
@@ -3125,6 +3145,7 @@ async function fillLaunchCallout(view) {
   const notice = await readSeasonNotice();
   const copy = seasonBubbleCopy(notice, { t, locale: language.locale, signedIn: signedIn() });
   showSeasonBubble(box, copy, { storage: globalThis.localStorage, closeLabel: t('Close') });
+  if (view.isConnected) paintPrize(view, notice?.prize);
 }
 
 // The auth panel calls this when the visitor enters the app, with the
