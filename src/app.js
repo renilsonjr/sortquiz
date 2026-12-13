@@ -38,11 +38,13 @@ import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom, INVITE_PARAM, inviteCode } from './versus/logic.js';
 import { answerScene, beltRun, beltStamp, blankAnswers, countUp, loadCells, loadRow, perfectLoad, shipStage, shipTo, stage, truckArt, truckMarkup, waitStage, wireTruckArt } from './shipScene.js';
-import { seasonStamp } from './art.js';
 import { BAG_DECK, selectBagCards } from './bagChart.js';
 import { BONUS_POINTS, BURST_MS, bonusCard, isWords, wordAnswers, wordCard, wordChosen } from './wordQuestion.js';
 import { PACKAGE_DECK, hasLabel, packageMarkup, packageTitle, selectPackageCards } from './packages.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
+// (#634) the season's face: the stamp, the kraft slip, the dates, what a quiz is, the prize card
+import { seasonStamp, smallBox } from './art.js';
+import { datesSlip, daysMarkup, longRange, prizeArt, prizeCard, quizAnatomy, seasonFacts, seasonName as faceName, slipMarkup, stampMarkup } from './season.js';
 
 const app = document.getElementById('app');
 const log = createShiftLog(typeof localStorage === 'undefined' ? null : localStorage);
@@ -1510,8 +1512,12 @@ function showLeaderboard() {
   const view = labPage(`
     <section class="lab-screen">
       ${backLink('board-back')}
-      <p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
-      <h1 class="lab-title tab-title">${esc(t('Leaderboard'))}</h1>
+      ${/* (#634) the screen's name with the season's stamp beside it */ ''}
+      <div class="sx-mast">
+        <div><p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
+        <h1 class="lab-title tab-title">${esc(t('Leaderboard'))}</h1></div>
+        <span class="sx-mast-stamp" data-board-stamp></span>
+      </div>
       <div id="board-panel"><p class="lab-intro" role="status">${esc(t('Loading the standings…'))}</p></div>
     </section>
   `, 'home', showLeaderboard);
@@ -1534,12 +1540,13 @@ function prizeLine({ howTo = false, key = keptPrize() } = {}) {
   const prize = prizeOf(key);
   const hat = `<img class="home-prize-hat" data-prize-image src="${esc(prize.image)}" alt="">`;
   const podium = `<small>${esc(t('Prize for the podium: 1st, 2nd and 3rd'))}</small>`;
+  // (#634) On Home the prize is the kraft slip that closes the hero: the same
+  // link, with the days left beside it (filled by paintSeasonFace).
   if (howTo) {
-    return `<a id="home-hat-howto" class="home-prize home-prize-link" data-prize-how href="${esc(manualHref())}" target="_blank" rel="noopener">
-          ${hat}
-          <div><strong data-prize-name>${esc(t(prize.howTo))}</strong>${podium}</div>
-          <span class="lab-arrow" aria-hidden="true">→</span>
-        </a>`;
+    return slipMarkup(null, faceCtx(), {
+      id: 'home-hat-howto', how: true, href: manualHref(), prizeKey: key, prize,
+      strong: t(prize.howTo), small: t('Prize for the podium: 1st, 2nd and 3rd'),
+    });
   }
   return `<div class="home-prize">
           ${hat}
@@ -1553,8 +1560,42 @@ function paintPrize(view, key) {
   const prize = prizeOf(key);
   view?.querySelectorAll?.('.home-prize').forEach((card) => {
     card.querySelector('[data-prize-image]')?.setAttribute('src', prize.image);
+    // (#634) a drawn prize (src/season.js) is markup, not a file
+    const art = card.querySelector('[data-prize-art]');
+    if (art && art.dataset.prizeKey !== key) { art.innerHTML = prizeArt(key, prize, esc); art.dataset.prizeKey = key; }
     const name = card.querySelector('[data-prize-name]');
     if (name) name.textContent = t(card.hasAttribute('data-prize-how') ? prize.howTo : prize.name);
+  });
+}
+
+// (#634) What season.js needs from the app to write its words.
+function faceCtx() {
+  return { t, esc, locale: language.locale, number: (n) => language.number(n) };
+}
+
+// (#634) The last season notice read on this visit: the leaderboard takes the
+// dates for its slip from it instead of asking again.
+let seasonNoticeKept = null;
+
+// (#634) Fill the season's face wherever a screen left room for it:
+// [data-season-stamp] (="dates" for the form with the dates on its ring),
+// [data-season-days], [data-season-name], [data-season-range]. With no
+// notice (no backend, a failed read) the places stay empty and take no room.
+function paintSeasonFace(view, notice) {
+  const facts = seasonFacts(notice);
+  if (!facts || !view?.isConnected) return;
+  const ctx = faceCtx();
+  view.querySelectorAll('[data-season-stamp]').forEach((box) => {
+    box.innerHTML = stampMarkup(facts, ctx, { dates: box.dataset.seasonStamp === 'dates' });
+  });
+  view.querySelectorAll('[data-season-days]').forEach((box) => { box.innerHTML = daysMarkup(facts, ctx); });
+  view.querySelectorAll('[data-season-name]').forEach((box) => { box.textContent = faceName(facts, ctx); });
+  view.querySelectorAll('[data-season-range]').forEach((box) => { box.textContent = longRange(facts, language.locale); });
+  // The stamp says "Season 2", so the pill that said it steps aside; in a
+  // Pre-Season the pill stays, because the stamp is the season to come.
+  view.querySelectorAll('.sx-hero').forEach((hero) => {
+    hero.classList.toggle('has-stamp', facts.number !== null);
+    hero.classList.toggle('is-pre', facts.pre);
   });
 }
 
@@ -1609,8 +1650,11 @@ function showFinalBoard() {
   const view = labPage(`
     <section class="lab-screen">
       ${backLink('board-back')}
-      <p class="lab-eyebrow">${esc(t('Final results'))}</p>
-      <h1 class="lab-title tab-title" id="board-final-title">${esc(t('Leaderboard'))}</h1>
+      <div class="sx-mast">
+        <div><p class="lab-eyebrow">${esc(t('Final results'))}</p>
+        <h1 class="lab-title tab-title" id="board-final-title">${esc(t('Leaderboard'))}</h1></div>
+        <span class="sx-mast-stamp" data-board-stamp></span>
+      </div>
       <div id="board-panel"><p class="lab-intro" role="status">${esc(t('Loading the standings…'))}</p></div>
     </section>
   `, 'home', showFinalBoard);
@@ -1653,6 +1697,11 @@ async function fillLeaderboard(panel, given = null) {
   // The Pre-Season after a finished season is numbered ("Pre-Season 2"),
   // and the finished season's final results stay one tap away.
   const preSeason = board.phase === 'pre_season';
+  // (#634) The stamp beside the title: this board's season (the one to come in
+  // a Pre-Season, the finished one on its final board).
+  const boardFacts = seasonFacts({ phase: board.phase, label: board.season_label, number: preSeason ? (board.pre_season_number ?? null) : undefined });
+  const stampBox = panel.closest('.lab-screen')?.querySelector('[data-board-stamp]');
+  if (stampBox) stampBox.innerHTML = stampMarkup(boardFacts, faceCtx());
   const later = preSeason && board.pre_season_number > 1;
   const preSeasonName = later ? `${t('Pre-Season')} ${board.pre_season_number}` : t('Pre-Season');
   const finalLink = (preSeason && board.last_season_label) ? `
@@ -1760,10 +1809,18 @@ async function fillLeaderboard(panel, given = null) {
         ${behind ? `<small>${esc(behind)}</small>` : ''}
       </div>` : ''}
     </div>` : '';
+  // (#634) The podium stands on the season's kraft slip: what the three win
+  // and how long is left to get there. Not in a Pre-Season (its standings
+  // win no prize) and not on a finished board.
+  const racing = !preSeason && !board.final && !board.prizes_final;
+  const slip = racing ? slipMarkup(seasonFacts(seasonNoticeKept), faceCtx(), {
+    prizeKey: keptPrize(), prize: prizeOf(keptPrize()),
+    strong: t(prizeOf(keptPrize()).name), small: t('Prize for the podium: 1st, 2nd and 3rd'),
+  }) : '';
   const podiumStripe = podium ? `
     <section class="home-stripe">
       <p class="lab-eyebrow">${esc(t('Top 3'))}</p>
-      <div class="podium-card">${podium}</div>
+      <div class="podium-card sx-podium">${podium}${slip}</div>
     </section>` : '';
   const listStripe = rows ? `
     <section class="home-stripe">
@@ -1787,6 +1844,16 @@ async function fillLeaderboard(panel, given = null) {
     ${(board.eligible || board.final) ? '' : notInStandings}
   `;
   panel.querySelector('#board-final-open')?.addEventListener('click', showFinalBoard);
+  // (#634) Opened straight from a link, the notice has not been read yet: read
+  // it once, for the days on the slip and the prize.
+  if (racing && !seasonNoticeKept) {
+    readSeasonNotice().then((notice) => {
+      if (!notice || !panel.isConnected) return;
+      seasonNoticeKept = notice;
+      paintPrize(panel, notice.prize);
+      paintSeasonFace(panel, notice);
+    });
+  }
 }
 
 function showRankedPlaceholder() {
@@ -1891,9 +1958,20 @@ async function fillRanked(panel, title) {
   const progress = badgeProgress(entry);
   // One card carries the season, the balance, how far the badge has to go and
   // the way to play; the standings are the stripe under it.
+  // (#634) The season's face on the way in: the stamp and the dates over the
+  // balance and Start; what one quiz is made of, shown as boxes; the prize
+  // as a thing to want; the season's dates on a paper slip.
+  const facts = seasonFacts(season);
+  const ctx = faceCtx();
+  const stamp = stampMarkup(facts, ctx);
+  const range = longRange(facts, language.locale);
   panel.innerHTML = `
-    <div class="home-spot rk-spot">
-      <span class="home-pill">${esc(seasonName)}</span>
+    <div class="home-spot rk-spot sx-cup">
+      ${stamp ? `<div class="sx-cup-mast">
+        ${stamp}
+        <span class="sx-cup-name"><strong>${esc(faceName(facts, ctx))}</strong>${range ? `<small>${esc(range)}</small>` : ''}</span>
+        ${daysMarkup(facts, ctx)}
+      </div>` : `<span class="home-pill">${esc(seasonName)}</span>`}
       <div class="rk-bal">
         <div>
           <p class="lab-study-meta">${esc(t('Your balance'))}</p>
@@ -1904,26 +1982,32 @@ async function fillRanked(panel, title) {
       ${progress === null ? '' : `<div class="profile-bar home-meter"><i style="width:${progress}%"></i></div>`}
       <p class="home-climb-note">${esc(balanceLine(entry))}</p>
       ${open ? `
-      <button id="ranked-start" class="primary" type="button">${esc(atCap ? t('Start promotion') : t('Start quiz'))} <span aria-hidden="true">\u2192</span></button>
+      <button id="ranked-start" class="primary" type="button">${esc(atCap ? t('Start promotion') : t('Start quiz'))} <span aria-hidden="true">→</span></button>
 ` : ''}
     </div>
-    ${rulesButtonMarkup('ranked', t, esc, quizLength(entry))}
-    ${closes ? `<p class="lab-intro">${esc(t(open ? 'Closes' : 'Closed'))}: ${esc(closes)}</p>` : ''}
     ${atCap ? `
     <div class="profile-promo">
       <h2>${esc(t('Promotion unlocked'))}</h2>
       <p>${esc(t('You are at the cap, so promotion is the only Quiz Cup quiz available. It needs a perfect {n} out of {n}. Practice is available as usual and never changes these points.', { n: promotionLength(entry) }))}</p>
     </div>` : ''}
     <div id="tiebreak-callout" hidden></div>
+    ${/* A promotion is five questions in words, so the boxes would be wrong there. */ ''}
+    <div class="sx-quiz-wrap">
+      ${atCap ? '' : quizAnatomy(ctx, { questions: quizLength(entry) })}
+      ${rulesButtonMarkup('ranked', t, esc, quizLength(entry))}
+    </div>
     <!-- The leaderboard lives on Home now; what Ranked shows instead is
          what the quiz is played for. -->
     <section class="home-stripe">
       <p class="lab-eyebrow">${esc(t('Prize'))}</p>
-      ${prizeLine({ key: season.prize })}
+      ${prizeCard(ctx, { prizeKey: season.prize ?? keptPrize(), prize: prizeOf(season.prize ?? keptPrize()) })}
     </section>
     <section class="home-stripe">
       <p class="lab-eyebrow">${esc(t('Season'))}</p>
-      <p class="rk-note">${esc(seasonLine(season))}</p>
+      ${datesSlip(facts, ctx, {
+        line: seasonLine(season),
+        closes: closes ? `${t(open ? 'Closes' : 'Closed')}: ${closes}` : '',
+      })}
     </section>
   `;
   fillTiebreakCallout(panel.querySelector('#tiebreak-callout'));
@@ -2970,35 +3054,28 @@ function showStart() {
             next. The screen used to open on a notice and a balance, with
             nothing addressed to the person holding the phone. A guest has
             no name to greet. */ ''}
-      ${signedIn() ? `
-      <div class="home-hello">
-        ${homeArtMarkup()}
-        <div class="home-hello-text">
-          <p class="home-hello-name">${esc(t('Hi, {name}', { name: session.username }))}</p>
-          <p class="home-hello-line" id="home-hello-line" hidden></p>
-        </div>
-      </div>` : ''}
-      ${seasonBubbleMarkup('launch-callout')}
-      ${seasonBubbleMarkup('home-hat-notice')}
-      ${/* The owner's announcements that are written for everyone (owner,
-            2026-12-05). The same board a supervisor reads, drawn the same
-            way. Hidden until the read comes back with something: a player
-            with no notice to read sees no empty box. A guest has no account
-            to read as. */ ''}
-      ${signedIn() ? `<section class="home-stripe" id="home-notices" hidden>
-        <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
-        <div class="sv-stack" id="home-notices-list"></div>
-      </section>` : ''}
-      ${signedIn() ? '<section class="home-stripe" id="home-feedback" hidden></section>' : ''}
+      ${/* (#634) A tie-break waiting to be played outranks everything, so it
+            stays first; it is hidden at any other time. */ ''}
       <div id="home-tiebreak" hidden></div>
       <div class="home-split">
-      <!-- One card says where the player stands and how to play: the balance
-           as the big number, the badge beside it, how far the badge has to
-           go, and the button. The climb used to be a block of its own two
-           stripes down, repeating the badge at twice the height. -->
+      <!-- (#634) One hero. The owner's picture with the greeting on it and the
+           season's stamp, where the player stands and the one button, and
+           the kraft slip that closes the card: the prize and the days left.
+           The notices follow it. The greeting used to be a card of its own
+           and the prize a row far below the fold. -->
       <section class="home-stripe home-split-hero">
-        <p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
-        <div class="home-spot home-hero">
+        <h2 class="sr-only">${esc(t('Quiz Cup'))}</h2>
+        <div class="home-spot home-hero sx-hero">
+          ${signedIn() ? `
+          <div class="sx-hero-top">
+            ${homeArtMarkup()}
+            <span class="sx-hero-stamp" data-season-stamp></span>
+            <div class="home-hello-text">
+              <p class="home-hello-name">${esc(t('Hi, {name}', { name: session.username }))}</p>
+              <p class="home-hello-line" id="home-hello-line" hidden></p>
+            </div>
+          </div>` : ''}
+          <div class="sx-hero-body">
           <span class="home-pill" id="home-season" hidden></span>
           ${signedIn() ? `
           <div class="home-hero-bal">
@@ -3009,12 +3086,27 @@ function showStart() {
           <button id="home-ranked" class="primary" type="button">${esc(t('Play Quiz Cup'))} <span aria-hidden="true">→</span></button>
           <p class="home-climb-note" id="home-ranked-closed" hidden>${esc(t('Quiz Cup is closed while the season results are settled.'))}</p>
           ` : `
-          <div class="home-standing"><small>${esc(t('Playing as guest'))}</small><b class="home-standing-note">${esc(t('Sign in to compete'))}</b></div>
+          <div class="home-hero-bal">
+            <div class="home-standing"><small>${esc(t('Playing as guest'))}</small><b class="home-standing-note">${esc(t('Sign in to compete'))}</b></div>
+            <span class="sx-hero-stamp" data-season-stamp></span>
+          </div>
           <button id="home-signin" class="primary" type="button">${esc(t('Sign in'))} <span aria-hidden="true">→</span></button>
           `}
+          </div>
+          ${prizeLine({ howTo: true })}
         </div>
-        ${/* How much of the chart the player knows, from their Ranked answers.
-              Drawn once the read answers; a guest has no answers to count. */ ''}
+        ${seasonBubbleMarkup('launch-callout')}
+        ${seasonBubbleMarkup('home-hat-notice')}
+        ${/* The owner's announcements that are written for everyone (owner,
+              2026-12-05). The same board a supervisor reads, drawn the same
+              way. Hidden until the read comes back with something: a player
+              with no notice to read sees no empty box. A guest has no account
+              to read as. */ ''}
+        ${signedIn() ? `<section class="home-stripe" id="home-notices" hidden>
+          <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
+          <div class="sv-stack" id="home-notices-list"></div>
+        </section>` : ''}
+        ${signedIn() ? '<section class="home-stripe" id="home-feedback" hidden></section>' : ''}
         ${/* Two tiles under the card (owner, 2026-12-05): what the player
               knows of the chart, and where they stand. Each is a way in to
               its own screen. The chart tile is filled by its read and stays
@@ -3028,25 +3120,21 @@ function showStart() {
           </button>
         </div>` : ''}
       </section>
-      <!-- The standings on the first screen: the podium, and over it the
-           prize the podium wins. A guest has no board to read (the standings
-           need an account), so a guest sees the prize alone. It sits between the Ranked card
-           and the shortcuts on a phone; the desktop grid gives it a row
-           of its own under both. -->
-      <section class="home-stripe home-board home-split-board">
+      <!-- The standings on the first screen: the podium. A guest has no
+           board to read (the standings need an account); the prize a guest
+           used to see here is on the hero's slip now. -->
+      ${signedIn() ? `<section class="home-stripe home-board home-split-board">
         ${/* The finished season's three hat winners, until the next season
               is launched. Empty and hidden when there is no such season. */ ''}
-        ${signedIn() ? '<div id="home-winners" class="home-winners" hidden></div>' : ''}
-        <p class="lab-eyebrow">${esc(t('Prize and standings'))}</p>
-        ${prizeLine({ howTo: true })}
-        ${signedIn() ? `
+        <div id="home-winners" class="home-winners" hidden></div>
+        <p class="lab-eyebrow">${esc(t('Standings'))}</p>
         <div id="home-podium" hidden></div>
         <button id="home-board-open" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
           <span><strong>${esc(t('Full leaderboard'))}</strong></span>
           <span class="lab-arrow" aria-hidden="true">→</span>
-        </button>` : ''}
-      </section>
+        </button>
+      </section>` : ''}
       <!-- Handler leads the row and stays outside the Ranked stripe: the
            mini-game is deliberately kept out of Ranked, and sharing that
            stripe would say the opposite. It is practice, so it sits with the
@@ -3317,6 +3405,9 @@ async function fillLaunchCallout(view) {
   const copy = seasonBubbleCopy(notice, { t, locale: language.locale, signedIn: signedIn() });
   showSeasonBubble(box, copy, { storage: globalThis.localStorage, closeLabel: t('Close') });
   if (view.isConnected) paintPrize(view, notice?.prize);
+  // (#634) the stamp and the days left, on Home and on the profile
+  if (notice) seasonNoticeKept = notice;
+  paintSeasonFace(view, notice);
 }
 
 // The auth panel calls this when the visitor enters the app, with the
@@ -3569,6 +3660,36 @@ function deckRow(deck, { index = null, meta, count = null, locked = false }) {
     </button>`;
 }
 
+// (#634) A level on Practice's wall: a paper ticket with its load of boxes
+// (one, two, three), the name, what it covers, how many questions and how
+// long. The same facts deckRow gives, and the same full sentence for a
+// screen reader.
+function levelTicket(deck, index) {
+  const count = deck.questionCount;
+  const meta = t('{count} questions · {seconds}s each', { count, seconds: CARD_SECONDS });
+  return `<button class="sx-level" type="button" data-deck="${deck.id}" style="--step:${index}">
+      <span class="sx-level-load" aria-hidden="true">${Array.from({ length: index + 1 }, () => `<i>${smallBox()}</i>`).join('')}</span>
+      <strong>${esc(language.deckName(deck))}</strong>
+      <small>${esc(language.deckBlurb(deck))}</small>
+      <small class="sr-only">${esc(meta)}</small>
+      <span class="sx-level-foot" aria-hidden="true"><b>${esc(count)}</b><span>${esc(t('questions'))}</span><span>${esc(t('up to {n} min', { n: deckMinutes(count) }))}</span></span>
+    </button>`;
+}
+
+// (#634) Three real rows of the chart for the poster: the first three Ground
+// rows that go to different belts.
+function posterRows() {
+  const seen = new Set();
+  const rows = [];
+  for (const [state, code, belt] of CHART.Ground?.main ?? []) {
+    if (belt === 'CHECK' || seen.has(belt)) continue;
+    seen.add(belt);
+    rows.push(`<span class="sx-poster-row"><b>${esc(state)}</b><i>${renderRoutingCode(code)}</i>${beltChip(belt, 'sx-poster-belt')}</span>`);
+    if (rows.length === 3) break;
+  }
+  return rows.join('');
+}
+
 // The way back from a sub-screen.
 //
 // Both places that had one used a full-width .ghost button, which is the
@@ -3591,28 +3712,25 @@ function showDeckPicker(name) {
       <p class="lab-eyebrow">${esc(t('Practice'))}</p>
       <h1 class="lab-title tab-title">${esc(t('Pick a test'))}</h1>
       <p class="lab-intro tab-intro">${esc(t('{seconds} seconds for each card.', { seconds: CARD_SECONDS }))}</p>
-      ${/* The round built from this player's own Ranked misses. Filled
+      ${/* (#634) The wall: the chart as a poster and the three levels as job
+            tickets under it, each with its load of boxes. They were one row
+            for the chart and three equal rows in a list. */ ''}
+      <section class="home-stripe practice-learn">
+        <p class="lab-eyebrow">${esc(t('Levels · Twilight'))}</p>
+        <div class="sx-wall">
+          <button id="study" class="sx-poster" type="button">
+            <span class="sx-poster-rows" aria-hidden="true">${posterRows()}</span>
+            <span class="sx-poster-words"><strong>${esc(t('Know the chart'))}</strong><span class="lab-arrow" aria-hidden="true">→</span></span>
+          </button>
+          <div class="sx-levels">
+            ${DECKS.filter((deck) => deck.questionCount).map((deck, index) => levelTicket(deck, index)).join('')}
+          </div>
+        </div>
+      </section>
+      ${/* (#634) moved under the wall. The round built from this player's own Ranked misses. Filled
             after the read comes back, and only for a signed-in player with
             rows that need work; otherwise it stays hidden and takes no room. */ ''}
       <div id="practice-weak" hidden></div>
-      <section class="home-stripe practice-learn">
-        <p class="lab-eyebrow">${esc(t('Learn'))}</p>
-        <button id="study" class="lab-choice" type="button">
-          <span class="lab-choice-icon" aria-hidden="true">${ICONS.chart}</span>
-          <span><strong>${esc(t('Know the chart'))}</strong></span>
-          <span class="lab-arrow" aria-hidden="true">→</span>
-        </button>
-      </section>
-      <section class="home-stripe">
-        <p class="lab-eyebrow">${esc(t('Levels · Twilight'))}</p>
-        <div class="decks decks-card">
-          ${DECKS.filter((deck) => deck.questionCount).map((deck, index) => deckRow(deck, {
-            index,
-            count: deck.questionCount,
-            meta: t('{count} questions · {seconds}s each', { count: deck.questionCount, seconds: CARD_SECONDS }),
-          })).join('')}
-        </div>
-      </section>
       <section class="home-stripe">
         <p class="lab-eyebrow">${esc(t('Special packages · Twilight'))}</p>
         <div class="decks decks-card">
@@ -3649,7 +3767,7 @@ function showDeckPicker(name) {
     </section>
   `, 'practice', () => showDeckPicker(practiceName));
 
-  view.querySelectorAll('.lab-choice[data-deck]').forEach((button) => {
+  view.querySelectorAll('[data-deck]').forEach((button) => {
     button.addEventListener('click', () => {
       const special = [[PACKAGE_DECK, selectPackageCards], [BAG_DECK, selectBagCards]].find(([one]) => one.id === button.dataset.deck);
       const deck = special?.[0] ?? deckById(button.dataset.deck);

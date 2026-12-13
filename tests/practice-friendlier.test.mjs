@@ -32,7 +32,10 @@ test('the weak-spots round is offered on the Practice tab, above the lists', () 
   const picker = body(app, 'showDeckPicker');
   const slot = picker.indexOf('<div id="practice-weak" hidden></div>');
   assert.notEqual(slot, -1, 'the Practice tab has no place for the round');
-  assert.ok(slot < picker.indexOf('practice-learn'), 'the round sits under the lists');
+  // #634: it moved under the wall (chart poster and level tickets), and
+  // still comes before the lists of packages and quizzes.
+  assert.ok(slot > picker.indexOf('class="sx-wall"'), 'the round sits under the wall');
+  assert.ok(slot < picker.indexOf("t('Special packages · Twilight')"), 'the round sits under the lists');
   // A guest has no Quiz Cup answers to build it from, so nothing is fetched.
   assert.match(picker, /if \(signedIn\(\)\) chartProgress\(\)\.fillPracticeCard\(view\.querySelector\('#practice-weak'\)\)/);
 });

@@ -229,7 +229,7 @@ const fit = (s, size, room, gap = 0) => +Math.min(size, room / (wide(s, gap) || 
 export function seasonStamp({ top = '', big = '', bottom = '' } = {}) {
   const p = uid(), u = (k) => `url(#${p}${k})`;
   // with no bottom line (the 64 px use) the top word takes a larger size
-  const one = !bottom, T = one ? 21 : 17.5;
+  const one = !bottom, T = one ? 25 : 19;
   const font = 'font-family="Inter,system-ui,sans-serif" font-weight="800" text-anchor="middle"';
   const defs = `<linearGradient id="${p}g" x1=".2" y1="0" x2=".8" y2="1">${stop(0, G0)}${stop(0.3, G1)}${stop(0.7, G3)}${stop(1, G5)}</linearGradient>`
     + `<radialGradient id="${p}d" cx=".3" cy=".2" r="1">${stop(0, v('seal-1', '#7a4a26'))}${stop(1, v('seal-2', '#2c1608'))}</radialGradient>`
@@ -241,7 +241,7 @@ export function seasonStamp({ top = '', big = '', bottom = '' } = {}) {
     + `<circle cx="80" cy="79" r="64.5" fill="${G4}"/><circle cx="80" cy="80" r="62" fill="${u('d')}"/>`
     + `<circle cx="80" cy="${one ? 85 : 81}" r="30" fill="${G5}"/><circle cx="80" cy="${one ? 84 : 80}" r="29" fill="${u('c')}"/><circle cx="80" cy="${one ? 84 : 80}" r="25" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.4"/>`
     + `<path d="${one ? star(80, 129, 5.5, 2.5) + star(58, 123, 4, 1.8) + star(102, 123, 4, 1.8) : star(26.5, 84, 4.6, 2.1) + star(133.5, 84, 4.6, 2.1)}" fill="${G1}"/>`
-    + `<text ${font} font-size="${fit(top, T, one ? 116 : 106, 0.06)}" letter-spacing=".06em" fill="${CREAM}"><textPath href="#${p}a" startOffset="50%">${esc(top)}</textPath></text>`
+    + `<text ${font} font-size="${fit(top, T, one ? 116 : 106, 0.06)}" letter-spacing=".06em" fill="${CREAM}" stroke="${v('seal-2', '#2c1608')}" stroke-width="1.2" paint-order="stroke"><textPath href="#${p}a" startOffset="50%">${esc(top)}</textPath></text>`
     + (one ? '' : `<text ${font} font-size="${fit(bottom, 14, 128, 0.02)}" letter-spacing=".02em" fill="${CREAM}"><textPath href="#${p}z" startOffset="50%">${esc(bottom)}</textPath></text>`)
     + `<text ${font} x="80" y="${one ? 100.5 : 96.5}" font-size="${fit(big, 46, 46)}" font-weight="900" fill="#4a2504" stroke="${G0}" stroke-opacity=".5" paint-order="stroke">${esc(big)}</text>`
     + `<path d="M21 58A62 62 0 0 1 62 18" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>`);

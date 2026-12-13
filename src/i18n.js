@@ -256,6 +256,15 @@ const ES = {
   // with no heading; they now sit in a stripe like every other block (#328).
   'Your sessions': 'Tus sesiones',
   'Season': 'Temporada',
+  // (#634) the season's face (src/season.js)
+  'One quiz': 'Una prueba',
+  '{n} questions · 10 seconds each': '{n} preguntas · 10 segundos cada una',
+  'days left': 'días restantes',
+  'day left': 'día restante',
+  'days to go': 'días para empezar',
+  'day to go': 'día para empezar',
+  'Season over': 'Temporada terminada',
+  'questions': 'preguntas',
   'This phone is not saving results. Each score is shown once and then gone.': 'Este teléfono no guarda los resultados. Cada nota se muestra una sola vez.',
   'Made by RJ.': 'Creado por RJ.',
   'Not affiliated with or endorsed by UPS. This practice does not replace any required UPS test or training. Follow your current worksite chart and instructions.': 'No está afiliado a UPS ni cuenta con su aprobación. Esta práctica no reemplaza ninguna prueba ni capacitación obligatoria de UPS. Sigue la tabla y las instrucciones vigentes en tu lugar de trabajo.',

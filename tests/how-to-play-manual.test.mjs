@@ -48,9 +48,15 @@ test('the manual explains the shipping label and shows it on the question screen
   assert.doesNotMatch(es, /Cancelar este intento/);
 });
 
-test('Home\'s hat line opens the same manual as the login screen', () => {
+test('Home\'s hat line opens the same manual as the login screen', async () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.match(auth, /export function manualHref\(\)/);
   assert.match(app, /import \{ logout, manualHref \} from '\.\/auth\.js';/);
-  assert.match(app, /id="home-hat-howto"[^>]*href="\$\{esc\(manualHref\(\)\)\}" target="_blank" rel="noopener"/);
+  // #634: the line is the hero's kraft slip, drawn by season.js from these
+  // words; the slip escapes the address and opens it in a new tab.
+  assert.match(app, /id: 'home-hat-howto', how: true, href: manualHref\(\)/);
+  const { slipMarkup } = await import('../src/season.js');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const slip = slipMarkup(null, { t: (s) => s, esc, locale: 'en-US', number: String }, { id: 'home-hat-howto', how: true, href: 'assets/manual/a.pdf', strong: 'x', small: 'y' });
+  assert.match(slip, /^<a id="home-hat-howto" [^>]*data-prize-how href="assets\/manual\/a\.pdf" target="_blank" rel="noopener">/);
 });

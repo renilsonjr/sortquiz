@@ -45,12 +45,19 @@ export function createProfileScreens(deps) {
               history": the Shift log is the practice list kept on the phone,
               and these are the Ranked attempts the server settled. */ ''}
         <h1 class="lab-title">${esc(t(tab === 'settings' ? 'Settings' : 'Quiz Cup history'))}</h1>` : `
-        ${seasonBubbleMarkup('launch-callout')}
         ${/* One card says who the player is and where they stand: the name,
               the balance, and the climb to the next badge. The points used to
               be a tile further down and again in the line under the badges,
               and the badge was drawn here and again in the row of five. */ ''}
-        <div class="home-spot pf-hero">
+        ${/* (#634) The card is a work badge: a slot for the lanyard, a band
+              with the season's stamp, then the name, the tag, the badge,
+              the balance and the climb, in ink on paper. */ ''}
+        <div class="home-spot pf-hero sx-badge">
+        <div class="sx-badge-band">
+          <i class="sx-badge-slot" aria-hidden="true"></i>
+          <span class="sx-badge-org"><b>${esc(t('Quiz Cup'))}</b><span data-season-name></span></span>
+          <span class="sx-badge-stamp" data-season-stamp></span>
+        </div>
         <div class="pf-ident">
           <div class="home-obj pf-ident-obj" id="profile-badge"></div>
           <div class="pf-ident-text">
@@ -64,7 +71,9 @@ export function createProfileScreens(deps) {
           </div>
         </div>
         <div class="pf-standing" id="profile-standing"></div>
-        </div>`}
+        </div>
+        ${/* (#634) the season's notice follows the badge instead of leading the screen */ ''}
+        ${seasonBubbleMarkup('launch-callout')}`}
         <div id="profile-panel"><p class="lab-intro">${esc(t('Loading\u2026'))}</p></div>
       </section>
     `, 'profile', () => showProfile(tab));

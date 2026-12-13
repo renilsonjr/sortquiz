@@ -31,7 +31,9 @@ test('Home states the prize in English and Spanish', () => {
   assert.ok(home.includes("t('Quiz Cup')"), 'Home should name the Quiz Cup block');
   assert.ok(home.includes('${prizeLine({ howTo: true })}'), 'Home should show the prize line');
   // On Home it is the way to the rules: it opens the player manual.
-  assert.match(prize, /<a id="home-hat-howto" class="home-prize home-prize-link" data-prize-how href="\$\{esc\(manualHref\(\)\)\}" target="_blank" rel="noopener">/);
+  // #634: the line is the hero's kraft slip (season.js slipMarkup), still a
+  // link to the manual with the "how to win" words.
+  assert.match(prize, /if \(howTo\) \{\s*return slipMarkup\(null, faceCtx\(\), \{\s*id: 'home-hat-howto', how: true, href: manualHref\(\), prizeKey: key, prize,\s*strong: t\(prize\.howTo\), small: t\('Prize for the podium: 1st, 2nd and 3rd'\),/);
   // which prize is the season's (#621): the words come from src/prize.js
   assert.ok(prize.includes('t(prize.howTo)') && prize.includes('t(prize.name)'));
   assert.ok(prize.includes("t('Prize for the podium: 1st, 2nd and 3rd')"));
@@ -72,7 +74,8 @@ test('the Quiz Cup card carries the balance, the badge, the meter and the button
     assert.ok(hero.includes(hook), `the Quiz Cup stripe should hold ${hook}`);
   }
   assert.ok(hero.indexOf('id="home-progress"') < hero.indexOf('id="home-ranked"'), 'the meter sits above the button');
-  assert.doesNotMatch(hero, /prizeLine|home-prize/, 'the prize moved to the leaderboard stripe');
+  // #634: the card ends in the kraft slip: the prize and the days left
+  assert.ok(hero.indexOf('id="home-ranked"') < hero.indexOf('${prizeLine({ howTo: true })}'), 'the slip closes the card');
   assert.doesNotMatch(home, /home-split-climb|Your climb/);
   const fill = app.slice(app.indexOf('async function fillHomeIdentity'), app.indexOf('// The season bubble (#452;'));
   for (const hook of ['#home-ident', '#home-badge', '#home-progress']) assert.ok(fill.includes(hook));
@@ -93,19 +96,21 @@ test('Home offers the three ways to practise in one row, in both languages', () 
 // ------------------------------------------------ the leaderboard on Home
 
 test('Home shows the leaderboard: the prize, the podium and the way to the full board', () => {
+  // #634: the prize is the hero's slip, above the board's stripe; the stripe
+  // is the podium, then the button.
   const stripe = home.slice(home.indexOf('home-stripe home-board'), home.indexOf('home-split-actions'));
-  // The stripe holds the prize first and the board under it, so its
-  // heading names both (it read "Leaderboard" over a hat).
-  assert.ok(stripe.includes("t('Prize and standings')"));
-  const order = ['${prizeLine({ howTo: true })}', 'id="home-podium"', 'id="home-board-open"'].map((hook) => stripe.indexOf(hook));
+  assert.ok(stripe.includes("t('Standings')"));
+  const order = [home.indexOf('${prizeLine({ howTo: true })}'), home.indexOf('id="home-podium"'), home.indexOf('id="home-board-open"')];
   assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2], 'prize, then podium, then the button');
   assert.match(home, /#home-board-open'\)\.addEventListener\('click', showLeaderboard\)/);
 });
 
 test('a guest sees the prize on Home but no podium, because the standings need an account', () => {
-  const stripe = home.slice(home.indexOf('home-stripe home-board'), home.indexOf('home-split-actions'));
-  assert.ok(stripe.indexOf('${prizeLine()}') < stripe.indexOf('${signedIn() ?'), 'the prize line is outside the signed-in branch');
-  assert.ok(stripe.indexOf('${signedIn() ?') < stripe.indexOf('id="home-podium"'), 'the podium is inside it');
+  // #634: the slip closes the hero after the guest/signed-in branch has
+  // ended, so both see it; the board's stripe is drawn for a signed-in player only.
+  const hero = home.slice(home.indexOf('home-split-hero'), home.indexOf('home-split-board'));
+  assert.ok(hero.indexOf('id="home-signin"') > 0 && hero.indexOf('id="home-signin"') < hero.indexOf('${prizeLine({ howTo: true })}'), 'the prize line is outside the signed-in branch');
+  assert.match(home, /\$\{signedIn\(\) \? `<section class="home-stripe home-board home-split-board">[\s\S]*id="home-podium"[\s\S]*<\/section>` : ''\}/, 'the podium is inside it');
 });
 
 test("Home's podium is the leaderboard's podium, without the Pre-Season sentence", () => {
@@ -129,6 +134,7 @@ test('the leaderboard opens from Home and goes back to Home', () => {
 test('Ranked shows the prize where the leaderboard link was', () => {
   const fill = app.slice(app.indexOf('async function fillRanked'));
   const loaded = fill.slice(fill.indexOf('const seasonName ='), fill.indexOf('\n}\n'));
-  assert.ok(loaded.includes("t('Prize')") && loaded.includes('${prizeLine({ key: season.prize })}'));
+  // #634: the prize card (season.js) for the season's prize key
+  assert.ok(loaded.includes("t('Prize')") && loaded.includes('${prizeCard(ctx, { prizeKey: season.prize ?? keptPrize(), prize: prizeOf(season.prize ?? keptPrize()) })}'));
   assert.doesNotMatch(loaded, /ranked-board/, 'the leaderboard link left the loaded Quiz Cup screen');
 });

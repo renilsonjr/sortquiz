@@ -17,8 +17,11 @@ const picker = fn('function showDeckPicker');
 
 test('one tap from the tab to a test', () => {
   assert.match(fn('function showPractice'), /showDeckPicker\(practiceName\)/);
-  assert.match(picker, /id="study" class="lab-choice"/);
-  assert.equal((picker.match(/class="decks decks-card"/g) ?? []).length, 3);
+  // #634: the chart is the wall's poster and the levels its tickets; the
+  // packages and the quizzes are still lists.
+  assert.match(picker, /<button id="study" class="sx-poster" type="button">/);
+  assert.match(picker, /DECKS\.filter\(\(deck\) => deck\.questionCount\)\.map\(\(deck, index\) => levelTicket\(deck, index\)\)/);
+  assert.equal((picker.match(/class="decks decks-card"/g) ?? []).length, 2);
 });
 
 test('the name is optional, offered from the list, and kept between tests', () => {
