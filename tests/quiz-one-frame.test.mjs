@@ -51,8 +51,8 @@ test('the highlighter only exists on an answered label, and takes no words away'
   const marked = labelMarkup(label, esc, decidingParts(q));
   assert.doesNotMatch(plain, /s2-hl/);
   assert.match(marked, /<mark class="s2-hl">/);
-  const words = (markup) => markup.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-  assert.equal(words(marked), words(plain));
+  // Taking the marks away gives back the plain label exactly: nothing else changed.
+  assert.equal(marked.split('<mark class="s2-hl">').join('').split('</mark>').join(''), plain);
 });
 
 test('a box and a bag are marked only once answered', () => {
