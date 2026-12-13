@@ -1,4 +1,5 @@
 import { avatarEmoji } from './avatars.js';
+import { installPressGuard } from './pressGuard.js';
 import { formatDestinationLabel } from './destination.js?v=chart-destination-20261108-r2';
 import { SERVICE_LABEL } from './questions.js?v=chart-destination-20261108-r2';
 import { DECKS, deckById, deckLabel } from './decks.js?v=chart-destination-20261108-r2';
@@ -1925,6 +1926,9 @@ async function fillRanked(panel, title) {
   `;
   fillTiebreakCallout(panel.querySelector('#tiebreak-callout'));
   panel.querySelector('#ranked-start')?.addEventListener('click', () => {
+    // One attempt per press (#632): a double tap started two and left question 1 dead.
+    if (performance.now() - rankedStartAt < 1500) return;
+    rankedStartAt = performance.now();
     if (atCap) showPromotionOffer(entry);
     else startRankedAttempt('normal');
   });
@@ -1983,6 +1987,7 @@ function showPreparingNextMatch(mode) {
 }
 
 async function startRankedAttempt(mode) {
+  installPressGuard(document);  // once; a second press on Next never lands on what comes after it (#632)
   const attempt = createAttemptClient({ fetchFn: attemptFetch });
   const started = await attempt.start('/ranked/attempts', { mode });
   if (!started.ok) {
@@ -2228,6 +2233,8 @@ async function playRankedAttempt(attempt, mode, tally) {
   return view;
 }
 
+let rankedStartAt = -Infinity;
+
 function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
   stopTick();
   clock = null;
@@ -2285,6 +2292,7 @@ function showRankedFeedback(attempt, mode, q, chosen, response, tally) {
       stay: () => showRankedFeedback(attempt, mode, q, chosen, response, tally),
     }),
   });
+  view.querySelector('#rq-next').dataset.born = String(performance.now());  // #632
   view.querySelector('#rq-next').addEventListener('click', async () => {
     view.querySelector('#rq-next').disabled = true;
     if (response.finished) {
