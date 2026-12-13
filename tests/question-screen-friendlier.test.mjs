@@ -57,7 +57,10 @@ test('the ticks are decoration: the count is already said in words', () => {
 
 test('all three modes draw the row, each from its own answers', () => {
   assert.match(app, /\$\{progressRow\(total, run\.responses\.map\(\(response\) => \(response\.outcome === 'correct' \? 'ok' : 'miss'\)\), withTimer \? run\.index : -1\)\}/);
-  assert.match(app, /\$\{progressRow\(tally\.total, tally\.marks \?\? \[\], number - 1, \{ streak: mode !== 'promotion' \}\)\}/);
+  // The Quiz Cup's row is the truck being loaded since #633, built from the
+  // same answers, with the same streak rule.
+  assert.match(app, /const run = mode === 'promotion' \? 0 : rightInARow\(tally\.marks \?\? \[\]\);\n  const cells = loadCells\(tally, at, \(belt\) => beltLook\(belt\)\.bg\);/);
+  assert.match(app, /\$\{loadRow\(cells, \{ esc, fresh,/);
   assert.match(versus, /\$\{progressRow\(q\.of, duelMarks\.get\(state\.id\) \?\? \[\], q\.seq - 1\)\}/);
 });
 

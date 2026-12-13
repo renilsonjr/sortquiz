@@ -72,5 +72,10 @@ test('reduced motion stops every animation here', () => {
 });
 
 test('a duel and a tie-break keep the label as it was', () => {
-  assert.equal(app.match(/\{ ride: true \}/g).length, 1);
+  // Only the Quiz Cup puts the parcel on the conveyor, through its own frame
+  // (#633); questionLabel, which the tie-break uses, draws it flat.
+  const flat = app.slice(app.indexOf('function questionLabel('), app.indexOf('function beltButton('));
+  assert.doesNotMatch(flat, /shipStage|stage\(/);
+  assert.match(app, /questionLabel\(q, `tiebreak:\$\{attempt\.attemptId\}:\$\{q\.seq\}`\)/);
+  assert.match(app, /stagedQuestion\(q, `ranked:\$\{attempt\.attemptId\}:\$\{q\.seq\}`/);
 });

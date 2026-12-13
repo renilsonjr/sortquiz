@@ -1012,7 +1012,7 @@
      action meant to be found cannot be made of the same material as the
      surface behind it. */
   .primary {
-    background: linear-gradient(135deg, var(--gold) 0%, #e5a720 100%);
+    background: linear-gradient(135deg, var(--gold) 0%, var(--art-gold-3, #e0921a) 100%);
     color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.5);
   }
   .quiz-card, .quiz-feedback { color: var(--ink); }
@@ -2705,7 +2705,7 @@
   .wq-card p { margin: 0; font-size: 14px; font-weight: 800; color: var(--muted); }
   .wq-card h1 { margin: 8px 0 0; font-size: clamp(20px, 5.6vw, 25px); font-weight: 900; line-height: 1.2; letter-spacing: -.01em; text-align: left; }
   .wq-card.bonus { border-color: #f4bd38; background: #f4bd38; color: #2b1c10; animation: wq-turn .38s cubic-bezier(.23, 1, .32, 1) both; }
-  .wq-card.bonus p, .wq-card.bonus h1 { color: #2b1c10; }
+  .wq-card.bonus p, .wq-card.bonus h1 { color: var(--season-ink); }
   @keyframes wq-turn { from { transform: perspective(900px) rotateX(-70deg); opacity: 0; } }
   .wq-answers { display: grid; gap: 10px; margin-top: 14px; }
   .wq-ans { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border: 1px solid var(--glass-border); border-radius: 16px; background: var(--glass-surface-sub); color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; line-height: 1.25; text-align: left; cursor: pointer; transition: transform 120ms ease-out; }
@@ -2718,7 +2718,7 @@
   .wq-asked { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--muted); }
   .rq-cmp strong { text-align: right; }
   .wq-lane { background: #8a5a1e; color: #fff; }
-  .ship-stamp.wq-stamp { background: #f4bd38; color: #2b1c10; }
+  .ship-stamp.wq-stamp { background: var(--art-gold-2); color: var(--season-ink); }
   .ship-cell.star:not(.miss) { background: #f4bd38; }
   .ship-cell.star:not(.miss) b { background: #2b1c10; color: #f4bd38; }
   .wq-burst { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 6px; width: 100%; padding: 24px; border: 0; background: #f4bd38; color: #2b1c10; font: inherit; text-align: center; overflow: hidden; cursor: pointer; animation: wq-wipe .42s cubic-bezier(.23, 1, .32, 1) both; }
@@ -2814,6 +2814,397 @@
   @media (prefers-reduced-motion: reduce) {
     .ship-parcel, .ship-roll::after, .ship-lane::before, .ship-thing, .ship-thing.hop, .ship-stamp, .ship-strip, .ship-cell { animation: none; }
   }
+  /* Season tokens (#633 brings the three the quiz uses; #634 adds the rest
+     of the season's face here). A new season changes this rule and its Day twin. */
+  :root {
+    --season-paper: rgb(236, 226, 208);  /* paper: a card of words, the label's cream */
+    --season-ink: #2b1c10;               /* ink on that paper, in both themes */
+    --season-tape-gold: rgba(246, 189, 56, .94);  /* the bonus box's tape */
+  }
+  html[data-theme="day"] {
+    --season-paper: #fffaf0; --season-tape-gold: rgba(233, 163, 33, .92);
+  }
+  /* Quiz Cup, one screen (#633) ---------------------------------
+     One screen, never a cut (Quiz Cup). Everything from here to "end of #633"
+     is new; nothing above was changed, so Practice keeps the look as built.
+     1. tokens  2. the drawn objects (art.css of the toy set, as given)
+     3. the frame  4. the truck being loaded  5. the parcel  6. the answer on
+     the parcel  7. the answer under the thumb  8. the wait  9. words and the
+     bonus  10. the result  11. short phones  12. reduced motion */
+
+  /* #633 1. tokens, each with its Day value */
+  :root {
+    --s2-hl: #ffd84a;                 /* highlighter, on label paper in both themes */
+    --s2-pen: #fff6dc; --s2-pen-edge: rgba(35, 18, 4, .62);   /* the pen ring on a drawn package */
+    --s2-paper: var(--season-paper); --s2-paper-ink: var(--season-ink);  /* a card of words: the label's paper */
+    --s2-gold-tape: var(--season-tape-gold);
+    --s2-blank: rgba(255, 255, 255, .05); --s2-blank-edge: rgba(255, 255, 255, .16);
+    --s2-space: rgba(241, 220, 182, .3); --s2-space-now: #f6bd38; --s2-space-miss: rgba(241, 220, 182, .8);
+    --s2-miss: #e9b877; --s2-hit: #6cd39a; --s2-on-mark: #1d130a;
+    --s2-belt: clamp(58px, 10.6dvh, 98px); --s2-gap: 10px; --s2-cue: 24px;
+    --s2-low: calc(var(--s2-cue) + 8px + var(--s2-belt) * 2 + var(--s2-gap));
+    /* the truck's spaces: a right answer is a cream chip, the bonus a dark one */
+    --s2-ok-chip: #fffdf5; --s2-ok-ink: #17613c;
+    --s2-star-chip: #3a2210; --s2-star-ink: #ffdf7a; --s2-star-tape: #fff6e0;
+    --s2-card-edge: #000;             /* the label's printed rule, black like .sl in both themes */
+    --s2-chip-gold-ink: var(--season-ink);
+    /* the box and its gold, named here so Day can set its own (art.js reads
+       --art-gold-2 and --art-copper-2 with these same values as fallbacks) */
+    --art-card-0: #f3d6a4; --art-card-1: #dcb682; --art-card-2: #c89b66;
+    --art-card-3: #a87646; --art-card-4: #9a6a3c; --art-card-5: #6f4622;
+    --art-gold-2: #f6bd38; --art-gold-3: #e0921a; --art-copper-2: #c98a5e;
+  }
+  html[data-theme="day"] {
+    --s2-pen: #fffaf0; --s2-pen-edge: rgba(60, 32, 8, .7); --s2-miss: #b97a08; --s2-hit: #2f9e6b; --s2-on-mark: #fffaf0;
+    --s2-blank: rgba(120, 90, 50, .06); --s2-blank-edge: rgba(120, 90, 50, .26);
+    --s2-ok-chip: #fffaf0; --s2-ok-ink: #17613c;
+    --s2-star-chip: #3a2210; --s2-star-ink: #ffd462; --s2-star-tape: #fffaf0;
+    --s2-card-edge: #000; --s2-chip-gold-ink: var(--season-ink);
+    --art-card-0: #f0cf98; --art-card-1: #d6ab72; --art-card-2: #c08e58;
+    --art-card-3: #9e6c3c; --art-card-4: #8e6034; --art-card-5: #65401e;
+    --art-gold-2: #f0b02a; --art-gold-3: #d98a14; --art-copper-2: #b97a4e;
+  }
+
+  /* #633 2. the drawn objects: art.css of the toy set */
+  /* art.css — the "toy model" Season 2 art set.
+     1. Day values for the colours the SVGs read (the Night values are the
+        fallbacks written inside art.js, so Night needs nothing here).
+     2. .art-parcel, the one piece that is CSS. */
+
+  svg .art-cell { cursor: pointer; outline: none; }
+  svg .art-cell:focus-visible .art-hit { stroke: var(--gold, #f4bd38); stroke-width: 2; }
+
+  html[data-theme="day"] {
+    /* on cream the contact shadow is warm brown, not black, and lighter */
+    --art-shadow: #8a5a2c;
+    /* the dashed empty space is drawn dark when it stands on cream */
+    --art-ghost: #6b4526;
+    /* kraft a touch deeper so the lit top edge still shows against cream */
+    --art-kraft-0: #fbd9a0; --art-kraft-1: #ecbf7e; --art-kraft-2: #d7a260;
+    --art-kraft-3: #b67d41; --art-kraft-4: #9c6935; --art-kraft-5: #74471f;
+    /* gold: the pale end goes warmer so it does not vanish into the page */
+    --art-gold-0: #ffe9a3; --art-gold-1: #ffd462;
+    /* the glints round the closed gift and the pool of light behind it: white is lost on cream */
+    --art-spark: #e9a321; --art-glow: #ffdc8f;
+    --art-cream-1: #fff3d6; --art-cream-2: #e2c792;
+    /* metal and the truck lift a little: pure black is too heavy on cream */
+    --art-metal-1: #6b5d54; --art-metal-2: #3a302b; --art-metal-3: #241b17;
+    --art-truck-1: #c07e45; --art-truck-2: #8f5830; --art-truck-3: #5f351b;
+    /* the inside of the truck: lamp-lit brown instead of a black slab */
+    --art-hold-1: #3f2715; --art-hold-2: #6a4527;
+    --art-fleece-0: #b98250; --art-fleece-1: #8f5d34; --art-fleece-2: #6d4321;
+    --art-fleece-3: #4f2e14; --art-fleece-4: #35200d;
+    --art-parcel-shadow: rgba(110, 70, 30, .45);
+    --art-parcel-contact: rgba(90, 55, 20, .35);
+  }
+
+  /* The cardboard box behind the question's label. The label (HTML) sits on
+     top of the front face; 12 px of padding at most, so the label keeps its
+     size. The top and the right side are two pseudo-elements that stand
+     outside the wrapper (--art-depth, 10 px; 0 hides them), so it is the same
+     box as smallBox(): seen from a little above and to the right. */
+  .art-parcel {
+    --_d: var(--art-depth, 10px);
+    /* the tape: a dark hairline each side, a bright edge, a translucent body with one sheen */
+    --_tape: linear-gradient(90deg, transparent calc(50% - 40px), rgba(92, 52, 12, .45) 0 calc(50% - 38.5px), rgba(255, 250, 232, .9) 0 calc(50% - 37px), var(--art-tape, rgba(255, 240, 208, .62)) 0 calc(50% - 12px), rgba(255, 250, 232, .82) 0 calc(50% - 4px), var(--art-tape, rgba(255, 240, 208, .62)) 0 calc(50% + 38px), rgba(92, 52, 12, .5) 0 calc(50% + 39.5px), transparent 0);
+    position: relative;
+    margin: var(--_d) var(--_d) 0 0;
+    padding: 12px;
+    border-radius: 5px 0 5px 9px;
+    background:
+      var(--_tape),
+      /* the lamp: a warm bloom from the top left */
+      radial-gradient(120% 70% at 6% 0%, rgba(255, 240, 208, .45), rgba(255, 240, 208, 0) 60%),
+      /* corrugation, barely there */
+      repeating-linear-gradient(90deg, rgba(92, 52, 12, .08) 0 1px, transparent 1px 6px),
+      /* kraft, lit from the top left */
+      linear-gradient(165deg, var(--art-card-1, #dcb682), var(--art-card-2, #c89b66) 45%, var(--art-card-3, #a87646));
+    box-shadow:
+      inset 0 1.5px 0 rgba(255, 240, 206, .8),
+      inset 1px 0 0 rgba(255, 240, 206, .45),
+      inset -1px 0 0 rgba(72, 40, 8, .3),
+      inset 0 -2px 0 rgba(72, 40, 8, .42),
+      inset 0 -16px 20px -14px rgba(72, 40, 8, .5),
+      0 2px 3px var(--art-parcel-contact, rgba(0, 0, 0, .5)),
+      0 18px 24px -12px var(--art-parcel-shadow, rgba(0, 0, 0, .7));
+  }
+  .art-parcel::before, .art-parcel::after { content: ""; position: absolute; pointer-events: none; }
+  /* the top: lighter, the tape runs on over it */
+  .art-parcel::before {
+    left: 0; right: 0; bottom: 100%; height: var(--_d);
+    transform-origin: 0 100%; transform: skewX(-45deg);
+    border-radius: 3px 3px 0 0;
+    background: var(--_tape), linear-gradient(rgba(255, 246, 220, .55), rgba(255, 246, 220, 0) 2px), linear-gradient(90deg, var(--art-card-0, #f3d6a4), var(--art-card-1, #dcb682));
+  }
+  /* the right side: in shade */
+  .art-parcel::after {
+    top: 0; bottom: 0; left: 100%; width: var(--_d);
+    transform-origin: 0 0; transform: skewY(-45deg);
+    border-radius: 0 3px 5px 0;
+    background: linear-gradient(var(--art-card-4, #9a6a3c), var(--art-card-5, #6f4622));
+    box-shadow: inset 1px 0 0 rgba(255, 236, 200, .28), 6px 14px 14px -8px var(--art-parcel-shadow, rgba(0, 0, 0, .6));
+  }
+
+  /* #633 3. the frame: top rows, the parcel's stage, a lower block of one height */
+  .s2-frame { flex: 1 0 auto; gap: 10px; }
+  .s2-frame > .s2-body, #rq-question.s2-body { flex: 1 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .s2-count { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding-top: 4px; }
+  .s2-count .q-streak { padding: 1px 8px; }
+  .lab-screen.s2-frame .rq-quit { width: auto; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 13px; background: var(--mat-glass); border: 1px solid var(--mat-edge); -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur); box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow); }
+  .rq-ring.still { opacity: .5; }
+  .s2-frame .rq-prompt { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; }
+  .s2-frame .rq-prompt .home-pill { flex: none; margin: 0; }
+  .s2-low { flex: none; display: flex; flex-direction: column; gap: 8px; min-height: var(--s2-low); }
+  .s2-low .rq-cue { flex: none; height: var(--s2-cue); margin: 0; line-height: var(--s2-cue); white-space: nowrap; }
+  .s2-low .belts { margin: 0; gap: var(--s2-gap); }
+  #rq-question .s2-low .belts .belt, .s2-blanks i { min-height: 0; height: var(--s2-belt); }
+
+  /* #633 4. the progress row is the truck being loaded */
+  .s2-load { position: relative; display: flex; align-items: stretch; height: 30px; margin-bottom: 3px; }
+  .s2-hold { flex: 1; min-width: 0; display: flex; gap: 3px; padding: 3px 4px 4px; border-radius: 7px 3px 3px 5px; border-top: 3px solid var(--art-gold-2, #f6bd38); background: linear-gradient(135deg, var(--art-hold-1, #170d07), var(--art-hold-2, #3b2415)); box-shadow: inset 0 -3px 0 var(--art-truck-2, #86502a), inset 2px 0 0 var(--art-truck-2, #86502a), inset -2px 0 0 var(--art-truck-2, #86502a), 0 6px 10px -6px rgba(0, 0, 0, .55); }
+  .s2-hold i { flex: 1; min-width: 0; margin-bottom: 3px; display: grid; place-items: center; border-radius: 3px; border: 1.5px dashed var(--s2-space); font-style: normal; }
+  .s2-hold i b { display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; font-size: 9px; font-weight: 900; line-height: 1; color: var(--s2-space-miss); }
+  .s2-hold i.ok, .s2-hold i.done { border: 0; background: linear-gradient(90deg, transparent 32%, var(--c, transparent) 0 68%, transparent 0), linear-gradient(var(--art-kraft-1, #f2c98b), var(--art-kraft-3, #c08748)); box-shadow: inset 0 1px 0 rgba(255, 240, 206, .85), inset 0 -1px 0 rgba(72, 40, 8, .4), 0 1px 1px rgba(0, 0, 0, .5); }
+  .s2-hold i.ok b { background: var(--s2-ok-chip); color: var(--s2-ok-ink); box-shadow: 0 0 0 1px rgba(0, 0, 0, .18); }
+  .s2-hold i.miss { border-color: var(--s2-space-miss); }
+  .s2-hold i.miss b { font-size: 13px; }
+  .s2-hold i.now { border-style: solid; border-color: var(--s2-space-now); background: rgba(246, 189, 56, .16); }
+  .s2-hold i.star { flex: 1.15; margin-left: 3px; }
+  .s2-hold i.star b { font-size: 11px; color: var(--art-gold-1, #ffdf7a); }
+  .s2-hold i.star.ok { background: linear-gradient(90deg, transparent 32%, var(--s2-star-tape) 0 68%, transparent 0), linear-gradient(var(--art-gold-1, #ffdf7a), var(--art-gold-3, #e0921a)); }
+  .s2-hold i.star.ok b { background: var(--s2-star-chip); color: var(--s2-star-ink); }
+  .s2-cab { flex: none; width: 27px; height: 33px; margin-left: 2px; align-self: flex-end; overflow: visible; }
+  .s2-load::before, .s2-load::after { content: ""; position: absolute; bottom: -3px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(var(--art-copper-2, #c98a5e) 0 1.6px, var(--art-metal-3, #15100d) 2px); }
+  .s2-load::before { left: 16px; }
+  .s2-load::after { left: 30px; }
+  .s2-hold i.in { animation: s2-drop .36s cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes s2-drop { from { transform: translateY(-18px) scale(1.7); } }
+
+  /* #633 5. the parcel on the conveyor. A label lies on a box as tall as the
+     stage, so every label question has one outline and the empty box of the
+     wait is that same box. In its place, whole, from the first frame. */
+  .s2-frame .ship-stage { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 0; }
+  .s2-frame .ship-parcel { animation: none; }
+  .s2-frame .art-parcel { --art-depth: 8px; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 8px; }
+  .s2-frame .ship-parcel.bare { flex: none; }
+  .s2-frame .ship-roll { position: relative; z-index: 0; left: auto; right: auto; bottom: auto; height: auto; margin-top: -4px; overflow: visible; border: 0; border-radius: 0; background: none; }
+  .s2-frame .ship-roll::after { content: none; }
+  .s2-frame .ship-roll svg { display: block; width: 100%; height: auto; }
+  .s2-frame .pkg-draw { max-height: 34dvh; }
+  .s2-frame .hub-bag-label { isolation: isolate; background: var(--s2-paper); }
+
+  /* #633 6. the answer, on the parcel itself: the highlighter over what
+     decided it, a pen ring on a drawn package, and the belt stamped on */
+  .s2-hl { position: relative; margin: 0 -.14em; padding: 0 .14em; background: none; color: inherit; }
+  .s2-hl::before { content: ""; position: absolute; z-index: -1; inset: 6% 0 2%; border-radius: 3px 6px 4px 7px; background: var(--s2-hl); transform-origin: 0 50%; animation: s2-pen .32s .06s cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes s2-pen { from { transform: scaleX(0); } }
+  .s2-hl-box { fill: var(--s2-hl); }
+  .s2-ring path { stroke: var(--s2-pen-edge); stroke-width: 9; }
+  .s2-ring path + path { stroke: var(--s2-pen); stroke-width: 4.5; }
+  .s2-tear .s2-ring path { stroke-width: 6; vector-effect: non-scaling-stroke; }
+  .s2-tear .s2-ring path + path { stroke-width: 3; }
+  .s2-ring, .s2-hl-box { animation: s2-fade .3s ease-out both; }
+  @keyframes s2-fade { from { opacity: 0; } }
+  .pkg-torn .s2-tear { grid-area: 1 / 1; z-index: 2; position: relative; top: 30px; align-self: center; width: calc(100% + 18px); height: 78px; margin: 0 -9px; overflow: visible; pointer-events: none; }
+  .s2-stamp { --_t: rotate(-7deg); position: absolute; z-index: 3; top: 58px; right: 22px; display: grid; justify-items: center; padding: 6px 13px 7px; border-radius: 8px; outline: 1.5px solid currentColor; outline-offset: -4.5px; font-family: Inter, system-ui, sans-serif; text-align: center; line-height: 1; opacity: .96; box-shadow: 0 1px 0 rgba(0, 0, 0, .18); transform: var(--_t); animation: s2-thump .24s cubic-bezier(.2, .9, .3, 1) both; }
+  .s2-stamp small { font-size: 9.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .88; }
+  .s2-stamp b { margin-top: 2px; font-size: 23px; font-weight: 900; letter-spacing: .05em; }
+  .s2-stamp[data-belt="BLACK"] { box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
+  .s2-stamp-gold { background: linear-gradient(var(--art-gold-1, #ffdf7a), var(--art-gold-3, #e0921a)); color: var(--season-ink); }
+  @keyframes s2-thump { from { transform: var(--_t) scale(1.8); opacity: .35; } }
+  /* a drawn package is stamped on the package: the box's right face (the
+     stamp leans with it), the bag's shoulder. The drawing is as wide as its
+     parcel, so the places hold on every phone. */
+  .s2-frame .ship-parcel.bare:is(.kind-box, .kind-bag) { align-self: center; }
+  .s2-frame :is(.kind-box, .kind-bag) .pkg-draw { width: min(380px, 100vw - 40px, 34dvh * 340 / 262); max-width: none; max-height: none; height: auto; }
+  .kind-box .s2-stamp { --_t: skewY(-20deg); top: 40.5%; left: 60.5%; right: auto; padding: 4px 8px 5px; box-shadow: none; }
+  .kind-box .s2-stamp small { font-size: 7.5px; }
+  .kind-box .s2-stamp b { font-size: 16px; }
+  .kind-bag .s2-stamp { --_t: rotate(-9deg); top: 33%; left: 4%; right: auto; }
+  .kind-hub_bag .s2-stamp { top: 4px; right: 8px; }
+  .kind-damaged .s2-stamp { top: 10px; right: 26px; }
+  .kind-words .s2-stamp { top: auto; bottom: 22px; right: 24px; }
+
+  /* the right belt runs out over the rollers: the parcel stands on its belt */
+  .s2-run { position: absolute; left: 0; right: 0; top: 1px; height: 24px; overflow: hidden; border-radius: 12px; box-shadow: 0 8px 14px -8px rgba(0, 0, 0, .7); }
+  .s2-run i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 14px; font-style: normal; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .28), inset 0 -3px 0 rgba(0, 0, 0, .22); animation: s2-run .3s cubic-bezier(.23, 1, .32, 1) both; }
+  .s2-run i::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 16px); }
+  .s2-run .s2-run-belt[data-belt="BLACK"] { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+  .s2-run b { position: relative; font-size: 11px; font-weight: 900; letter-spacing: .12em; line-height: 1; }
+  @keyframes s2-run { from { transform: translateX(-101%); } }
+
+  /* #633 7. the answer, under the thumb: the verdict, the right belt as the
+     largest thing, the reason, and Next where the lower answers were */
+  .s2-low .rq-head { flex: none; gap: 10px; min-height: 34px; }
+  .s2-low .rq-head .rq-mark { width: 34px; height: 34px; font-size: 19px; border: 0; animation: s2-thump .24s cubic-bezier(.2, .9, .3, 1) both; --_t: none; }
+  html .s2-low .rq-head .rq-mark.good { background: var(--s2-hit); color: var(--s2-on-mark); box-shadow: 0 0 0 4px rgba(108, 211, 154, .2); }
+  html .s2-low .rq-head .rq-mark.bad { background: var(--s2-miss); color: var(--s2-on-mark); box-shadow: 0 0 0 4px rgba(233, 184, 119, .2); }
+  .s2-low .rq-head .rq-mark svg { stroke-width: 3; }
+  .s2-low .rq-head .rq-verdict { margin: 0; font-size: clamp(17px, 5.3vw, 21px); letter-spacing: -.02em; white-space: nowrap; }
+  .s2-low .rq-head .rq-worth { margin: 1px 0 0; font-size: 12px; line-height: 1.2; }
+  .s2-hero-row { flex: 1 1 0; display: flex; gap: 8px; min-height: 48px; container-type: size; }
+  .s2-hero { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 16px 5px; border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -3px 0 rgba(0, 0, 0, .16), 0 12px 20px -12px rgba(0, 0, 0, .7); animation: s2-land .22s cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes s2-land { from { transform: scale(.955); } }
+  .s2-hero[data-belt="BLACK"] { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), 0 12px 20px -12px rgba(0, 0, 0, .7); }
+  .s2-hero-main { min-width: 0; display: grid; gap: 2px; }
+  .s2-hero small { font-size: 11.5px; font-weight: 800; line-height: 1.2; opacity: .9; overflow-wrap: anywhere; }
+  .s2-hero strong { font-size: clamp(24px, 9.4vw, 38px); font-size: clamp(22px, min(54cqh, 11cqw), 44px); font-weight: 900; letter-spacing: .03em; line-height: 1; }
+  .s2-pts { flex: none; margin: 0; display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+  .s2-pts b { font-size: 24px; font-size: clamp(18px, 36cqh, 28px); font-weight: 900; letter-spacing: -.02em; line-height: 1; }
+  .s2-pts small { margin-top: 2px; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) :is(.s2-hero small, .s2-pts b) { padding: 1px 5px; border-radius: 6px; background: var(--belt-bg); opacity: 1; }
+  html:is([data-color-vision="redgreen"], [data-color-vision="blueyellow"], [data-color-vision="nocolor"]) .s2-hero strong { font-size: clamp(20px, min(48cqh, 9cqw), 38px); }
+  .s2-miss { flex: none; width: 92px; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 6px; border: 1px dashed var(--glass-border); border-radius: 16px; background: var(--glass-surface-sub); text-align: center; }
+  .s2-miss small { font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .s2-miss > span { font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--ink); }
+  .s2-miss .chip { position: relative; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 900; letter-spacing: .04em; }
+  .s2-miss .chip::after { content: "×"; position: absolute; right: -9px; top: -9px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 900; line-height: 1; letter-spacing: 0; }
+  .s2-low .rq-why { flex: none; margin: 0; font-size: 13px; line-height: 1.35; color: var(--ink); opacity: .84; }
+  /* a short hero keeps the belt and the points; what goes there is marked on the label above */
+  @container (max-height: 54px) { .s2-hero small:not(.s2-pts small) { display: none; } .s2-hero { padding-block: 2px; } }
+  .s2-low .rq-why.s2-long { font-size: 12px; line-height: 1.3; }
+  .s2-pen { display: inline-block; width: 15px; height: 8px; margin-right: 6px; border-radius: 2px 4px 3px 4px; background: var(--s2-hl); box-shadow: 0 0 0 1px rgba(60, 32, 8, .25); transform: rotate(-8deg); }
+  .s2-chose { flex: none; margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .s2-chose s { color: var(--ink); }
+  .s2-low .board-notice { flex: none; margin: 0; }
+  .s2-low #rq-next, .s2-low .wq-burst { flex: none; width: 100%; min-height: 50px; margin: auto 0 0; }
+  @media (max-width: 340px) { .s2-miss { width: 80px; } .s2-hero { padding-inline: 12px; } }
+
+  /* #633 8. the wait: the answered parcel leaves, an empty box rides in.
+     Nothing here is the question, so the question's first frame is still. */
+  .s2-lane { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; }
+  .s2-leave { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; animation: s2-leave .26s cubic-bezier(.55, 0, .8, .3) both; }
+  .s2-leave *, .s2-leave *::before { animation: none !important; }
+  @keyframes s2-leave { to { transform: translateX(-122%) rotate(-2.5deg); } }
+  .s2-frame .s2-empty { animation: s2-ride .28s cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes s2-ride { from { transform: translateX(118%) rotate(2.5deg); } }
+  .s2-blanks i { display: block; border-radius: 16px; border: 1px dashed var(--s2-blank-edge); background: var(--s2-blank); }
+  .s2-bonus .s2-low .s2-blanks { height: var(--s2-belt); overflow: hidden; }
+  /* the announcement's button keeps its hook (.wq-burst) and none of the gold wall */
+  .s2-low .wq-burst.primary { position: static; z-index: auto; display: block; overflow: visible; padding: 0 18px; border: 1px solid rgba(255, 255, 255, .5); border-radius: var(--r-sm); background: linear-gradient(135deg, var(--gold) 0%, var(--art-gold-3, #e0921a) 100%); font-weight: 900; animation: none; }
+
+  /* #633 9. a question in words rides on the same box: a card of the label's
+     paper. The bonus is the same box with gold tape, never a wall of colour. */
+  .s2-frame .art-parcel.gold { --art-tape: var(--s2-gold-tape); }
+  .s2-frame .wq-card.s2-card { position: relative; flex: 0 0 auto; min-height: 25dvh; display: flex; flex-direction: column; justify-content: center; gap: 8px; margin: 0; padding: 22px 18px; border: 2px solid var(--s2-card-edge); border-radius: 6px; background: var(--s2-paper); color: var(--s2-paper-ink); animation: none; text-align: left; }
+  .s2-frame .wq-card.s2-card h1 { margin: 0; color: inherit; font-size: clamp(22px, 6.6vw, 30px); line-height: 1.15; letter-spacing: -.02em; }
+  .s2-frame .wq-card.s2-card.bonus { border-color: var(--s2-card-edge); box-shadow: inset 0 0 0 5px var(--s2-paper), inset 0 0 0 7px var(--art-gold-3, #e0921a); }
+  .s2-announce { align-items: center; text-align: center !important; }
+  .s2-announce > span { font-size: 40px; line-height: 1; color: var(--art-gold-3, #e0921a); }
+  .s2-announce strong { max-width: 6.5em; font-size: clamp(36px, 11vw, 46px); font-weight: 900; line-height: .95; letter-spacing: -.03em; }
+  .s2-frame .s2-announce p { margin: 4px 0 0; font-size: 16px; font-weight: 800; color: inherit; }
+  .home-pill.s2-bonus-pill { background: linear-gradient(var(--art-gold-1, #ffdf7a), var(--art-gold-2, #f6bd38)); }
+  .s2-words { grid-template-columns: 1fr 1fr; gap: var(--s2-gap); margin: 0; }
+  .s2-words .wq-ans { min-height: var(--s2-belt); gap: 8px; padding: 8px 10px; font-size: 14.5px; line-height: 1.2; }
+  .s2-words .wq-ans b { width: 24px; height: 24px; font-size: 12px; }
+  .s2-hero-words { padding: 8px 14px; border: 1px solid var(--glass-border); background: var(--s2-paper); color: var(--s2-paper-ink); }
+  .s2-hero-words.bonus { border: 0; background: linear-gradient(var(--art-gold-1, #ffdf7a), var(--art-gold-2, #f6bd38) 60%, var(--art-gold-3, #e0921a)); color: var(--season-ink); }
+  .s2-hero-words strong { font-size: clamp(17px, 5vw, 21px); letter-spacing: -.01em; line-height: 1.12; }
+
+  /* #633 10. the result: the truck, drawn, and a tapped box opened */
+  .ship-truck.s2-truck { display: block; margin: 12px -10px 4px; }
+  @media (max-width: 340px) { .home-spot.rq-score { margin-inline: -6px; } .ship-truck.s2-truck { margin-inline: -16px; } }
+  .s2-truck svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .s2-truck .art-cell[aria-pressed="true"] .art-hit { stroke: var(--ink); stroke-width: 2.5; }
+  #rq-cell { min-height: 2.8em; }
+  .s2-seal { --_t: rotate(9deg); position: absolute; top: 12px; right: 12px; width: 78px; transform: var(--_t); animation: s2-thump .3s .25s cubic-bezier(.2, .9, .3, 1) both; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
+  .s2-seal svg { display: block; width: 100%; height: auto; }
+  .rq-score:has(.s2-seal) .rq-score-line { max-width: calc(100% - 84px); }
+  .s2-review { display: flex; align-items: center; gap: 14px; padding: 10px; border: 1px solid var(--glass-border); border-radius: 16px; background: var(--glass-surface-sub); }
+  .s2-review-parcel { flex: none; width: 150px; zoom: .46; width: 326px; pointer-events: none; }
+  .s2-review-parcel .rq-prompt { margin: 0; }
+  .s2-review-parcel .ship-roll { display: none; }
+  .s2-review-parcel * , .s2-review-parcel *::before { animation: none !important; }
+  .s2-review-parcel .art-parcel { --art-depth: 8px; padding: 10px; }
+  .s2-review-parcel .ship-parcel { animation: none; }
+  .s2-review-parcel .wq-card.s2-card { margin: 0; padding: 20px 18px; border: 2px solid var(--s2-card-edge); border-radius: 6px; background: var(--s2-paper); color: var(--s2-paper-ink); }
+  .s2-review-parcel .wq-card.s2-card h1 { margin: 0; color: inherit; font-size: 26px; }
+  .s2-review-text { min-width: 0; display: grid; gap: 5px; }
+  .s2-review-text p { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .s2-review-head { display: flex; align-items: center; gap: 8px; font-size: 15px !important; font-weight: 900 !important; color: var(--ink) !important; }
+  .s2-review-head .rq-mark { width: 24px; height: 24px; margin: 0; font-size: 13px; }
+  .s2-review-goes .chip, .s2-chip-gold { display: inline-block; padding: 3px 9px; border-radius: 8px; font-size: 13px; font-weight: 900; letter-spacing: .03em; }
+  .s2-chip-gold { background: var(--art-gold-2, #f6bd38); color: var(--s2-chip-gold-ink); letter-spacing: 0; }
+  .s2-review-pts { font-size: 15px !important; font-weight: 900 !important; color: var(--good) !important; font-variant-numeric: tabular-nums; }
+  .s2-review-pts.lost { color: var(--bad) !important; }
+
+  /* #633 11. short phones: the label drops decoration, never what decides */
+  .s2-frame .sl-big .sl-bars, .s2-review .sl-big .sl-bars { height: 24px; }
+  .s2-frame .sl-big, .s2-review .sl-big { padding-block: 5px; }
+  @media (min-height: 880px) { .s2-frame .sl-big .sl-bars { height: 40px; } }
+  @media (max-height: 760px) {
+    .s2-frame .art-parcel { padding: 7px; }
+    .s2-stamp { top: 48px; }
+  }
+  @media (max-height: 700px) {
+    :root { --s2-gap: 8px; --s2-cue: 22px; }
+    .s2-frame, #rq-play.s2-frame { gap: 8px; }
+    .s2-frame > .s2-body, #rq-question.s2-body { gap: 8px; }
+    .s2-frame .sl-svc small { display: none; }
+    .s2-frame .art-parcel { --art-depth: 6px; padding: 5px; }
+    .s2-load { height: 26px; }
+    .s2-cab { width: 23px; height: 28px; }
+    .s2-stamp { top: 4px; right: 12px; }
+    .s2-stamp b { font-size: 16px; }
+    .s2-low .rq-why { font-size: 12.5px; line-height: 1.3; }
+    .s2-low #rq-next, .s2-low .wq-burst { min-height: 46px; }
+    .s2-low .rq-head { min-height: 32px; }
+    .s2-low .rq-head .rq-mark { width: 30px; height: 30px; font-size: 16px; }
+    .s2-hero-row { min-height: 44px; }
+    .s2-hero strong { font-size: 28px; }
+    .s2-hero-words strong { font-size: 16px; letter-spacing: -.01em; line-height: 1.12; }
+    .s2-pts b { font-size: 21px; }
+    .s2-frame .pkg-draw { max-height: 30dvh; }
+  }
+
+  /* #633 short phones, answer screen: the bag drops its "BAG" header so Next fits
+     (it was clipped at 360x640 and 320x568), and the belt keeps its word in view
+     under the label instead of tucking 12 px under it. */
+  @media (max-height: 700px) {
+    .s2-answered .kind-hub_bag .hub-bag-name { display: none; }
+    #app.attempt-live .lab-main { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+    .s2-answered .pkg-hurt { padding: 4px 12px; }
+    .s2-answered .pkg-torn { padding: 0 0 8px; }
+    .s2-answered .pkg-hurt .sl-ship { padding-top: 0; }
+    .s2-frame.s2-answered :is(.kind-box, .kind-bag) .pkg-draw { width: min(380px, 100vw - 40px, 25dvh * 340 / 262); }
+  }
+  @media (max-height: 600px) {
+    .s2-frame.s2-answered .ship-roll { margin-top: -4px; }
+    .s2-answered .s2-stamp { top: 2px; right: 6px; }
+    .s2-answered .kind-hub_bag .hub-bag-mesh { padding: 4px; }
+    .s2-frame.s2-answered :is(.kind-box, .kind-bag) .pkg-draw { width: min(380px, 100vw - 40px, 20dvh * 340 / 262); }
+    .s2-answered :is(.kind-box, .kind-bag) .s2-stamp { top: 0; right: auto; left: 4px; }
+  }
+
+  @media (max-height: 600px) {
+    :root { --s2-belt: 56px; --s2-cue: 20px; }
+    .s2-frame .rq-prompt .home-pill { position: relative; z-index: 2; margin-bottom: -10px; }
+    .s2-frame .ship-roll { margin-top: -12px; }
+    .s2-frame .sl-ship small { display: none; }
+    .s2-frame .sl-ship { padding-block: 3px; }
+    .s2-frame .sl-code .sl-bars { height: 14px; }
+    .s2-load { margin-bottom: 0; }
+    .s2-frame .pkg-draw { max-height: 27dvh; }
+    .s2-frame .hb-code .sl-bars { height: 8px; }
+    .s2-frame .hub-bag-mesh { padding: 6px; }
+    .s2-frame .hub-bag-name { padding: 3px 0 2px; font-size: 17px; }
+    .s2-stamp { padding: 4px 8px 5px; }
+    .s2-stamp small { font-size: 7.5px; }
+    .s2-stamp b { font-size: 14px; }
+    .s2-low { gap: 6px; }
+    .s2-low #rq-next, .s2-low .wq-burst { min-height: 44px; height: 44px; padding-block: 0; }
+    .s2-low .rq-head { min-height: 28px; }
+    .s2-low .rq-head .rq-mark { width: 28px; height: 28px; }
+    .s2-hero-row { min-height: 40px; }
+  }
+
+  /* #633 12. reduced motion: the end states, and nothing lost */
+  @media (prefers-reduced-motion: reduce) {
+    .s2-hl::before, .s2-stamp, .s2-hero, .s2-hold i.in, .s2-frame .s2-empty, .s2-ring, .s2-hl-box, .s2-run i, .s2-low .rq-head .rq-mark, .s2-seal { animation: none; }
+    .s2-leave { display: none; }
+    .s2-words .wq-ans:active { transform: none; }
+  }
+  /* end of #633 */
   /* The label on a served question (Ranked, tie-break, Versus). The stake
      pill that rode on the old route card sits above it. */
   .rq-label { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 6px 0; }

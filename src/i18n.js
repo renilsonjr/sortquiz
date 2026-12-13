@@ -624,6 +624,9 @@ const ES = {
   'BONUS POINTS': 'PUNTOS EXTRA',
   'Nothing to lose.': 'No pierdes nada.',
   'Tap to start': 'Toca para empezar',
+  // The words on the loose bag's mesh pocket (src/packages.js, #633)
+  'no label': 'sin etiqueta',
+  'mixed packages': 'paquetes variados',
   'Bonus earned!': '¡Ganaste el bono!',
   'On top of everything else.': 'Además de todo lo demás.',
   'No points lost.': 'No perdiste puntos.',

@@ -56,11 +56,27 @@ test('the bonus has no number: the count says 1 to 9', () => {
 });
 
 test('the bonus is sent only after the announcement, so its clock never runs behind it', () => {
-  assert.match(app, /const next = async \(\) => \{\s*await attempt\.advance\(\);/);
-  assert.match(app, /if \(q\.seq === tally\.bonusAfter\) showBonusBurst\(next\); else next\(\);/);
-  const burst = app.slice(app.indexOf('function showBonusBurst'), app.indexOf('// Which ranked screen'));
-  assert.match(burst, /if \(gone \|\| !view\.isConnected\) return;/);
-  assert.doesNotMatch(burst, /advance|deadline/);
+  // #633: the announcement is the wait's gold-taped box. Before an ordinary
+  // question the wait sends at once; before the bonus only on Tap to start or
+  // once the announcement has been read.
+  assert.match(app, /toBonus: q\.seq === tally\.bonusAfter,/);
+  const wait = app.slice(app.indexOf('function showRankedWait'), app.indexOf('// Which ranked screen'));
+  assert.match(wait, /const go = async \(\) => \{\s*if \(fired \|\| !view\.isConnected\) return;\s*fired = true;/);
+  assert.match(wait, /if \(!toBonus \|\| wait\.ready\) \{ go\(\); return view; \}\s*const start = view\.querySelector\('\.wq-burst'\);/);
+  // a key pressed twice on Next before does not also start the bonus
+  assert.match(wait, /start\.addEventListener\('click', \(\) => \{ if \(Date\.now\(\) - shownAt >= START_ARM_MS\) go\(\); \}\);/);
+  assert.match(wait, /setTimeout\(go, BURST_MS\);/);
+  assert.doesNotMatch(wait, /deadline/);
+});
+
+test('Quit during the wait is not drawn over by the next question', () => {
+  // The advance is shared by every drawing of the wait (Stay draws it again),
+  // and only a drawing still on screen goes on to the question.
+  const wait = app.slice(app.indexOf('function showRankedWait'), app.indexOf('// Which ranked screen'));
+  assert.match(wait, /if \(!wait\.ready\) wait\.ready = attempt\.advance\(\);\s*await wait\.ready;\s*if \(!view\.isConnected\) return;\s*playRankedAttempt\(attempt, mode, tally\);/);
+  // and a question read already in flight is dropped once the dialog shows
+  const confirm = app.slice(app.indexOf('function showQuitConfirm'));
+  assert.match(confirm, /^function showQuitConfirm[^\n]*\n(?:\s*\/\/[^\n]*\n)*\s*rankedScreen \+= 1;/);
 });
 
 test('the bonus rides the truck with a star', () => {

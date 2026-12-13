@@ -46,7 +46,11 @@ test('#436 the tie-break row sits in a named stripe', () => {
 test('#435 the tie-break question is drawn by the same code as the Quiz Cup one', () => {
   // It was a card of its own that drifted from the Quiz Cup one. Since the
   // label (#533) both go through questionLabel, so they cannot drift.
-  assert.equal((app.match(/\$\{questionLabel\(q, `/g) || []).length, 2);
+  // Since #633 the Quiz Cup draws a label or package in its own frame
+  // (stagedQuestion), and a question with nothing to draw falls back to the
+  // same questionLabel the tie-break uses.
+  assert.equal((app.match(/\$\{questionLabel\(q, `/g) || []).length, 1);
+  assert.match(app, /if \(!q\.package && !label\) return questionLabel\(q, seed, pill\);/);
   // and the bare one is gone
   assert.doesNotMatch(app, /<div class="rq-prompt">/);
 });

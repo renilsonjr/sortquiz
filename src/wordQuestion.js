@@ -24,6 +24,22 @@ export function wordQuestion(q, { bonus, stake = '', t, esc, code }) {
     </div>`;
 }
 
+// #633: The same two pieces apart, for the Quiz Cup's frame: the card lies on
+// the box on the conveyor, the answers go where the belts are. `stamp` is
+// what a bonus was worth, stamped on the card once it is answered.
+export function wordCard(q, { bonus, code, esc, stamp = '' }) {
+  return `<div class="wq-card s2-card${bonus ? ' bonus' : ''}"><h1 id="wq-ask">${esc(code === 'es' ? q.prompt_es : q.prompt_en)}</h1>${stamp}</div>`;
+}
+export function wordAnswers(q, { code, esc }) {
+  return `<div class="wq-answers s2-words" role="group" aria-labelledby="wq-ask">
+      ${q.answers.map((one, i) => `<button class="wq-ans" type="button" data-belt="${esc(one.id)}"><b aria-hidden="true">${'ABCD'[i]}</b><span>${esc(code === 'es' ? one.es : one.en)}</span></button>`).join('')}
+    </div>`;
+}
+// The announcement, on a gold-taped box on the same conveyor.
+export function bonusCard({ t, esc }) {
+  return `<div class="wq-card s2-card bonus s2-announce"><span>${STAR}</span><strong>${esc(t('BONUS POINTS'))}</strong><p>+${BONUS_POINTS} ${esc(t('points'))}. ${esc(t('Nothing to lose.'))}</p></div>`;
+}
+
 // "BONUS POINTS", over the whole screen. The caller sends the question when
 // it is tapped or runs out.
 export function bonusBurst({ t, esc }) {

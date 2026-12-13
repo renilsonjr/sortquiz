@@ -28,7 +28,8 @@ test('the feedback still carries the route, the verdict, the points and the righ
   // the same screen the other fourteen questions get, on the last one too
   // The route and the right belt are one block now (beltHero), not a route
   // card over a "Correct belt" row.
-  assert.match(feedback, /`\$\{esc\(where\.service\)\} · \$\{esc\(where\.code\)\}`, response\.correct_belt\)/);
+  // Since #633 that block is the hero on the answered parcel.
+  assert.match(feedback, /`\$\{esc\(where\.service\)\} · \$\{esc\(where\.code\)\}`\} \$\{esc\(t\('goes to'\)\)\}<\/small><strong>\$\{beltName\(response\.correct_belt, esc\)\}/);
   assert.match(feedback, /rq-verdict/);
   assert.match(feedback, /rq-worth/);
   assert.match(feedback, /response\.correct_belt/);

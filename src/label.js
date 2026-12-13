@@ -233,9 +233,33 @@ export function seededRand(seed) {
   };
 }
 
+// #633: What decided the belt, for the highlighter on an answered label: the
+// service, and how much of the routing line the chart row speaks about. A
+// row for every service leaves the service alone; Early is all service; a
+// rule about the address marks the city line too. Nothing here is shown
+// before the answer.
+export function decidingParts(q) {
+  const code = plain(q.named_destination || q.routing_code || '');
+  if (q.mode === 'EAM' || code.toUpperCase() === EARLY_ROW) return { route: '', service: true, mark: true, city: false };
+  const route = QUALIFIED.test(code) ? 'digit' : /^\d{3}(-\d{3})?$/.test(code) ? 'prefix' : 'all';
+  return { route, service: q.service !== 'ALL', mark: false, city: /^address:/.test(q.mode ?? '') };
+}
+
+const pen = (html) => `<mark class="s2-hl">${html}</mark>`;
+
 // The label as markup. English on purpose, in both languages of the app: a
 // label at work is printed in English, and reading it is the exercise.
-export function labelMarkup(label, esc) {
+// #633: `hl` (from decidingParts) runs the highlighter over what decided the
+// belt. The marks take no room, so a marked label is the same size.
+export function labelMarkup(label, esc, hl = null) {
+  let routing = esc(label.routing);
+  if (hl?.route) {
+    // the state and the prefix, with the fourth digit when the row names it
+    const head = label.prefix === null || hl.route === 'all' ? label.routing
+      : [label.state, label.prefix].filter(Boolean).join(' ') + (hl.route === 'digit' && label.digit !== null ? ` ${label.digit}` : '');
+    routing = label.routing.startsWith(head) ? pen(esc(head)) + esc(label.routing.slice(head.length)) : pen(routing);
+  }
+  const service = hl?.service ? pen(esc(label.service)) : esc(label.service);
   return `
     <div class="sl" role="group" aria-label="${esc(`${label.service}, ${label.routing}`)}">
       <div class="sl-top">
@@ -245,15 +269,15 @@ export function labelMarkup(label, esc) {
       <div class="sl-ship">
         <small>SHIP TO:</small>
         <p>${esc(label.name)}<br>${esc(label.street)}</p>
-        <p class="sl-city">${esc(label.city)}</p>
+        <p class="sl-city">${hl?.city ? pen(esc(label.city)) : esc(label.city)}</p>
       </div>
       <div class="sl-route">
         <span class="sl-maxi" aria-hidden="true"><i></i></span>
-        <span class="sl-code"><strong>${esc(label.routing)}</strong><i class="sl-bars" aria-hidden="true"></i></span>
+        <span class="sl-code"><strong>${routing}</strong><i class="sl-bars" aria-hidden="true"></i></span>
       </div>
       <div class="sl-svc">
-        <span><strong>${esc(label.service)}</strong><small>TRACKING #: ${esc(label.tracking)}</small></span>
-        <b>${esc(label.mark)}</b>
+        <span><strong>${service}</strong><small>TRACKING #: ${esc(label.tracking)}</small></span>
+        <b>${hl?.mark ? pen(esc(label.mark)) : esc(label.mark)}</b>
       </div>
       <div class="sl-big" aria-hidden="true"><i class="sl-bars"></i></div>
       <div class="sl-foot"><span>BILLING: P/P</span><span>NOT A REAL LABEL</span></div>

@@ -70,9 +70,10 @@ test('a hidden tab pauses the music and coming back resumes it', () => {
 });
 
 test('only the Quiz Cup question, feedback and bonus screens ask for music', () => {
-  const marked = [...app.matchAll(/<section class="lab-screen"[^>]*data-ranked-music[^>]*>/g)];
+  // The wait between two questions (#633) carries the bonus announcement.
+  const marked = [...app.matchAll(/<section class="lab-screen[^"]*"[^>]*data-ranked-music[^>]*>/g)];
   assert.equal(marked.length, 3);
-  assert.match(fn('function showBonusBurst'), /data-ranked-music/);
+  assert.match(fn('function showRankedWait'), /data-ranked-music/);
   assert.match(fn('async function playRankedAttempt'), /data-ranked-music/);
   assert.match(fn('function showRankedFeedback'), /data-ranked-music/);
   assert.doesNotMatch(fn('function showRankedResult'), /data-ranked-music/);

@@ -13,9 +13,13 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const play = app.slice(app.indexOf('id="rq-play"'), app.indexOf("'ranked', () => playRankedAttempt(attempt, mode, tally)"));
 
 test('Quit sits in the top row, beside the clock, and nowhere under the answers', () => {
-  const top = play.slice(play.indexOf('class="tb-top"'), play.indexOf('class="tb-bar"'));
+  // The top row is frameTop's since #633 (question, answer and wait share it);
+  // the question hands it the running clock.
+  const frame = app.slice(app.indexOf('function frameTop('), app.indexOf('const stillRing'));
+  const top = frame.slice(frame.indexOf('class="tb-top"'), frame.indexOf('loadRow('));
   assert.match(top, /id="rq-cancel" class="ghost rq-quit" type="button"/);
-  assert.ok(top.indexOf('id="rq-cancel"') < top.indexOf('id="rq-clock"'));
+  assert.ok(top.indexOf('id="rq-cancel"') < top.indexOf('${ring}'));
+  assert.match(play, /frameTop\([\s\S]*ring: `<div class="rq-ring" id="rq-clock"/);
   const afterQuestion = play.slice(play.indexOf('id="rq-question"'));
   assert.doesNotMatch(afterQuestion, /rq-cancel/, 'no Quit under the belts, where a racing thumb lands');
   // Escape still asks to quit through the same button.
