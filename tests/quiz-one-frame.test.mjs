@@ -187,3 +187,14 @@ test('every season token the quiz reads has a Day value', () => {
   // ink stays dark on the cream paper in both themes, so it needs no twin
   assert.match(tokens, /--season-ink: #2b1c10;/);
 });
+
+test('a 1S / 2S code marks only its suffix, never the ZIP range or the service (every bank row)', () => {
+  const bank = JSON.parse(readFileSync(new URL('../backend/data/ranked/routes-v1.json', import.meta.url), 'utf8')).questions;
+  const rows = bank.filter((r) => r.rule.kind === 'suffix');
+  assert.ok(rows.length >= 8);
+  for (const r of rows) {
+    const q = { service: r.context.service, mode: r.context.mode, region_label: r.presentation.region_label, routing_code: r.presentation.routing_code, named_destination: r.presentation.named_destination };
+    const marks = [...labelMarkup(labelForQuestion(q, 'ranked:1:1'), esc, decidingParts(q)).matchAll(/<mark class="s2-hl">([^<]*)<\/mark>/g)].map((m) => m[1]);
+    assert.deepEqual(marks, [r.rule.parts[0]], r.canonical_id);
+  }
+});

@@ -241,6 +241,9 @@ export function seededRand(seed) {
 export function decidingParts(q) {
   const code = plain(q.named_destination || q.routing_code || '');
   if (q.mode === 'EAM' || code.toUpperCase() === EARLY_ROW) return { route: '', service: true, mark: true, city: false };
+  // A 1S / 2S code goes to its belt on all four services, whatever its ZIP
+  // range: only the suffix decides, so only the suffix is marked.
+  if (SUFFIXED.test(code) || /^suffix:/.test(q.mode ?? '')) return { route: 'suffix', service: false, mark: false, city: false };
   const route = QUALIFIED.test(code) ? 'digit' : /^\d{3}(-\d{3})?$/.test(code) ? 'prefix' : 'all';
   return { route, service: q.service !== 'ALL', mark: false, city: /^address:/.test(q.mode ?? '') };
 }
@@ -253,7 +256,9 @@ const pen = (html) => `<mark class="s2-hl">${html}</mark>`;
 // belt. The marks take no room, so a marked label is the same size.
 export function labelMarkup(label, esc, hl = null) {
   let routing = esc(label.routing);
-  if (hl?.route) {
+  if (hl?.route === 'suffix' && label.suffix && label.routing.endsWith(label.suffix)) {
+    routing = esc(label.routing.slice(0, -label.suffix.length)) + pen(esc(label.suffix));
+  } else if (hl?.route) {
     // the state and the prefix, with the fourth digit when the row names it
     const head = label.prefix === null || hl.route === 'all' ? label.routing
       : [label.state, label.prefix].filter(Boolean).join(' ') + (hl.route === 'digit' && label.digit !== null ? ` ${label.digit}` : '');
