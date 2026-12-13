@@ -11,7 +11,7 @@ export const NEXT = '#rq-next, #ranked-start';
 
 export const WINDOW_MS = 650;      // after a Next press, presses on AFTER_NEXT are dropped
 export const NAV_WINDOW_MS = 1200; // the tab bar, after Finish
-export const SHOWN_MS = 350;       // a screen that arrives late: its first presses are dropped
+export const SHOWN_MS = 500;       // a screen that arrives late: its first presses are dropped
 export const BORN_MS = 400;        // Next itself, right after it appears
 
 export function createGuard() {
