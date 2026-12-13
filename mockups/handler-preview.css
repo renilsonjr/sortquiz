@@ -2814,15 +2814,46 @@
   @media (prefers-reduced-motion: reduce) {
     .ship-parcel, .ship-roll::after, .ship-lane::before, .ship-thing, .ship-thing.hop, .ship-stamp, .ship-strip, .ship-cell { animation: none; }
   }
-  /* Season tokens (#633 brings the three the quiz uses; #634 adds the rest
-     of the season's face here). A new season changes this rule and its Day twin. */
+  /* Season tokens (#633, #634). THE ONE PLACE A NEW SEASON CHANGES: this
+     rule and its Day twin (the cardboard, the tape, the paper, the ink, the
+     badge band, the glow behind the podium and the stamp's seal). The rest
+     of a season is the stamp text and dates and the prize drawing, both in
+     src/season.js (STAMP, PRIZE_ART); no screen changes. */
   :root {
-    --season-paper: rgb(236, 226, 208);  /* paper: a card of words, the label's cream */
-    --season-ink: #2b1c10;               /* ink on that paper, in both themes */
-    --season-tape-gold: rgba(246, 189, 56, .94);  /* the bonus box's tape */
+    --season-kraft-0: #f3d6a4; --season-kraft-1: #dcb682; --season-kraft-2: #c89b66; --season-kraft-3: #a87646; --season-kraft-4: #7a5027;
+    --season-tape: rgba(255, 244, 218, .66); --season-tape-edge: rgba(92, 52, 12, .4);
+    --season-tape-gold: rgba(246, 189, 56, .94);  /* the bonus box's tape, 1st place's tape */
+    --season-paper: rgb(236, 226, 208); --season-paper-edge: rgba(255, 255, 255, .55);  /* paper: the label's cream */
+    --season-ink: #2b1c10; --season-ink-soft: #3e2b1a; --season-ink-gold: #8a5a12;  /* ink on that paper, both themes */
+    --season-good: #1c7a45; --season-bad: #a8382f;
+    --season-band-1: #4a2d18; --season-band-2: #2a180c; --season-band-ink: #fff3d6;
+    --season-glow: rgba(244, 189, 56, .3);
+    --season-shadow: rgba(0, 0, 0, .55);
+    --season-peg: rgba(0, 0, 0, .34);
+    /* gold pieces (never text on Day cream), the photo's words, the medals */
+    --season-photo-ink: #fffdf8; --season-photo-ink-soft: #eadbc4; --season-tape-first: #f6c548; --season-gold-pale: #ffe7a0; --season-gold: #f4bd38; --season-gold-ink: #5b3d0c; --season-gold-deep: #c98a10;
+    --season-medal-1a: #fff3bf; --season-medal-1c: #b56f0f; --season-medal-2a: #fff; --season-medal-2b: #cfd3da; --season-medal-2c: #8a8f9a; --season-medal-3a: #ffd9b0; --season-medal-3b: #d48a52; --season-medal-3c: #8a4a22;
+    --art-seal-1: #7a4a26; --art-seal-2: #2c1608;
+    /* the face's washes and rules (#634): see-through, same in both themes */
+    --season-brown-12: rgba(72, 40, 8, .12); --season-brown-16: rgba(72, 40, 8, .16); --season-brown-20: rgba(72, 40, 8, .2); --season-brown-25: rgba(72, 40, 8, .25); --season-brown-28: rgba(72, 40, 8, .28); --season-brown-30: rgba(72, 40, 8, .3); --season-brown-32: rgba(72, 40, 8, .32); --season-brown-42: rgba(72, 40, 8, .42); --season-brown-55: rgba(72, 40, 8, .55); --season-brown-60: rgba(72, 40, 8, .6); --season-dust-20: rgba(120, 90, 50, .2); --season-grain-07: rgba(92, 52, 12, .07); --season-light-40: rgba(255, 240, 206, .4); --season-light-70: rgba(255, 240, 206, .7); --season-light-75: rgba(255, 240, 206, .75); --season-light-80: rgba(255, 240, 206, .8); --season-night-10: rgba(20, 12, 6, .1); --season-night-86: rgba(20, 12, 6, .86); --season-ochre-12: rgba(138, 90, 18, .12); --season-ochre-40: rgba(138, 90, 18, .4); --season-rule-16: rgba(43, 28, 16, .16); --season-rule-38: rgba(43, 28, 16, .38); --season-shade-18: rgba(0, 0, 0, .18); --season-shade-30: rgba(0, 0, 0, .3); --season-shade-45: rgba(0, 0, 0, .45); --season-shade-50: rgba(0, 0, 0, .5); --season-shade-55: rgba(0, 0, 0, .55); --season-sheen-0: rgba(255, 240, 208, 0); --season-sheen-42: rgba(255, 240, 208, .42); --season-umber-28: rgba(40, 20, 0, .28); --season-white-0: rgba(255, 255, 255, 0); --season-white-12: rgba(255, 255, 255, .12); --season-white-14: rgba(255, 255, 255, .14); --season-white-28: rgba(255, 255, 255, .28); --season-white-45: rgba(255, 255, 255, .45); --season-white-50: rgba(255, 255, 255, .5);
   }
   html[data-theme="day"] {
-    --season-paper: #fffaf0; --season-tape-gold: rgba(233, 163, 33, .92);
+    --season-kraft-0: #f6dcae; --season-kraft-1: #e2bd88; --season-kraft-2: #cfa26c; --season-kraft-3: #b27f4c; --season-kraft-4: #86592c;
+    --season-tape: rgba(255, 244, 218, .72); --season-tape-edge: rgba(92, 52, 12, .36);
+    --season-tape-gold: rgba(233, 163, 33, .92);
+    --season-paper: #fffaf0; --season-paper-edge: #fff;
+    --season-ink: #2b1c10; --season-ink-soft: #3e2b1a; --season-ink-gold: #8a5a12;
+    --season-good: #17613c; --season-bad: #a8382f;
+    --season-band-1: #4a2d18; --season-band-2: #2a180c; --season-band-ink: #fff3d6;
+    --season-glow: rgba(201, 138, 16, .2);
+    --season-shadow: rgba(110, 70, 30, .34);
+    --season-peg: rgba(120, 90, 50, .26);
+    /* gold pieces (never text on Day cream), the photo's words, the medals */
+    --season-photo-ink: #fffdf8; --season-photo-ink-soft: #eadbc4; --season-tape-first: #e9a321; --season-gold-pale: #ffe7a0; --season-gold: #f4bd38; --season-gold-ink: #5b3d0c; --season-gold-deep: #c98a10;
+    --season-medal-1a: #fff3bf; --season-medal-1c: #b56f0f; --season-medal-2a: #fff; --season-medal-2b: #cfd3da; --season-medal-2c: #8a8f9a; --season-medal-3a: #ffd9b0; --season-medal-3b: #d48a52; --season-medal-3c: #8a4a22;
+    --art-seal-1: #7a4a26; --art-seal-2: #2c1608;
+    /* the face's washes and rules (#634): see-through, same in both themes */
+    --season-brown-12: rgba(72, 40, 8, .12); --season-brown-16: rgba(72, 40, 8, .16); --season-brown-20: rgba(72, 40, 8, .2); --season-brown-25: rgba(72, 40, 8, .25); --season-brown-28: rgba(72, 40, 8, .28); --season-brown-30: rgba(72, 40, 8, .3); --season-brown-32: rgba(72, 40, 8, .32); --season-brown-42: rgba(72, 40, 8, .42); --season-brown-55: rgba(72, 40, 8, .55); --season-brown-60: rgba(72, 40, 8, .6); --season-dust-20: rgba(120, 90, 50, .2); --season-grain-07: rgba(92, 52, 12, .07); --season-light-40: rgba(255, 240, 206, .4); --season-light-70: rgba(255, 240, 206, .7); --season-light-75: rgba(255, 240, 206, .75); --season-light-80: rgba(255, 240, 206, .8); --season-night-10: rgba(20, 12, 6, .1); --season-night-86: rgba(20, 12, 6, .86); --season-ochre-12: rgba(138, 90, 18, .12); --season-ochre-40: rgba(138, 90, 18, .4); --season-rule-16: rgba(43, 28, 16, .16); --season-rule-38: rgba(43, 28, 16, .38); --season-shade-18: rgba(0, 0, 0, .18); --season-shade-30: rgba(0, 0, 0, .3); --season-shade-45: rgba(0, 0, 0, .45); --season-shade-50: rgba(0, 0, 0, .5); --season-shade-55: rgba(0, 0, 0, .55); --season-sheen-0: rgba(255, 240, 208, 0); --season-sheen-42: rgba(255, 240, 208, .42); --season-umber-28: rgba(40, 20, 0, .28); --season-white-0: rgba(255, 255, 255, 0); --season-white-12: rgba(255, 255, 255, .12); --season-white-14: rgba(255, 255, 255, .14); --season-white-28: rgba(255, 255, 255, .28); --season-white-45: rgba(255, 255, 255, .45); --season-white-50: rgba(255, 255, 255, .5);
   }
   /* Quiz Cup, one screen (#633) ---------------------------------
      One screen, never a cut (Quiz Cup). Everything from here to "end of #633"
@@ -3467,6 +3498,307 @@
     #app :is(.home-spot, .board-notice):not(.board-notice-bad, .hd *, .ld *) { background: color-mix(in srgb, var(--gold) 11%, var(--panel)); }    #app :is(.vs-seat, .vs-final, .vs-join-how, .home-short):not(.hd *, .ld *) { background: var(--glass-surface-sub); }
     #app :is(.vs-final-you, .vs-final-won) { background: var(--soft); }
   }
+
+  /* The season's face (#634) ---------------------------------------
+     THE SEASON'S FACE (src/season.js draws the pieces, this block paints
+     them). It sits after the glass stages because it has to outrank them:
+     glass is the app, and what the season adds is cardboard, tape, paper
+     and ink. Art set: src/art.js ("toy"). Tokens: the "Season tokens" rule.
+     Nothing here loops, and the only motion is a press.
+     --------------------------------------------------------------------- */
+  /* The two materials, said once. Kraft: lit from the top left, a hint of
+     corrugation. Paper: the label's cream, ink on it in both themes, so
+     the app's own text tokens are re-pointed inside it. */
+  #app .sx-slip:not(.hd *), .sx-prize-art {
+    background:
+      radial-gradient(120% 90% at 6% 0%, var(--season-sheen-42), var(--season-sheen-0) 60%),
+      repeating-linear-gradient(90deg, var(--season-grain-07) 0 1px, transparent 1px 6px),
+      linear-gradient(165deg, var(--season-kraft-1), var(--season-kraft-2) 45%, var(--season-kraft-3));
+  }
+  /* (:not(.hd *) only lifts these over the glass stages' own #app :is(...):not(...) rules) */
+  .season-bubble, #app :is(.sx-paper, .sx-badge, .season-bubble, .sx-poster, .sx-level, .sx-col-tag):not(.hd *) {
+    --ink: var(--season-ink); --muted: var(--season-ink-soft); --gold: var(--season-ink-gold); --gold-ring: var(--season-ink-gold);
+    --line: var(--season-brown-20); --soft: var(--season-ochre-12); --soft-line: var(--season-ochre-40);
+    background: linear-gradient(180deg, var(--season-white-28), var(--season-white-0) 30%), var(--season-paper);
+    color: var(--season-ink);
+    border: 0;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1px 0 var(--season-paper-edge), 0 1px 2px var(--season-shade-18), 0 12px 22px -12px var(--season-shadow);
+  }
+  html[data-theme="day"] .season-bubble, html[data-theme="day"] #app :is(.sx-paper, .sx-badge, .season-bubble, .sx-poster, .sx-level, .sx-col-tag):not(.hd *) {
+    box-shadow: inset 0 1px 0 var(--season-paper-edge), 0 0 0 1px var(--season-dust-20), 0 12px 22px -12px var(--season-shadow);
+  }
+  /* A piece of packing tape: translucent, a dark hairline at each end, one sheen. */
+  .sx-slip::before, .sx-paper::before, .season-bubble::after, .sx-poster::before, .sx-poster::after, .sx-level::before, .sx-prize-art::before {
+    content: ""; position: absolute; z-index: 2; width: 64px; height: 17px; pointer-events: none;
+    background: linear-gradient(90deg, var(--season-tape-edge) 0 1px, transparent 1px calc(100% - 1px), var(--season-tape-edge) 0),
+      linear-gradient(180deg, var(--season-white-50), var(--season-white-0) 45%), var(--season-tape);
+    box-shadow: 0 1px 2px var(--season-umber-28);
+    clip-path: none;
+  }
+
+  /* The stamp (art.js seasonStamp). --stamp is its width. */
+  .sx-stamp { display: block; flex: none; width: var(--stamp, 56px); aspect-ratio: 1; }
+  .sx-stamp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  /* In a Pre-Season it is the season to come: there, but not yet inked. */
+  .sx-stamp.is-coming { filter: saturate(.3); }
+  [data-season-stamp]:empty, [data-board-stamp]:empty, [data-season-days]:empty, [data-season-name]:empty { display: none; }
+
+  /* The days: one figure and two words, printed like a stencil. */
+  .sx-days { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; min-width: 58px; text-align: center; }
+  .sx-days b { font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .sx-days small { display: block; color: inherit; max-width: 72px; margin-top: 3px; font-size: 9.5px; font-weight: 900; line-height: 1.15; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* The kraft slip: the prize and the days left. It closes Home's hero and
+     the podium stands on it. */
+  #app .sx-slip:not(.hd *) {
+    position: relative; display: flex; align-items: center; gap: 12px; min-height: 68px; margin: 0; padding: 10px 14px 10px 12px;
+    border: 0; border-radius: 0; color: var(--season-ink); text-decoration: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 1.5px 0 var(--season-light-75), inset 0 -2px 0 var(--season-brown-28), 0 -6px 14px -8px var(--season-shadow);
+  }
+  .sx-slip::before { top: -8px; left: 50%; margin-left: -32px; transform: rotate(-2deg); }
+  .sx-slip-art { flex: none; width: 56px; }
+  .sx-slip-art:empty { display: none; }
+  .sx-slip-art svg, .sx-slip-art img { display: block; width: 100%; height: auto; }
+  .sx-slip-words { flex: 1; min-width: 0; }
+  .sx-slip-title { display: flex; align-items: baseline; gap: 6px; }
+  #app .sx-slip strong { display: block; font-size: 15px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; color: var(--season-ink); text-wrap: balance; }
+  #app .sx-slip .sx-slip-words small { display: block; margin-top: 2px; color: var(--season-ink-soft); font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .sx-slip .lab-arrow { color: var(--season-ink); font-size: 15px; font-weight: 900; }
+  .sx-slip-days { align-self: stretch; display: flex; padding-left: 10px; border-left: 1.5px dashed var(--season-brown-42); }
+  #app .sx-slip.home-prize-link:active { transform: none; filter: brightness(.94); }
+  #app .sx-slip.home-prize-link:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: -3px; }
+
+  /* The season's notice: a paper note held by a piece of tape (it was a
+     gold-tinted bubble with a tail). Home, the profile and the login. */
+  .season-bubble { margin: 8px 0 2px; border-radius: 5px; }
+  .season-bubble::after { top: -8px; bottom: auto; left: 22px; width: 54px; height: 16px; transform: rotate(-4deg); }
+  .season-bubble-close:hover, .season-bubble-close:focus-visible { background: var(--season-brown-12); }
+
+  /* HOME. One hero: the picture, the stamp on it, the standing and the one
+     button, and the slip. */
+  #app .sx-hero:not(.hd *) { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .sx-hero-top { position: relative; }
+  .sx-hero-top .home-art { height: clamp(128px, 18.5dvh, 164px); aspect-ratio: auto; max-height: none; object-position: 50% 58%; }
+  .sx-hero-top::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, var(--season-night-10) 30%, var(--season-night-86)); }
+  .sx-hero-top .home-hello-text { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 10px; padding: 0; }
+  .sx-hero-top .home-hello-name { color: var(--season-photo-ink); font-size: 24px; text-shadow: 0 1px 8px var(--season-shade-50); }
+  .sx-hero-top .home-hello-line { color: var(--season-photo-ink-soft); font-size: 14px; }
+  .sx-hero-top .sx-hero-stamp { position: absolute; z-index: 1; top: 10px; left: 12px; --stamp: 66px; transform: rotate(-8deg); }
+  .sx-hero-body { display: flex; flex-direction: column; padding: 14px 16px 18px; }
+  .sx-hero.has-stamp:not(.is-pre) .home-pill { display: none; }
+  .sx-hero-body .sx-hero-stamp { --stamp: 60px; transform: rotate(6deg); }
+
+  /* THE PODIUM. Three parcels of three heights; the place is stencilled on
+     the tape. Shared by Home and the leaderboard. */
+  .podium .ppillar {
+    position: relative; margin-top: 7px; border: 0; border-radius: 3px 0 0 0; color: var(--season-ink); font-size: 24px; letter-spacing: -.02em;
+    box-shadow: inset 0 1.5px 0 var(--season-light-80), inset 1px 0 0 var(--season-light-40), inset -1px 0 0 var(--season-brown-30), inset 0 -18px 20px -16px var(--season-brown-55);
+    --pt: var(--season-tape);
+    background:
+      linear-gradient(90deg, transparent calc(50% - 21px), var(--season-tape-edge) 0 calc(50% - 20px), var(--pt) 0 calc(50% + 20px), var(--season-tape-edge) 0 calc(50% + 21px), transparent 0),
+      radial-gradient(120% 90% at 6% 0%, var(--season-sheen-42), var(--season-sheen-0) 60%),
+      repeating-linear-gradient(90deg, var(--season-grain-07) 0 1px, transparent 1px 6px),
+      linear-gradient(165deg, var(--season-kraft-1), var(--season-kraft-2) 45%, var(--season-kraft-3));
+  }
+  .podium .pslot.p1 .ppillar { --pt: var(--season-tape-first); }
+  .podium .ppillar::before, .podium .ppillar::after { content: ""; position: absolute; pointer-events: none; }
+  .podium .ppillar::before { left: 0; right: 0; bottom: 100%; height: 7px; transform-origin: 0 100%; transform: skewX(-45deg); border-radius: 2px 2px 0 0;
+    background: linear-gradient(90deg, transparent calc(50% - 21px), var(--pt) 0 calc(50% + 20px), transparent 0), linear-gradient(90deg, var(--season-kraft-0), var(--season-kraft-1)); }
+  .podium .ppillar::after { top: 0; bottom: 0; left: 100%; width: 7px; transform-origin: 0 0; transform: skewY(-45deg); background: linear-gradient(var(--season-kraft-3), var(--season-kraft-4)); }
+  .podium { gap: 9px; padding-right: 7px; }
+  #app .sx-podium, #home-podium .podium-card { background: radial-gradient(62% 60% at 50% 34%, var(--season-glow), transparent 72%), var(--mat-glass); }
+  #board-panel .sx-podium { padding-top: 18px; }
+  #board-panel .sx-podium .pslot.p1 .ppillar { height: 100px; }
+  #board-panel .sx-podium .pslot.p2 .ppillar { height: 72px; }
+  #board-panel .sx-podium .pslot.p3 .ppillar { height: 52px; }
+  #board-panel .sx-podium .ppillar { font-size: 28px; }
+  #board-panel .sx-podium .pslot.p1 .pdisc { width: 64px; height: 64px; }
+  #board-panel .sx-podium .pslot.p1 .pdisc.has-avatar { font-size: 50px; }
+  #board-panel .sx-podium .pname { font-size: 14px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #board-panel .sx-podium .ppts { font-size: 14px; }
+  /* the podium stands on the slip: edge to edge, no tape across the parcels */
+  #app .sx-podium .sx-slip:not(.hd *) { margin: 0 -12px; }
+  .sx-podium .sx-slip::before { display: none; }
+  /* The rest as a tight list: one line a player, the tag and badge after the name. */
+  #board-panel .board li { padding: 6px 10px; min-height: 44px; }
+  #board-panel .board .board-who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; }
+  #board-panel .board .board-who small { margin: 0; }
+
+  /* The screen's name with the stamp beside it (leaderboard). */
+  .sx-mast { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .sx-mast > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .sx-mast-stamp { --stamp: 62px; margin: -22px 2px -6px 0; transform: rotate(8deg); }
+
+  /* QUIZ CUP START. */
+  .sx-cup-mast { display: flex; align-items: center; gap: 10px; margin: -2px 0 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--mat-edge); }
+  .sx-cup-mast .sx-stamp { --stamp: 54px; margin: -6px 0 -8px -4px; transform: rotate(-6deg); }
+  .sx-cup-name { flex: 1; min-width: 0; }
+  .sx-cup-name strong { display: block; font-size: clamp(15px, 4.6vw, 18px); font-weight: 900; letter-spacing: -.02em; line-height: 1.2; white-space: nowrap; }
+  .sx-cup-name small { display: block; color: var(--muted); font-size: 13px; font-weight: 700; }
+  .sx-cup-mast .sx-days { padding-left: 10px; border-left: 1px solid var(--mat-edge); }
+  #app .sx-cup-mast .sx-days small { color: var(--muted); }
+  #app .sx-slip .sx-days small { color: var(--season-ink); font-size: 9.5px; }
+
+  /* What one quiz is: piles of boxes on a strip of conveyor, a paper tag
+     under each with what it is worth. */
+  .sx-quiz-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .sx-quiz { padding: 14px 14px 14px; border-radius: var(--r-md); background: var(--mat-glass); border: 1px solid var(--mat-edge); -webkit-backdrop-filter: var(--mat-blur); backdrop-filter: var(--mat-blur); box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow); }
+  .sx-quiz-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0; }
+  .sx-quiz-head strong { white-space: nowrap; }
+  .sx-quiz-head strong { font-size: 15px; font-weight: 900; letter-spacing: -.02em; }
+  .sx-quiz-head span { color: var(--muted); font-size: 13px; font-weight: 700; text-align: right; }
+  .sx-cols { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .sx-cols.has-bonus { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sx-col { display: flex; flex-direction: column; min-width: 0; }
+  .sx-pile { display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; width: min(100%, 72px); height: 60px; margin: 0 auto; }
+  .sx-pile i { display: block; width: calc(100% / var(--per)); margin-top: -7px; }
+  .sx-pile svg { display: block; width: 100%; height: auto; }
+  .sx-col.is-bonus .sx-pile i { width: 74%; margin-top: 0; }
+  .sx-belt { position: absolute; left: -6px; right: -6px; top: 55px; }
+  .sx-belt svg { display: block; width: 100%; height: auto; }
+  .sx-col-tag { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 30px; padding: 7px 2px 8px; border-radius: 4px; }
+  .sx-col-tag strong { font-size: clamp(8.5px, 2.45vw, 10.5px); font-weight: 900; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  .sx-worth { display: flex; flex-direction: column; align-items: center; }
+  .sx-worth b { display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+  .sx-worth svg { width: 11px; height: 11px; flex: none; }
+  .sx-worth .up { font-size: 19px; font-weight: 900; letter-spacing: -.03em; line-height: 1.15; }
+  .sx-worth .up svg { color: var(--season-good); }
+  .sx-worth .down { color: var(--season-ink-soft); font-size: 12px; font-weight: 800; }
+  .sx-worth .down svg { color: var(--season-bad); width: 9px; height: 9px; }
+  #app .sx-col.is-bonus .sx-col-tag:not(.hd *) { background: linear-gradient(180deg, var(--season-gold-pale), var(--season-gold)); }
+  .sx-col.is-bonus .sx-worth .down { color: var(--season-gold-ink); }
+  #ranked-panel .sx-quiz-wrap .rules-open { align-self: flex-start; margin: 6px 0 0; }
+
+  /* The prize as something to want: in its open box, under the lamp. */
+  #app .sx-prize:not(.hd *) { display: flex; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: var(--r-md); background: var(--mat-glass); border: 1px solid var(--mat-edge); }
+  .sx-prize-art { position: relative; flex: none; display: grid; place-items: center; width: 46%; max-width: 176px; padding: 18px 8px 10px;
+    box-shadow: inset 0 1.5px 0 var(--season-light-70), inset -2px 0 0 var(--season-brown-25), inset 0 -22px 24px -16px var(--season-brown-60); }
+  .sx-prize-art::before { top: -4px; left: 50%; margin-left: -32px; }
+  .sx-prize-art svg, .sx-prize-art img { position: relative; display: block; width: 100%; height: auto; }
+  .sx-prize-words { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 14px 14px 14px 16px; }
+  #app .sx-prize strong { font-size: 21px; font-weight: 900; letter-spacing: -.03em; line-height: 1.15; }
+  #app .sx-prize small { font-size: 13px; line-height: 1.35; }
+  .sx-places { display: flex; gap: 6px; margin-top: 8px; }
+  .sx-places i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-style: normal; font-size: 14px; font-weight: 900; color: var(--season-ink);
+    background: radial-gradient(circle at 32% 26%, var(--season-medal-1a), var(--season-gold) 55%, var(--season-medal-1c)); box-shadow: inset 0 0 0 1.5px var(--season-white-45), 0 2px 4px var(--season-shade-30); }
+  .sx-places i:nth-child(2) { background: radial-gradient(circle at 32% 26%, var(--season-medal-2a), var(--season-medal-2b) 55%, var(--season-medal-2c)); }
+  .sx-places i:nth-child(3) { background: radial-gradient(circle at 32% 26%, var(--season-medal-3a), var(--season-medal-3b) 55%, var(--season-medal-3c)); }
+
+  /* The season's dates on a paper slip. */
+  #app .sx-dates:not(.hd *) { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; row-gap: 8px; padding: 14px 14px 12px; border-radius: 5px; }
+  .sx-paper::before { top: -8px; left: 28px; transform: rotate(-3deg); }
+  .sx-dates .sx-stamp { --stamp: 96px; margin: -4px 0 -6px -6px; transform: rotate(-7deg); }
+  .sx-dates-words { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .sx-dates-words strong { font-size: 17px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; }
+  .sx-track { position: relative; display: block; height: 12px; overflow: hidden;
+    background: repeating-linear-gradient(90deg, var(--season-rule-38) 0 1.5px, transparent 1.5px calc(100% / var(--total))); border-right: 1.5px solid var(--season-rule-38); }
+  .sx-track i { position: absolute; inset: 0 auto 0 0; width: calc(100% * var(--gone) / var(--total)); background: var(--season-ink); }
+  .sx-dates-days:empty { display: none; }
+  .sx-dates-days .sx-days { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 6px; }
+  .sx-dates-days .sx-days b { font-size: 22px; }
+  .sx-dates-days .sx-days small { max-width: none; margin: 0; font-size: 11px; color: var(--season-ink-soft); }
+  .sx-dates-line { grid-column: 1 / -1; margin: 0; padding-top: 8px; border-top: 1.5px dashed var(--season-brown-30); color: var(--season-ink-soft); font-size: 13px; font-weight: 700; line-height: 1.45; }
+  .sx-dates-closes { padding-top: 0; border-top: 0; margin-top: -4px; font-variant-numeric: tabular-nums; }
+
+  /* PROFILE. The card is a work badge: a band with a slot for the lanyard
+     and the season's stamp, then ink on paper. */
+  #app .sx-badge:not(.hd *) { padding: 0 0 16px; overflow: hidden; border-radius: 18px; }
+  .sx-badge-band { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-height: 66px; padding: 22px 16px 10px;
+    background: linear-gradient(180deg, var(--season-band-1), var(--season-band-2)); color: var(--season-band-ink); box-shadow: inset 0 -3px 0 var(--season-gold); }
+  .sx-badge-slot { position: absolute; top: 9px; left: 50%; width: 56px; height: 10px; margin-left: -28px; border-radius: 99px; background: var(--bg); box-shadow: inset 0 1.5px 2px var(--season-shade-55), 0 1px 0 var(--season-white-14); }
+  .sx-badge-org { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .sx-badge-org b { color: var(--season-gold); font-size: 10.5px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; }
+  .sx-badge-org span { font-size: 17px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; }
+  .sx-badge-stamp { --stamp: 70px; margin: -8px -2px -30px 0; transform: rotate(8deg); position: relative; z-index: 1; }
+  #app .sx-badge .pf-ident { padding: 16px 16px 0; }
+  #app .sx-badge .pf-ident .lab-title { color: var(--season-ink); }
+  #app .sx-badge .pf-ident .lab-intro { color: var(--season-ink-soft); font-variant-numeric: tabular-nums; }
+  #app .sx-badge .pf-standing { margin: 14px 16px 0; padding-top: 14px; border-top: 1.5px dashed var(--season-brown-32); }
+  #app .sx-badge .profile-bar { background: var(--season-brown-16); }
+  #app .sx-badge .profile-bar i { background: linear-gradient(90deg, var(--season-gold-deep), var(--season-gold)); }
+  #app .sx-badge .home-shine { display: none; }
+  /* The badge is silver or iron, and paper is pale: it sits in a dark
+     holder, and the five badges on a ribbon bar, the way they sit on the
+     app's own dark glass. */
+  #app .sx-badge .pf-ident-obj { width: 78px; height: 78px; border-radius: 16px; background: radial-gradient(circle at 34% 24%, var(--season-band-1), var(--season-band-2)); box-shadow: inset 0 0 0 2px var(--season-gold), inset 0 0 0 3px var(--season-shade-30), 0 6px 12px -6px var(--season-shadow); }
+  #app .sx-badge .pf-ident-obj:empty { display: none; }
+  #app .sx-badge .pf-ident-obj .home-obj-badge { width: 62px; height: 62px; }
+  #app .sx-badge .pf-badges { margin-top: 14px; padding: 8px 14px; border-radius: 14px; background: linear-gradient(180deg, var(--season-band-1), var(--season-band-2)); box-shadow: inset 0 1px 0 var(--season-white-12); }
+  #app .sx-badge .pf-badges img.now { outline-color: var(--season-gold); }
+  #app .sx-badge .pf-badges img.off { opacity: .38; }
+  #app .sx-badge .home-obj-badge { filter: drop-shadow(0 6px 8px var(--season-shade-45)); }
+
+  /* PRACTICE. The wall: the chart as a poster, the three levels as job
+     tickets that step up, each with its load of boxes. */
+  .sx-wall { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 18px 12px 14px; border-radius: var(--r-md);
+    background: radial-gradient(circle, var(--season-peg) 1.3px, transparent 1.8px) 8px 8px / 18px 18px, var(--mat-glass);
+    border: 1px solid var(--mat-edge); box-shadow: 0 1px 0 var(--mat-shine) inset, 0 10px 26px var(--mat-shadow); }
+  .sx-poster { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 14px 12px; border-radius: 3px; text-align: left; font: inherit; cursor: pointer; }
+  .sx-poster::before { top: -6px; left: -14px; width: 48px; transform: rotate(-38deg); }
+  .sx-poster::after { top: -6px; right: -14px; width: 48px; transform: rotate(38deg); }
+  .sx-poster-rows { flex: 1.15; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .sx-poster-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--season-rule-16); font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .sx-poster-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .sx-poster-row i { font-style: normal; font-variant-numeric: tabular-nums; }
+  .sx-poster-belt { min-width: 54px; padding: 2px 6px; border-radius: 4px; text-align: center; font-size: 9.5px; font-weight: 900; letter-spacing: .05em; }
+  .sx-poster-words { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sx-poster-words strong { font-size: 19px; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; text-wrap: balance; }
+  .sx-poster-words .lab-arrow { color: var(--season-ink); }
+  .sx-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; align-items: stretch; }
+  .sx-level { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; margin-top: calc((2 - var(--step, 0)) * 14px); padding: 14px 9px 9px; border-radius: 3px; text-align: left; font: inherit; cursor: pointer; }
+  .sx-level::before { top: -7px; left: 50%; width: 42px; height: 15px; margin-left: -21px; transform: rotate(calc(-3deg + var(--step, 0) * 3deg)); }
+  .sx-level-load { display: flex; align-items: flex-end; height: 34px; margin: 0 0 4px -2px; }
+  .sx-level-load i { display: block; width: 30px; margin-left: -7px; }
+  .sx-level-load i:first-child { margin-left: 0; }
+  .sx-level-load svg { display: block; width: 100%; height: auto; }
+  .sx-level strong { font-size: clamp(13px, 3.7vw, 16px); font-weight: 900; letter-spacing: -.03em; max-width: 100%; overflow-wrap: anywhere; }
+  .sx-level small { color: var(--season-ink-soft); font-size: 11px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .sx-level-foot { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; margin-top: auto; padding-top: 7px; width: 100%; border-top: 1.5px dashed var(--season-brown-30); }
+  .sx-level-foot b { font-size: 21px; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .sx-level-foot span { color: var(--season-ink-soft); font-size: 10.5px; font-weight: 800; line-height: 1.25; }
+  .sx-level-foot span + span { flex-basis: 100%; }
+  .sx-poster:focus-visible, .sx-level:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .sx-poster, .sx-level { transition: transform .12s ease-out; }
+    .sx-poster:active, .sx-level:active { transform: scale(.96); }
+  }
+  @media (max-width: 345px) {
+    .sx-hero-body { padding-inline: 14px; }
+    .sx-slip-art { width: 42px; }
+    #app .sx-slip strong { font-size: 13.5px; text-wrap: wrap; }
+    .sx-days { min-width: 50px; }
+    .sx-days b { font-size: 23px; }
+    .sx-cup-mast .sx-stamp { --stamp: 46px; }
+    #app .sx-slip { gap: 9px; padding-inline: 10px; }
+    .sx-wall { padding-inline: 9px; }
+    .sx-levels { gap: 7px; }
+    .sx-level { padding-inline: 6px; }
+    .sx-level small { font-size: 10.5px; }
+    .sx-poster { gap: 10px; padding-inline: 10px; }
+    .sx-poster-row { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px; font-size: 10.5px; }
+    .sx-poster-belt { min-width: 46px; padding-inline: 4px; font-size: 8.5px; }
+    .sx-poster-words strong { font-size: 16px; }
+    .sx-level-load i { width: 26px; }
+    .sx-quiz { padding-inline: 10px; }
+    .sx-cols { column-gap: 4px; }
+    .sx-dates .sx-stamp { --stamp: 80px; }
+  }
+  /* A short phone: the picture gives up height first, so the button, the
+     prize and the days are still on the first screen. */
+  @media (max-height: 640px) {
+    .sx-hero-top .home-art { height: 112px; object-position: 50% 50%; }
+    .sx-hero-top .sx-hero-stamp { --stamp: 40px; top: 4px; left: 8px; }
+    .sx-hero-top .home-hello-name { font-size: 19px; }
+    .sx-hero-top .home-hello-line { margin-top: 0; font-size: 12.5px; line-height: 1.25; }
+    .sx-hero-top .home-hello-text { bottom: 6px; left: 14px; }
+    .sx-hero-body { padding-top: 10px; padding-bottom: 14px; }
+    #app .sx-hero .primary { margin-top: 12px; }
+    #app .sx-slip:not(.hd *) { min-height: 58px; padding-block: 8px; }
+    #app .sx-slip strong { font-size: 14px; }
+  }
+  /* end of the season's face (#634) */
 
   /* ---------------------------------------------------------------------
      Loader, the second mini-game (#589).

@@ -30,7 +30,8 @@ test('the picture is cropped, never stretched, and capped on a wide window', () 
 });
 
 test('only a signed-in Home shows it, inside the greeting', () => {
-  assert.match(app, /<div class="home-hello">\s*\$\{homeArtMarkup\(\)\}\s*<div class="home-hello-text">/);
+  // #634: the greeting is the top of the hero card, with the season's stamp on the picture
+  assert.match(app, /\$\{signedIn\(\) \? `\s*<div class="sx-hero-top">\s*\$\{homeArtMarkup\(\)\}\s*<span class="sx-hero-stamp" data-season-stamp><\/span>\s*<div class="home-hello-text">/);
   assert.equal(app.match(/homeArtMarkup\(\)/g).length, 1);
   assert.match(page, /<link rel="modulepreload" href="src\/homeArt\.js">/);
 });

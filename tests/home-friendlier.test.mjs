@@ -25,7 +25,8 @@ test('a signed-in player is greeted by name, above the season notice', () => {
   // The name goes through esc(): it is whatever the player typed.
   assert.match(home, /\$\{esc\(t\('Hi, \{name\}', \{ name: session\.username \}\)\)\}/);
   // A guest has no name: the block is not drawn at all.
-  assert.match(home, /\$\{signedIn\(\) \? `\s*<div class="home-hello">/);
+  // #634: the greeting is the top of the season's hero card.
+  assert.match(home, /\$\{signedIn\(\) \? `\s*<div class="sx-hero-top">/);
 });
 
 test('the page keeps one h1, the hidden "Home"; the greeting is not a heading', () => {
@@ -65,7 +66,9 @@ test('the chart card invites when there is no answer to count', () => {
 test('the stripes are named for what is in them', () => {
   // the finished season's winners, when there are any, sit above the stripe's
   // own name (hidden and empty otherwise); nothing else comes before it
-  assert.match(home, /home-split-board">\s*(?:\$\{[^\n]*\n[^\n]*\*\/ ''\}\s*\$\{signedIn\(\) \? '<div id="home-winners" class="home-winners" hidden><\/div>' : ''\}\s*)?<p class="lab-eyebrow">\$\{esc\(t\('Prize and standings'\)\)\}<\/p>/);
+  // #634: the prize moved onto the hero's slip, so the board's stripe is
+  // the standings alone (a guest has no board: the stripe is not drawn).
+  assert.match(home, /home-split-board">\s*(?:\$\{[^\n]*\n[^\n]*\*\/ ''\}\s*<div id="home-winners" class="home-winners" hidden><\/div>\s*)?<p class="lab-eyebrow">\$\{esc\(t\('Standings'\)\)\}<\/p>/);
   assert.match(home, /home-split-actions">\s*<p class="lab-eyebrow">\$\{esc\(t\('Train'\)\)\}<\/p>/);
 });
 

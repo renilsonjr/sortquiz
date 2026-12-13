@@ -32,7 +32,10 @@ test('#331 the picker uses the app row, not a component of its own', () => {
   assert.doesNotMatch(css, /deckbtn/);
   assert.doesNotMatch(css, /\.dsort|\.dname|\.dblurb|\.dmeta/);
   assert.match(js, /<button class="lab-choice lab-choice-quiz" type="button" data-deck=/);
-  assert.match(js, /view\.querySelectorAll\('\.lab-choice\[data-deck\]'\)/);
+  // #634: the three levels are tickets on Practice's wall (one button
+  // each, data-deck too), so the picker wires every [data-deck] it drew.
+  assert.match(js, /<button class="sx-level" type="button" data-deck=/);
+  assert.match(js, /view\.querySelectorAll\('\[data-deck\]'\)/);
 });
 
 test('#331 every playable test shows the arrow, and no locked one does', () => {

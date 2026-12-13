@@ -91,11 +91,14 @@ test('#328 the Shift log is a row in a stripe, like every other block', () => {
 });
 
 test('#328 the Quiz Cup season line sits on a surface under an eyebrow', () => {
-  assert.match(js, /<p class="lab-eyebrow">\$\{esc\(t\('Season'\)\)\}<\/p>\s*\n\s*<p class="rk-note">/);
-  const note = css.match(/\n  \.rk-note \{([^}]*)\}/);
-  assert.ok(note, '.rk-note has no surface rule');
-  assert.match(note[1], /background: var\(--glass-surface-sub\)/);
-  assert.match(note[1], /border: 1px solid var\(--glass-border-subtle\)/);
+  // #634: the season line is written on the dates slip, a paper surface
+  assert.match(js, /<p class="lab-eyebrow">\$\{esc\(t\('Season'\)\)\}<\/p>\s*\n\s*\$\{datesSlip\(facts, ctx, \{\s*line: seasonLine\(season\),/);
+  const paper = css.match(/#app :is\(\.sx-paper[^{]*\{([^}]*)\}/);
+  assert.ok(paper, '.sx-paper has no surface rule');
+  assert.match(paper[1], /var\(--season-paper\)/);
+  // the paper still reads as a surface: a lit top edge and a drop shadow
+  // (glass -> opaque paper here is the #634 look, pending the owner's yes)
+  assert.match(paper[1], /box-shadow: inset 0 1px 0 var\(--season-paper-edge\)[^;]*var\(--season-shadow\)/);
 });
 
 test('#328 the disclaimer gets the surface but not an eyebrow', () => {

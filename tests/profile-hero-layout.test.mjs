@@ -13,7 +13,8 @@ const show = app.slice(app.indexOf('function showProfile('), app.indexOf('\n// T
 const overview = app.slice(app.indexOf('async function fillOverview'), app.indexOf('\nasync function fillHistory'));
 
 test('the name and the standing share one card, on the overview only', () => {
-  assert.match(show, /<div class="home-spot pf-hero">\s*<div class="pf-ident">/);
+  // #634: the card is a work badge, its season band above the name
+  assert.match(show, /<div class="home-spot pf-hero sx-badge">\s*<div class="sx-badge-band">[\s\S]*?<\/div>\s*<div class="pf-ident">/);
   assert.match(show, /<div class="pf-standing" id="profile-standing"><\/div>/);
   // Settings and history still have a title of their own and no card.
   assert.ok(show.indexOf('pf-hero') > show.indexOf("tab !== 'overview' ? `"));
