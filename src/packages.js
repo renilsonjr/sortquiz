@@ -28,30 +28,42 @@ const BAG_PARTS = {
   },
 };
 
-function bagMarkup(bag, title, esc) {
-  const { top, pocket } = BAG_PARTS[bag] ?? BAG_PARTS.no_label;
+// #633: `hl`: once answered, a pen ring goes round what decided the belt.
+const RING = (d) => `<g class="s2-ring" fill="none" stroke-linecap="round"><path d="${d}"/><path d="${d}"/></g>`;
+
+function bagMarkup(bag, title, esc, hl = false, t = (x) => x) {
+  const { top, pocket: said } = BAG_PARTS[bag] ?? BAG_PARTS.no_label;
+  const pocket = t(said);
+  const size = pocket.length > 15 ? 14 : 16;   // "paquetes variados" stays inside the pocket
   return `<svg class="pkg-draw" viewBox="0 0 340 262" role="img" aria-label="${esc(title)}">${top}${BAG_BODY}
-  <rect x="96" y="166" width="148" height="54" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5"/><text x="170" y="199" text-anchor="middle" font-family="Inter,system-ui" font-weight="800" font-size="16" fill="#fff">${esc(pocket)}</text></svg>`;
+  <rect x="96" y="166" width="148" height="54" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5"/><text x="170" y="199" text-anchor="middle" font-family="Inter,system-ui" font-weight="800" font-size="${size}" fill="#fff">${esc(pocket)}</text>
+  ${hl ? RING('M88 190C86 158 252 152 256 190S92 232 88 196') : ''}</svg>`;
 }
 
-function boxMarkup(pkg, label, title, esc) {
+function boxMarkup(pkg, label, title, esc, hl = false) {
   const [long, wide, high] = pkg.inches;
+  // what decided it: the weight when it is over, the size when that is, both
+  // when the box is small sort; and the ZIP once a limit is passed
+  const small = isSmallSort(pkg.inches, pkg.pounds);
+  const heavy = pkg.pounds > SMALL_SORT.pounds;
+  const pen = !hl ? '' : `${heavy || small ? RING('M221 30C219 2 333 0 334 29S226 62 221 34') : ''}
+  ${!heavy || small ? RING('M10 150h32M100 241h40M254 235h34') : ''}`;
   const route = label ? `${label.routing}` : '';
   const spoken = label ? `${title}. ${label.service}, ${label.routing}` : title;
   return `<svg class="pkg-draw" viewBox="0 0 340 262" role="img" aria-label="${esc(spoken)}">
   <path d="M58 92 150 58 292 88 200 122Z" fill="#dcb27e"/><path d="M58 92 200 122V206L58 176Z" fill="#c4945e"/><path d="M200 122 292 88V166L200 206Z" fill="#a87943"/>
   <path d="M122 106 214 72 236 77 144 111Z" fill="#efd6ab"/><path d="M122 106 144 111V136L122 131Z" fill="#e6c797"/>
-  ${label ? `<g transform="matrix(1 .211 0 1 64 101)"><rect y="26" width="130" height="50" fill="#fff" stroke="#000" stroke-width="1.5"/><text x="6" y="48" font-family="Arial" font-weight="900" font-size="17" fill="#000">${esc(route)}</text><text x="6" y="67" font-family="Arial" font-weight="700" font-size="12" fill="#000">${esc(label.service)}</text></g>` : ''}
+  ${label ? `<g transform="matrix(1 .211 0 1 64 101)"><rect y="26" width="130" height="50" fill="#fff" stroke="#000" stroke-width="1.5"/>${hl && !small ? '<rect class="s2-hl-box" x="3" y="31" width="74" height="21"/>' : ''}<text x="6" y="48" font-family="Arial" font-weight="900" font-size="17" fill="#000">${esc(route)}</text><text x="6" y="67" font-family="Arial" font-weight="700" font-size="12" fill="#000">${esc(label.service)}</text></g>` : ''}
   <g stroke="currentColor" stroke-width="2" fill="none"><path d="M44 92V176M39 92h10M39 176h10M58 190 198 220M56 185l4 10M196 215l4 10M206 220 294 182M204 215l4 10M292 177l4 10"/></g>
   <g fill="currentColor" font-family="Inter,system-ui" font-weight="900" font-size="20"><text x="36" y="141" text-anchor="end">${high}"</text><text x="102" y="232">${long}"</text><text x="256" y="226">${wide}"</text></g>
-  <rect x="226" y="10" width="102" height="38" rx="19" fill="#f4bd38"/><text x="277" y="36" text-anchor="middle" font-family="Inter,system-ui" font-weight="900" font-size="20" fill="#2b1c10">${pkg.pounds} lb</text></svg>`;
+  <rect x="226" y="10" width="102" height="38" rx="19" fill="#f4bd38"/><text x="277" y="36" text-anchor="middle" font-family="Inter,system-ui" font-weight="900" font-size="20" fill="#2b1c10">${pkg.pounds} lb</text>${pen}</svg>`;
 }
 
 // The same label twice: the top half of one and the bottom half of the
 // other, pulled apart over the hole in the box.
-function tornMarkup(labelHtml, title, esc) {
+function tornMarkup(labelHtml, title, esc, hl = false) {
   return `<div class="pkg-hurt"><span class="sr-only">${esc(title)}</span>
-    <div class="pkg-torn"><div class="pkg-torn-top">${labelHtml}</div><div class="pkg-torn-bottom" aria-hidden="true">${labelHtml}</div></div></div>`;
+    <div class="pkg-torn"><div class="pkg-torn-top">${labelHtml}</div><div class="pkg-torn-bottom" aria-hidden="true">${labelHtml}</div>${hl ? `<svg class="s2-tear" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">${RING('M6 32C2 6 296 0 296 28S10 62 6 36')}</svg>` : ''}</div></div>`;
 }
 
 // A bag has no shipping label to draw, and nothing to draw one from.
@@ -68,12 +80,12 @@ export function packageTitle(pkg, t) {
 
 // The question. `label` is the label drawn for it and `labelHtml` its
 // markup; a bag has neither.
-export function packageMarkup(pkg, { label = null, labelHtml = '', t, esc }) {
+export function packageMarkup(pkg, { label = null, labelHtml = '', t, esc, hl = false }) {
   const title = packageTitle(pkg, t);
-  if (pkg.kind === 'hub_bag') return hubBagMarkup(pkg, esc);
-  if (pkg.kind === 'bag') return bagMarkup(pkg.bag, title, esc);
-  if (pkg.kind === 'damaged') return tornMarkup(labelHtml, title, esc);
-  return boxMarkup(pkg, label, title, esc);
+  if (pkg.kind === 'hub_bag') return hubBagMarkup(pkg, esc, hl);
+  if (pkg.kind === 'bag') return bagMarkup(pkg.bag, title, esc, hl, t);
+  if (pkg.kind === 'damaged') return tornMarkup(labelHtml, title, esc, hl);
+  return boxMarkup(pkg, label, title, esc, hl);
 }
 
 const ON_BELT = {

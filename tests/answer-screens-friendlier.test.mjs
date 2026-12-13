@@ -29,8 +29,11 @@ test('one block draws the right belt for all three modes', () => {
   // and say it in words under the picture.
   assert.match(practice, /answerScene\(\{ belt: response\.correctBelt,/);
   assert.match(practice, /goesTo\([\s\S]*response\.correctBelt\)/);
-  assert.match(ranked, /answerScene\(\{\s*belt: response\.correct_belt,/);
-  assert.match(ranked, /goesTo\([\s\S]*response\.correct_belt\)/);
+  // The Quiz Cup draws it on the answered parcel itself since #633: the
+  // block where the upper answers were, in the belt's paint, with its name.
+  assert.match(ranked, /class="s2-hero" data-belt="\$\{esc\(response\.correct_belt\)\}" style="\$\{esc\(beltPaint\(response\.correct_belt\)\)\}"/);
+  assert.match(ranked, /<strong>\$\{beltName\(response\.correct_belt, esc\)\}<\/strong>/);
+  assert.match(ranked, /answer: \{ belt: response\.correct_belt,/);
   assert.match(duel, /beltHero\(result\.data\.correct_belt, ''\)/);
 });
 
@@ -48,18 +51,20 @@ test('a miss is named as something learned, in every mode', () => {
 
 test('running out of time keeps its own words', () => {
   assert.match(practice, /response\.outcome === 'timeout' \? 'Out of time'/);
-  assert.match(ranked, /response\.outcome === 'timeout' \? t\('Time ran out'\)/);
+  assert.match(ranked, /const late = response\.outcome === 'timeout';/);
+  assert.match(ranked, /\(late \? t\('Time ran out'\)/);
   assert.match(duel, /choice === null \? t\('Time ran out'\)/);
 });
 
 test('Ranked still says what the answer cost, and promotion keeps its rules', () => {
-  assert.match(ranked, /response\.worth > 0 \? '\+' : ''\}\$\{response\.worth\}/);
+  assert.match(ranked, /response\.worth > 0 \? '\+' : response\.worth < 0 \? '−' : ''\}\$\{language\.number\(Math\.abs\(response\.worth\)\)\}/);
   assert.match(ranked, /t\('Correct · still perfect'\)/);
   assert.match(ranked, /t\('This promotion ends here'\)/);
 });
 
 test('the choice is shown only when there was a miss', () => {
-  assert.match(ranked, /\$\{right \? '' : `<div class="rq-cmp">/);
+  assert.match(ranked, /const missed = right \? ''/);
+  assert.match(ranked, /\$\{!right && words && !late \? `<p class="s2-chose">/);
   assert.match(practice, /\$\{right \? '<div class="quiz-auto-bar" aria-hidden="true"><i><\/i><\/div>' : `\s*<div class="answer-compare">/);
   assert.match(duel, /!right && choice !== null \? `<div class="rq-cmp">/);
 });

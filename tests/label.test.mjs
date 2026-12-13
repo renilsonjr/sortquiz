@@ -331,7 +331,8 @@ test('a served question becomes a card with its marking, and the same seed gives
 });
 
 test('Ranked and its tie-break draw the label, seeded by the attempt and the question', () => {
-  assert.match(app, /questionLabel\(q, `ranked:\$\{attempt\.attemptId\}:\$\{q\.seq\}`, stake, \{ ride: true \}\)/);
+  assert.match(app, /stagedQuestion\(q, `ranked:\$\{attempt\.attemptId\}:\$\{q\.seq\}`, stakeLine\(/);
+  assert.match(app, /const label = hasLabel\(q\.package\) \? labelForQuestion\(q, seed\) : null;\n  if \(!q\.package && !label\) return questionLabel\(q, seed, pill\);/);
   assert.match(app, /questionLabel\(q, `tiebreak:\$\{attempt\.attemptId\}:\$\{q\.seq\}`\)/);
   assert.match(page, /\.rq-label \{/);
   assert.ok(page.indexOf('.rq-label {') < page.indexOf('Handler, the conveyor mini-game'));

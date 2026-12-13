@@ -75,7 +75,7 @@ test('Ranked: the brand opens the quit question, and quitting from it goes Home'
 test('Ranked: after the last answer there is nothing to quit', () => {
   const feedback = between(app, 'function showRankedFeedback(', 'const QUIT_PENALTY');
   assert.match(feedback, /onBrand: response\.finished \? null : \(\) => showQuitConfirm\(/);
-  assert.match(feedback, /stay: \(\) => showRankedFeedback\(attempt, mode, q, chosen, response, tally\)/);
+  assert.match(feedback, /stay: \(\) => showRankedFeedback\(attempt, mode, q, chosen, response, tally, ring\)/);
 });
 
 test('Handler: the brand asks before leaving a round', () => {

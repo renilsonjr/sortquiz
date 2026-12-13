@@ -14,7 +14,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 // Every module, not just app.js: `.auth-card` is rendered by auth.js, and
 // a guard that read one file would have called it dead.
 const srcDir = new URL('../src/', import.meta.url);
-const app = readdirSync(srcDir)
+// Sub-folders too: since #633 `.rq-cmp` is drawn only by src/versus/screens.js.
+const app = readdirSync(srcDir, { recursive: true })
   .filter((name) => name.endsWith('.js'))
   .map((name) => readFileSync(new URL(name, srcDir), 'utf8'))
   .join('\n');

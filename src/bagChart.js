@@ -54,13 +54,15 @@ export function hubBagTitle(bag) {
 // a patch sewn on with the label. No carrier name, and it says it is not a
 // real label, like the package label (src/label.js). Nothing on it but the
 // hub, the sort and the address decides anything.
-export function hubBagMarkup(bag, esc) {
+// #633: `hl`: once answered, the highlighter runs over the SORT TO lines and the ZIP.
+export function hubBagMarkup(bag, esc, hl = false) {
+  const pen = (text) => (hl ? `<mark class="s2-hl">${esc(text)}</mark>` : esc(text));
   const bin = 100 + [...bag.zip].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return `<div class="hub-bag" role="img" aria-label="${esc(`BAG. SORT TO ${bag.hub}, ${bag.sort}. ${bag.city}, ${bag.state} ${bag.zip}`)}">
     <div class="hub-bag-name">BAG</div>
     <div class="hub-bag-mesh"><div class="hub-bag-patch"><div class="hub-bag-label">
-      <div class="hb-top"><div><span>SORT TO:</span><p class="hb-hub">${esc(bag.hub)}</p><p class="hb-sort">${esc(bag.sort)}</p></div><span class="hb-bin">BIN#: ${bin}<br>BAG SEQ#: 1<br>PIECES: 5</span></div>
-      <p class="hb-city">${esc(bag.city)} <span>${esc(bag.state)} ${esc(bag.zip)}</span></p>
+      <div class="hb-top"><div><span>SORT TO:</span><p class="hb-hub">${pen(bag.hub)}</p><p class="hb-sort">${pen(bag.sort)}</p></div><span class="hb-bin">BIN#: ${bin}<br>BAG SEQ#: 1<br>PIECES: 5</span></div>
+      <p class="hb-city">${esc(bag.city)} <span>${pen(`${bag.state} ${bag.zip}`)}</span></p>
       <div class="hb-code"><i class="sl-bars"></i></div>
       <div class="hb-foot"><span>GROUND</span><small>NOT A REAL LABEL</small></div>
     </div></div></div>

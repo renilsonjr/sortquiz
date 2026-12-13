@@ -87,7 +87,11 @@ test('#335 the chart chips and the feedback rows are not touched', () => {
   // the new rules are scoped to .belt so they never touch it.
   assert.match(css, /\n  \[data-belt="BLACK"\] \{ box-shadow: inset 0 0 0 1px rgba\(255, 255, 255, 0\.55\); \}/);
   for (const m of css.matchAll(/(\S*)\[data-belt="BLACK"\]/g)) {
-    assert.ok(m[1] === '' || m[1] === '.belt' || m[1] === 'html[data-theme="day"]',
+    // #633 paints three new pieces in the belt's colour on the answered
+    // parcel: the stamp, the belt run and the hero. Each is its own class,
+    // so they never reach the chips or the feedback rows either.
+    const answered = ['.s2-stamp', '.s2-run-belt', '.s2-hero'];
+    assert.ok(m[1] === '' || m[1] === '.belt' || m[1] === 'html[data-theme="day"]' || answered.includes(m[1]),
       `unexpected selector before [data-belt="BLACK"]: ${m[1]}`);
   }
 });

@@ -64,7 +64,7 @@ test('#428 one submit serves the press and the clock', () => {
   // the sound and the tally cannot drift between the two ways a question ends.
   assert.match(play, /async function submit\(choice, button\) \{/);
   assert.match(play, /const result = await attempt\.answer\(q\.seq, choice\);/);
-  assert.match(play, /showRankedFeedback\(attempt, mode, q, choice, result\.data, nextTally\);/);
+  assert.match(play, /showRankedFeedback\(attempt, mode, q, choice, result\.data, nextTally, ring\);/);
 });
 
 test('#428 the question can only end once', () => {

@@ -63,11 +63,13 @@ test('#426 every screen the attempt runs behind carries the marker', () => {
   // The question, the feedback between questions, the bonus announcement, the quit
   // confirmation and the tie-break round. Counted, so a new one cannot be added without a
   // decision about the beat.
-  const marked = app.match(/<section class="lab-screen"[^>]*data-attempt-live>/g) ?? [];
+  // (#633: the bonus announcement is the wait between two questions now.)
+  const marked = app.match(/<section class="lab-screen[^"]*"[^>]*data-attempt-live>/g) ?? [];
   assert.equal(marked.length, 5, `expected 5 marked screens, found ${marked.length}`);
   assert.match(body('showQuitConfirm'), /<section class="lab-screen" data-attempt-live>/);
   assert.match(app, /<section class="lab-screen" id="tb-play" data-attempt-live>/);
-  assert.match(app, /<section class="lab-screen" id="rq-play" data-ranked-music data-attempt-live>/);
+  assert.match(app, /<section class="lab-screen s2-frame\$\{bonus \? ' s2-bonus' : ''\}" id="rq-play" data-ranked-music data-attempt-live>/);
+  assert.match(body('showRankedWait'), /id="rq-wait" data-ranked-music data-attempt-live>/);
 });
 
 test('#426 the result screen is not marked', () => {

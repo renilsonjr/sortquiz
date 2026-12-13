@@ -61,8 +61,11 @@ test('an answer locks every belt and marks the one that was picked', () => {
 test('feedback waits for Next, and Next is what sends the following question', () => {
   const feedback = fn('function showRankedFeedback');
   assert.match(feedback, /id="rq-next"/);
-  assert.match(feedback, /await attempt\.advance\(\)/);
-  assert.match(feedback, /playRankedAttempt\(attempt, mode, tally\)/);
+  // Next draws the wait (#633), and the wait is what sends for the question.
+  assert.match(feedback, /showRankedWait\(attempt, mode, tally, \{/);
+  const wait = fn('function showRankedWait');
+  assert.match(wait, /wait\.ready = attempt\.advance\(\);\s*await wait\.ready;/);
+  assert.match(wait, /playRankedAttempt\(attempt, mode, tally\)/);
 });
 
 test('ordinary feedback shows the worth and the right belt; promotion does not promise points', () => {
