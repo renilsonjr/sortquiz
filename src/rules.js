@@ -34,6 +34,7 @@ function rulesFor(mode, t, questions) {
           t('At the top of a badge, normal Quiz Cup stops and promotion opens: {n} out of {n} moves you up.', { n: later ? 5 : questions }),
           ...(later ? [t('A promotion asks about DOK, safety and sort methods, 20 seconds each. The first miss ends it and costs 10 points.')] : []),
           t('Losing points can drop you a badge.'),
+          ...(later ? [t('In the top 3, 3 days without completing a quiz cost 150 points. The app warns you on day 3.')] : []),
         ]],
         [t('If something goes wrong'), [
           t('If your internet drops, you have 15 seconds to come back. The clock keeps running.'),

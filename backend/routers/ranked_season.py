@@ -6,13 +6,13 @@ Same /api/ranked prefix as ranked.py; the rules live in backend/ranked.
 from datetime import date, datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
 from backend.db import migrate
 from backend.routers import deps
 from backend.routers.deps import current_account, get_db, get_plain_db, require_recent_reauth, unprocessable, utc
-from backend.ranked import launch, seasons
+from backend.ranked import launch, seasons, top3
 from backend.ranked import standings as ranked_standings
 from backend.ranked import history as ranked_history
 from backend.text_input import PlainText
@@ -213,6 +213,7 @@ def leaderboard(account: dict = Depends(current_account), conn=Depends(get_db)):
             "rows": [],
             "your_place": None,
             "eligible": False,
+            "top3": None,
         }
     rows = board.rows
     # Worked out over the whole leaderboard, before the cap below, so a
@@ -258,7 +259,57 @@ def leaderboard(account: dict = Depends(current_account), conn=Depends(get_db)):
         ],
         "your_place": place,
         "eligible": place is not None,
+        # the rule that keeps the top 3 playing (#640), and who it has just
+        # cost points; null in a season without it
+        "top3": None if not top3.applies(conn) else {
+            "days": top3.DAYS,
+            "loss": top3.LOSS,
+            "losses": [
+                {
+                    "username": row["username"],
+                    "points": row["points"],
+                    "lost_at": utc(row["lost_at"]),
+                    "you": row["id"] == account["id"],
+                }
+                for row in top3.recent_losses(conn, board.season_id, clock=deps.CLOCK)
+            ],
+        },
     }
+
+
+@router.get("/top3")
+def top3_notice(account: dict = Depends(current_account), conn=Depends(get_db)):
+    """What the top 3 rule (#640) has to tell this account: the warning on
+    its third day without a quiz, the loss it has not closed yet, and every
+    loss it has had. Only the session's own account is ever read."""
+    warning = top3.warning(conn, account["id"], clock=deps.CLOCK)
+    loss = top3.unseen_loss(conn, account["id"])
+    return {
+        "warning": None if warning is None else {
+            "deadline": utc(warning.deadline), "points": warning.points,
+        },
+        "loss": None if loss is None else _loss(loss),
+        "losses": [
+            {"phase": row["phase"], **_loss(row)}
+            for row in top3.account_losses(conn, account["id"])
+        ],
+    }
+
+
+def _loss(row) -> dict:
+    return {
+        "lost_at": utc(row["lost_at"]),
+        "points_before": row["points_before"],
+        "points_after": row["points_after"],
+    }
+
+
+@router.post("/top3/seen", status_code=status.HTTP_204_NO_CONTENT)
+def top3_seen(account: dict = Depends(current_account), conn=Depends(get_db)):
+    """The player closed the loss notice: not shown again on any device."""
+    top3.mark_seen(conn, account["id"], clock=deps.CLOCK)
+    conn.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/leaderboard/final")
