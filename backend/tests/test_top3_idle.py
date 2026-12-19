@@ -1,6 +1,7 @@
 """The top 3 lose 150 points after three days without a quiz (#640)."""
 import unittest
 from datetime import datetime, timedelta
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
@@ -136,6 +137,12 @@ class Top3IdleTests(unittest.TestCase):
         for route in ("def entry(", "def profile_stats("):
             signature = source[source.index(route):].split(":\n", 1)[0]
             self.assertIn("Depends(get_db)", signature)
+
+    def test_an_ordinary_request_costs_one_statement(self):
+        self._run(at(15))
+        with mock.patch.object(migrate, "execute", wraps=migrate.execute) as sent:
+            self._run(at(15, 13))
+        self.assertEqual(sent.call_count, 1)
 
     def test_the_count_starts_again_after_a_loss(self):
         player = self._player(1000, played=at(14))

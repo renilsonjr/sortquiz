@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from backend.db import migrate
-from backend.ranked import seasons, standings
+from backend.ranked import standings
 
 EASTERN = ZoneInfo("America/New_York")
 FIRST_SEASON = 2     # Season 1 was played without this rule
@@ -37,17 +37,23 @@ def _midnight(day: date) -> datetime:
 
 def _running_season(conn):
     """The newest season if the rule applies to it and its points can still
-    move, else ``None``."""
+    move, else ``None``; with the last day counted in it.
+
+    One statement on purpose: it runs in front of every signed-in request,
+    and an answer in a quiz waits for it. ``earlier`` is worked out the way
+    ``seasons.season_number`` does it.
+    """
     season = migrate.fetch_one(
         conn,
-        "SELECT id, phase, closes_at, closed_at, frozen_at FROM seasons"
-        " ORDER BY opened_at DESC LIMIT 1",
+        "SELECT s.id, s.phase, s.closes_at, s.closed_at, s.frozen_at, d.counted_through,"
+        " (SELECT count(*) FROM seasons o WHERE o.phase = 'official'"
+        "   AND o.id <> s.id AND o.opened_at < s.opened_at) AS earlier"
+        " FROM seasons s LEFT JOIN top3_days d ON d.season_id = s.id"
+        " ORDER BY s.opened_at DESC LIMIT 1",
     )
     if season is None or season["frozen_at"] is not None:
         return None
-    if seasons.season_number(conn, season["id"]) < FIRST_SEASON:
-        return None
-    return season
+    return season if season["earlier"] + 1 >= FIRST_SEASON else None
 
 
 def _ends_inside(season, day: date) -> bool:
@@ -90,17 +96,15 @@ def count_days(conn, *, clock) -> int:
         conn.commit()
         return 0
     yesterday = clock.now().astimezone(EASTERN).date() - timedelta(days=1)
-    mark = migrate.fetch_one(
-        conn, "SELECT counted_through FROM top3_days WHERE season_id = %s", (season["id"],)
-    )
-    if mark is None:
+    counted = season["counted_through"]
+    if counted is None:
         migrate.execute(
             conn,
             "INSERT INTO top3_days (season_id, counted_through) VALUES (%s, %s)"
             " ON CONFLICT (season_id) DO NOTHING",
             (season["id"], yesterday),
         )
-    if mark is None or mark["counted_through"] >= yesterday:
+    if counted is None or counted >= yesterday:
         conn.commit()
         return 0
     # There is work: take the lock, and read the mark again under it.
