@@ -127,10 +127,12 @@ def entry(account: dict = Depends(current_account), conn=Depends(get_db)):
 
 
 @router.get("/profile/stats")
-def profile_stats(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
+def profile_stats(account: dict = Depends(current_account), conn=Depends(get_db)):
     """The signed-in account's Profile stats: best Ranked correct-count and
     current leaderboard place. Read-only and private to the account; opening
-    it starts no attempt and reveals nothing about anyone else."""
+    it starts no attempt and reveals nothing about anyone else. It brings the
+    game up to date first, as /entry does: Home shows the two side by side,
+    and after midnight the points and the place must agree (#640)."""
     place = ranked_profile_stats.leaderboard_place(conn, account["id"])
     return {
         "best_ranked": ranked_profile_stats.best_ranked(conn, account["id"]),

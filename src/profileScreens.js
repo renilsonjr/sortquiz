@@ -12,6 +12,7 @@ import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from './ownerPassword.js'
 import { milestones, weekSummary } from './profileWeek.js';
 import { SECURITY_REPORT_URL } from './common.js';
 import { seasonBubbleMarkup } from './seasonNotice.js';
+import { top3HistoryRows, top3LossDay } from './top3.js';
 import { practiceCountLabel } from './shiftLog.js';
 import * as support from './support.js';
 import { BELTS } from './belts.js';
@@ -255,7 +256,11 @@ export function createProfileScreens(deps) {
   }
 
   async function fillHistory(panel) {
-    const rows = await api('/ranked/history?phase=pre_season');
+    const [quizzes, top3] = await Promise.all([api('/ranked/history?phase=pre_season'), api('/ranked/top3')]);
+    // points the top 3 rule took (#640) moved the balance too, so they are
+    // listed among the quizzes, by date
+    const rows = quizzes === null ? null : [...quizzes, ...top3HistoryRows(top3, 'pre_season')]
+      .sort((a, b) => Date.parse(b.settled_at) - Date.parse(a.settled_at));
     if (rows === null) {
       panel.innerHTML = `<p class="notice">${esc(t('Could not load your history. Your attempts are safe.'))}</p>`;
       return;
@@ -269,6 +274,14 @@ export function createProfileScreens(deps) {
       <p class="lab-intro">${esc(t('Only you can see this. Pre-Season results never count toward the official season.'))}</p>
       <ul class="profile-history">
         ${rows.map((row) => {
+          if (row.top3) {
+            return `<li>
+            <b>${esc(t('Top 3: 3 days without a quiz'))}</b>
+            <span class="score">${row.adjustment}</span>
+            <small>${esc(top3LossDay(row.settled_at, language.locale))}</small>
+            <span class="status ended">${esc(t('Points lost'))}</span>
+          </li>`;
+          }
           const ended = row.final_outcome === 'launch_reset';
           return `<li class="${ended ? 'ended' : ''}">
             <b>${esc(t('Quiz Cup quiz'))}</b>
