@@ -11,10 +11,14 @@ the HTTP layer: a round cannot be closed for a season that has not
 finished, prizes cannot be final while a round is still open, and the next
 Pre-Season cannot open, resetting every balance, before the prizes are final.
 """
-from backend.ranked import rollover, season_close, seasons, tiebreaks
+from backend.ranked import rollover, season_close, seasons, tiebreaks, top3
 
 
 def run(conn, *, clock, bank) -> None:
+    # the days that ended since the last request, for the top 3 (#640):
+    # first, because a loss from before the season's end belongs in the
+    # points the close is about to freeze
+    top3.count_days(conn, clock=clock)
     # finish any season whose five-minute finishing window is over: end
     # unfinished attempts, settle, freeze
     season_close.finish_due_seasons(conn, clock=clock)

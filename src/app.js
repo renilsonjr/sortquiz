@@ -23,6 +23,7 @@ import { feedbackSummaryMarkup, wireFeedbackCard } from './feedbackCard.js';
 import { homeArtMarkup } from './homeArt.js';
 import { keepPrize, keptPrize, prizeOf } from './prize.js';
 import { longDate, readSeasonNotice, seasonBubbleCopy, seasonBubbleMarkup, showSeasonBubble } from './seasonNotice.js';
+import { top3BubbleCopy, top3RuleMarkup } from './top3.js';
 import { idleVerdict } from './idle.js';
 import { createAttemptClient } from './attemptClient.js';
 import { playCorrectSfx, playIncorrectSfx, isSoundEnabled, toggleSound, setMusicWanted, getAudioContext, playTone } from './sound.js';
@@ -1834,7 +1835,7 @@ async function fillLeaderboard(panel, given = null) {
     ${preSeasonLine}
     ${placeCard}
     <div class="board-split${rows ? ' board-split-two' : ''}">
-      <div class="board-split-podium">${podiumStripe}</div>
+      <div class="board-split-podium">${podiumStripe}${top3RuleMarkup(board.top3, { t, esc, language })}</div>
       <div class="board-split-list">${listStripe}</div>
     </div>
     ${/* How the standings are kept is a footnote to them, so it follows them. */ ''}
@@ -3095,6 +3096,7 @@ function showStart() {
           </div>
           ${prizeLine({ howTo: true })}
         </div>
+        ${seasonBubbleMarkup('home-top3')}
         ${seasonBubbleMarkup('launch-callout')}
         ${seasonBubbleMarkup('home-hat-notice')}
         ${/* The owner's announcements that are written for everyone (owner,
@@ -3200,6 +3202,7 @@ function showStart() {
   }
   view.querySelector('#viewlog').addEventListener('click', showLog);
   fillLaunchCallout(view);
+  if (signedIn()) fillTop3Notice(view.querySelector('#home-top3'));
   if (signedIn()) fillHatNotice(view.querySelector('#home-hat-notice'));
   if (signedIn()) fillHomeNotices(view.querySelector('#home-notices'));
   if (signedIn()) fillHomeFeedback(view.querySelector('#home-feedback'));
@@ -3394,6 +3397,24 @@ async function fillHatNotice(box) {
   close.onclick = () => {
     box.hidden = true;
     apiSend('POST', '/auth/hat-notice/seen');
+  };
+  box.hidden = false;
+}
+
+// The top 3 rule (#640), on Home. A loss stays until the player closes it,
+// and the server remembers that for every device. The day 3 warning closes
+// for this visit only: it is still true the next time Home opens.
+async function fillTop3Notice(box) {
+  if (!box) return;
+  const copy = top3BubbleCopy(await api('/ranked/top3'), { t, language });
+  if (!copy || !box.isConnected) return;
+  box.querySelector('[data-bubble-title]').textContent = copy.title;
+  box.querySelector('[data-bubble-text]').textContent = copy.text;
+  const close = box.querySelector('[data-bubble-close]');
+  close.setAttribute('aria-label', t('Close'));
+  close.onclick = () => {
+    box.hidden = true;
+    if (copy.kind === 'loss') apiSend('POST', '/ranked/top3/seen');
   };
   box.hidden = false;
 }

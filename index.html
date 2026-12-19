@@ -58,6 +58,7 @@
 <link rel="modulepreload" href="src/pressGuard.js">
 <link rel="modulepreload" href="src/art.js">
 <link rel="modulepreload" href="src/season.js">
+<link rel="modulepreload" href="src/top3.js">
 <link rel="modulepreload" href="src/packages.js">
 <link rel="modulepreload" href="src/shipScene.js">
 <link rel="modulepreload" href="src/weakSpots.js">
@@ -582,6 +583,11 @@
   /* Shown only when the player is ranked past the rows the server sends,
      so their place is stated instead of being looked for in vain. */
   .board-your-place { margin: .6rem 0 0; font-size: .95rem; }
+  /* The rule that keeps the top 3 playing (#640), and who it just cost. */
+  .top3-rule { margin: 10px 2px 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .top3-rule p { margin: 0; }
+  .top3-rule ul { margin: 6px 0 0; padding: 0; list-style: none; }
+  .top3-rule li { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
   .board b { font-weight: 900; }
   .board small { display: block; color: var(--muted); font-size: 12px; }
   .board-place { font-weight: 900; font-variant-numeric: tabular-nums; }
