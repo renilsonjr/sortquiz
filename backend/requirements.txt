@@ -38,7 +38,7 @@ opentelemetry-exporter-otlp-proto-http==1.46.2
 opentelemetry-proto==1.46.2
 opentelemetry-sdk==1.46.2
 opentelemetry-semantic-conventions==0.67b2
-protobuf==7.37.0
+protobuf==7.37.1
 psycopg==3.3.10
 psycopg-binary==3.3.10
 psycopg-pool==3.3.4
@@ -48,7 +48,7 @@ pydantic-settings==2.16.4
 pydantic_core==2.50.5
 Pygments==2.21.0
 python-dotenv==1.2.4
-python-multipart==0.0.36
+python-multipart==0.0.37
 PyYAML==6.0.5
 requests==2.34.2
 rich==15.0.0
@@ -57,9 +57,9 @@ rignore==0.8.1
 sentry-sdk==3.1.0
 shellingham==1.5.4
 SQLAlchemy==2.1.10
-starlette==1.10.0
+starlette==1.11.1
 truststore==0.10.5
-typer==0.29.4
+typer==0.29.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 urllib3==2.8.1
