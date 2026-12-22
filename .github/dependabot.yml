@@ -37,10 +37,17 @@ updates:
       # One pull request for the routine bumps, so they can be read and
       # merged together; a major version still arrives on its own, because
       # it deserves to be read on its own.
+      #
+      # The OpenTelemetry packages are excluded here on purpose. Being first
+      # in the file was not enough: on 2026-12-21 this group still took the
+      # 1.46.2 stable packages and left each 0.67b2 beta in its own pull
+      # request (#642-#645), none of which could install.
       minor-and-patch:
         update-types:
           - minor
           - patch
+        exclude-patterns:
+          - 'opentelemetry-*'
 
   - package-ecosystem: github-actions
     directory: /
