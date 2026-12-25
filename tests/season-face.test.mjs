@@ -15,7 +15,7 @@ const DAY = 86400000;
 // Season 2 as /ranked/season says it: 2026-12-26 to 2027-02-09.
 const start = Date.parse('2026-12-26T05:00:00Z');
 const end = Date.parse('2027-02-09T05:00:00Z');
-const open = { phase: 'season', number: 2, label: 'Season 2', started_at: new Date(start).toISOString(), closes_at: new Date(end).toISOString(), prize: 'sweatshirt' };
+const open = { phase: 'season', number: 2, label: 'Season 2', started_at: new Date(start).toISOString(), closes_at: new Date(end).toISOString(), prize: 'mystery' };
 const pre = { phase: 'pre_season', started: false, next_number: 2, announced_start: new Date(start).toISOString(), announced_end: new Date(end).toISOString() };
 
 function ctx(code = 'en') {
@@ -89,15 +89,15 @@ test('Pre-Season: the stamp is the season to come, greyed, and nothing counts do
 
 test('the kraft slip is the prize, the days, and the manual link on Home', () => {
   const c = ctx('en');
-  const prize = { name: 'Sweatshirt', howTo: 'How to win', image: 'assets/x.svg' };
+  const prize = { name: 'Mystery prize', howTo: 'How to win', image: 'assets/x.svg' };
   const link = slipMarkup(seasonFacts(open, { now: start + 10 * DAY }), c, {
-    id: 'home-hat-howto', how: true, href: 'a"b.pdf', prizeKey: 'sweatshirt', prize, strong: 'How to <win>', small: 'podium',
+    id: 'home-hat-howto', how: true, href: 'a"b.pdf', prizeKey: 'mystery', prize, strong: 'How to <win>', small: 'podium',
   });
   assert.match(link, /^<a id="home-hat-howto" class="home-prize sx-slip home-prize-link" data-prize-how href="a&quot;b\.pdf" target="_blank" rel="noopener">/);
   assert.ok(link.includes('How to &lt;win&gt;'), 'words are escaped');
   assert.match(link, /data-season-days><span class="sx-days"><b>35<\/b>/);
   assert.match(link, /<\/a>$/);
-  const plain = slipMarkup(null, c, { prizeKey: 'sweatshirt', prize, strong: 'x', small: 'y' });
+  const plain = slipMarkup(null, c, { prizeKey: 'mystery', prize, strong: 'x', small: 'y' });
   assert.match(plain, /^<div class="home-prize sx-slip"/);
   assert.doesNotMatch(plain.split('\n')[0], /href=/);
   assert.doesNotMatch(plain, /lab-arrow/);
@@ -105,10 +105,10 @@ test('the kraft slip is the prize, the days, and the manual link on Home', () =>
 
 test('a prize is drawn when the season has a drawing, else its file; none before the read', () => {
   const esc = escapeHtml;
-  assert.match(prizeArt('sweatshirt', {}, esc), /^<svg/);
+  assert.match(prizeArt('mystery', {}, esc), /^<svg/);
   assert.equal(prizeArt('mug', { image: 'assets/mug.svg' }, esc), '<img src="assets/mug.svg" alt="">');
   assert.equal(prizeArt(null, { image: 'assets/prize-hat.svg' }, esc), '', 'no last-season picture while unknown');
-  const card = prizeCard(ctx('es'), { prizeKey: 'sweatshirt', prize: { name: 'Season', image: '' } });
+  const card = prizeCard(ctx('es'), { prizeKey: 'mystery', prize: { name: 'Season', image: '' } });
   assert.match(card, /<strong data-prize-name>Temporada<\/strong>/);
   assert.match(card, /<i>1<\/i><i>2<\/i><i>3<\/i>/);
 });

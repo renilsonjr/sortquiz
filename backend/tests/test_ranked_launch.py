@@ -224,12 +224,12 @@ class LaunchTests(unittest.TestCase):
         self.assertEqual(
             launch.upcoming(self.conn),
             {"number": 2, "start": datetime(2027, 1, 14, 5, tzinfo=timezone.utc),
-             "end": datetime(2027, 3, 1, 4, 59, tzinfo=timezone.utc), "prize": "sweatshirt"},
+             "end": datetime(2027, 3, 1, 4, 59, tzinfo=timezone.utc), "prize": "mystery"},
         )
         second = launch.launch_official_season(self.conn, label="Season 2", clock=self.clock)
         row = self._one("SELECT closes_at FROM seasons WHERE id = %s", (second,))
         self.assertEqual(row["closes_at"], datetime(2027, 3, 1, 4, 59, tzinfo=timezone.utc))
-        self.assertEqual(launch.prize_for(3), "sweatshirt")
+        self.assertEqual(launch.prize_for(3), "mystery")
 
     def test_a_season_with_no_announced_end_is_not_launched_without_one(self):
         with mock.patch.dict(launch.SCHEDULE, clear=True):

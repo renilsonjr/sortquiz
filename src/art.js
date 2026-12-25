@@ -185,37 +185,27 @@ export function gift({ open = false } = {}) {
 }
 const spark = (x, y, r) => `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`;
 
-// --- the sweatshirt ----------------------------------------------------------
-// 200 x 170. Brown fleece, gold tipping on the ribbing, a blank sewn patch.
+// --- the mystery prize -------------------------------------------------------
+// 200 x 170. A closed cardboard box with a gold question mark: the prize of a
+// season whose prize the owner has not named yet.
 const S0 = v('fleece-0', '#b98150'), S1 = v('fleece-1', '#8e5a33'), S2 = v('fleece-2', '#6c4121'),
   S3 = v('fleece-3', '#4c2b13'), S4 = v('fleece-4', '#2e180a');
 
-export function sweatshirt() {
-  const p = uid(), u = (k) => `url(#${p}${k})`, h = (k) => `<use href="#${p}${k}"`;
-  // a ribbed band from one path: the knit, a gold stripe, then the ribs
-  // (dashes across the stroke) over both, so the gold is knitted in
-  const rib = (k, w) => `${h(k)} stroke="${S3}" stroke-width="${w}" stroke-linecap="round"/>${h(k)} stroke="${G2}" stroke-width="${+(w * 0.36).toFixed(1)}"/>${h(k)} stroke="#150a0273" stroke-width="${w - 1}" stroke-dasharray="1.3 2.3"/>`;
-  const defs = `<radialGradient id="${p}b" cx=".3" cy=".12" r="1">${stop(0, S0)}${stop(0.4, S1)}${stop(1, S2)}</radialGradient>`
-    + `<linearGradient id="${p}d">${stop(0.45, S4, 0)}${stop(1, S4, 0.6)}</linearGradient>`
-    + SHADOW_DEF(p)
-    + `<path id="${p}s" d="M79 16Q49 20 39 46Q26 82 13 104Q10 110 16 113L32 120Q38 122 41 116Q49 98 60 76Z"/>`
-    + `<path id="${p}o" d="M79 16Q100 31 121 16L151 62Q152 106 146 131Q144 141 136 141H64Q56 141 54 131Q48 106 49 62Z"/>`
-    + `<path id="${p}1" d="M16 115 33 123"/><path id="${p}2" d="M65 147H135"/><path id="${p}3" d="M80.5 17.5Q100 32 119.5 17.5"/>`
-    // one sleeve's creases, cuff and seam; drawn twice
-    + `<g id="${p}c"><path d="M23 88Q32 95 44 93Q33 100 23 88ZM18 98Q28 106 40 104Q28 110 18 98ZM60 76Q52 70 50 58Q57 66 60 76L79 16 80 17Z" fill="${S4}" opacity=".5"/>${rib(1, 11)}</g>`;
-  const mirror = ' transform="matrix(-1 0 0 1 200 0)"';
-  return svg(200, 170, `<defs>${defs}</defs><ellipse cx="100" cy="158" rx="84" ry="8.5" fill="${u('h')}"/><g fill="none">`
-    // the body, its shaded side, the drapes from the armpits and the gathers over the hem
-    + `${h('o')} fill="${u('b')}"/>${h('o')} fill="${u('d')}"/>`
-    + `<path d="M60 76Q76 96 70 126Q66 98 60 76ZM140 76Q122 98 131 128Q132 98 140 76ZM75 141Q73 130 78 121Q78 131 80 141ZM99 141Q98 133 101 127Q101 134 103 141ZM121 141Q124 131 119 122Q121 132 116 141ZM92 27 100 38 108 27Q100 31 92 27Z" fill="${S4}" opacity=".5"/>`
-    // sleeves over the body (raglan), the lit shoulder
-    + `${h('s')} fill="${u('b')}"/><g${mirror}>${h('s')} fill="${u('b')}"/>${h('s')} fill="${S4}" opacity=".3"/></g>${h('c')}/>${h('c')}${mirror}/>`
-    + `<path d="M73 19Q49 24 41 47Q52 28 73 19Z" fill="#ffe0b4" opacity=".4"/>`
-    // hem; the back of the neck with its tag, then the collar
-    + rib(2, 13)
-    + `<path d="M79 16Q100 4 121 16Q100 31 79 16Z" fill="${S4}"/>` + rib(3, 8.5)
-    // the blank patch, sewn on
-    + `<rect x="86" y="58.5" width="28" height="20" rx="4" fill="${CREAM}" stroke="#2010045e" stroke-width="2"/><rect x="88.6" y="60.6" width="22.8" height="14.8" rx="2" stroke="${G3}" stroke-width="1.2" stroke-dasharray="2.4 1.7"/></g>`);
+export function mystery() {
+  const p = uid(), u = (k) => `url(#${p}${k})`;
+  const defs = `<linearGradient id="${p}f" x1="0" y1="0" x2="1" y2="1">${stop(0, S1)}${stop(1, S2)}</linearGradient>`
+    + `<linearGradient id="${p}s" x1="0" y1="0" x2="0" y2="1">${stop(0, S3)}${stop(1, S4)}</linearGradient>`
+    + `<linearGradient id="${p}t" x1="0" y1="1" x2="1" y2="0">${stop(0, S0)}${stop(1, S1)}</linearGradient>`
+    + `<linearGradient id="${p}q" x1="0" y1="0" x2="0" y2="1">${stop(0, G1)}${stop(1, G2)}</linearGradient>`
+    + SHADOW_DEF(p);
+  const mark = 'M70 88Q70 68 90 68Q110 68 110 85Q110 95 99 101Q90 106 90 117';
+  return svg(200, 170, `<defs>${defs}</defs><ellipse cx="102" cy="156" rx="88" ry="10" fill="${u('h')}"/>`
+    // front, side and top, with the strip of tape that keeps it shut
+    + `<path d="M34 50H146V146Q146 152 140 152H40Q34 152 34 146Z" fill="${u('f')}"/><path d="M146 50 176 22V116Q176 120 173 123L146 150Z" fill="${u('s')}"/><path d="M34 50 64 22H176L146 50Z" fill="${u('t')}"/>`
+    + `<path d="M80 50 110 22H130L100 50V62H80Z" fill="${CREAM2}"/><path d="M34 50H146L176 22" fill="none" stroke="${S4}" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>`
+    // the question mark: a dark edge under the gold
+    + `<path d="${mark}" fill="none" stroke="${S4}" stroke-width="20" stroke-linecap="round"/><circle cx="90" cy="138" r="10.5" fill="${S4}"/>`
+    + `<path d="${mark}" fill="none" stroke="${u('q')}" stroke-width="12" stroke-linecap="round"/><circle cx="90" cy="138" r="7" fill="${G2}"/>`);
 }
 
 // --- the season stamp --------------------------------------------------------
