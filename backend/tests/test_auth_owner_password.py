@@ -1,8 +1,7 @@
-"""The owner may choose a password in place of a drawn Quiz Code (#612).
+"""Anyone may choose a password in place of a drawn Quiz Code (#612).
 
-Owner decision 2026-12-10: a drawn code is short so a player can remember
-it; the owner account can do far more, so it may carry a longer secret.
-Players and supervisors keep the drawn code.
+The owner's alone at first (2026-12-10); every account's since 2026-12-25.
+Nobody has to: the drawn code stays what a new account gets.
 """
 import unittest
 
@@ -36,6 +35,10 @@ class ChosenPasswordRuleTests(unittest.TestCase):
             "ABCD-EFGH-JKMN-PRST": "shape of a Quiz Code",
             "my Renilson password": "username",
             "aaaaaaaaaaaaaaaaa": "different characters",
+            "Password2027!": "too easy to guess",
+            "qwerty-qwerty": "too easy to guess",
+            "123456789012": "too easy to guess",
+            "lkjhgfdsapoiuytrewq": "too easy to guess",
         }
         for typed, said in cases.items():
             with self.subTest(typed=typed), self.assertRaises(WeakPassword) as raised:
@@ -124,17 +127,20 @@ class OwnerPasswordRouteTests(unittest.TestCase):
     def test_it_needs_a_session(self):
         self.assertEqual(self._choose(self._client()).status_code, 401)
 
-    def test_a_player_is_refused_and_keeps_the_drawn_code(self):
-        client, _, code = self._signed_in("plain_player")
-        self._reauth(client, code)
-        self.assertEqual(self._choose(client).status_code, 403)
-        self.assertEqual(self._login("plain_player", code).status_code, 200)
-        self.assertEqual(self._login("plain_player", GOOD).status_code, 401)
+    def test_a_player_and_a_supervisor_may(self):
+        for name, supervisor in (("plain_player", False), ("super_player", True)):
+            with self.subTest(name=name):
+                client, _, code = self._signed_in(name, supervisor=supervisor)
+                self.assertEqual(self._choose(client).status_code, 428)
+                self._reauth(client, code)
+                self.assertEqual(self._choose(client).status_code, 204)
+                self.assertEqual(client.get("/api/auth/me").status_code, 200)
+                self.assertEqual(self._login(name, code).status_code, 401)
+                self.assertEqual(self._login(name, GOOD).status_code, 200)
 
-    def test_a_supervisor_is_refused(self):
-        client, _, code = self._signed_in("super_player", supervisor=True)
-        self._reauth(client, code)
-        self.assertEqual(self._choose(client).status_code, 403)
+    def test_a_player_who_does_not_choose_keeps_the_drawn_code(self):
+        _, _, code = self._signed_in("plain_player")
+        self.assertEqual(self._login("plain_player", code).status_code, 200)
 
     def test_the_owner_needs_the_current_code_re_entered(self):
         client, _, code = self._signed_in("gate_owner", owner=True)

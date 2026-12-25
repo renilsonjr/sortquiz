@@ -42,9 +42,11 @@ test('Profile offers the choice', () => {
   assert.match(settings, /showAvatarPicker/);
 });
 
-test('the picker shows every icon and marks the one in use', () => {
+test('the picker offers a photo and the Season 1 icon, never the old list', () => {
   const picker = fn('function showAvatarPicker');
-  assert.match(picker, /AVATARS\.map/);
+  assert.doesNotMatch(app, /AVATARS/);
+  assert.match(picker, /tile\(have\.photo, 'Your photo'\)/);
+  assert.match(picker, /tile\(have\.legacy, 'Season 1 icon'\)/);
   assert.match(picker, /aria-pressed/);
   assert.match(picker, /data-avatar="\$\{esc\(key\)\}"/);
 });
@@ -88,7 +90,7 @@ test('the header draws it from the session, with no extra request', () => {
 });
 
 test('it is imported, not re-listed', () => {
-  assert.match(app, /import \{ AVATARS, avatarEmoji \} from '\.\/avatars\.js'/);
+  assert.match(app, /import \{ avatarEmoji \} from '\.\/avatars\.js'/);
   assert.doesNotMatch(app, /'🦊'/);
 });
 

@@ -12,7 +12,7 @@ Open **sortquiz.app** on your phone. That's the whole app; nothing to install.
 **Step 2.** Pick a **username**: 3 to 24 letters, numbers or `_`. Other players see it on the leaderboard. You can't change it later, so choose well. **You need it every time you log in.**
 ![](screens/en/02-username.jpg)
 
-**Step 3.** The app shows your **Quiz Code**: one English word and two numbers, like **banana-48**. You log in with your **username** and this code. There is no password and no email.
+**Step 3.** The app shows your **Quiz Code**: one English word and two numbers, like **banana-48**. You log in with your **username** and this code. There is no email. A password of your own is optional (see the questions at the end).
 - It is shown **one time only**.
 - Take a photo of the screen or write down your **username and code** **now**.
 - Tick **I saved my Quiz Code**, then tap **Continue**. You're in.
@@ -181,6 +181,12 @@ There's no reset button. Tap **Forgot my Quiz Code?** to leave a message, then f
 
 **Can I change my Quiz Code?**
 Yes, while you are logged in: **Profile → Settings → Change Quiz Code**. Tap **Change Quiz Code** and you get a new one. The app may ask for your current code first. The old one stops working at once, and your other phones or computers are signed out. Save the new code right away.
+
+**Can I use my own password?**
+Yes, if you want to: **Profile → Settings → Choose my own password**. It needs 12 to 64 characters and takes the place of your Quiz Code. Type it where the app asks for your Quiz Code. To go back to a code, tap **Change Quiz Code**. If you forget it, the owner can give you a new Quiz Code, **in person at work**.
+
+**How do I put a photo on my profile?**
+Go to **Profile → Settings → Profile icon** and tap **Choose a photo**. JPG, PNG or WebP, up to 10 MB and at least 256 × 256 pixels. The owner looks at it before others see it. If you had an animal icon in Season 1, you keep it and can switch back any time. Nobody can pick a new animal.
 ![](screens/en/17-change-code.jpg)
 
 **I forgot my username.**

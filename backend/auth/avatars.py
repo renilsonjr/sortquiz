@@ -1,4 +1,8 @@
-"""The profile icons a player may choose (issue #272).
+"""The profile icons of Season 1 (issue #272).
+
+Nobody can choose one any more (2026-12-25): each account keeps the one it
+was using (``accounts.legacy_avatar``) and a new icon is a photo
+(``backend.auth.profile_photos``). The list stays because those are drawn.
 
 The account stores one of these keys and nothing else: never the emoji,
 never anything the player typed. So whatever reaches a screen is one of the
@@ -46,12 +50,3 @@ KEYS = (
     "tabby",
     "giraffe",
 )
-
-
-def is_allowed(key) -> bool:
-    """Whether ``key`` is one of the approved set. Anything else is False.
-
-    Not case-insensitive and not trimmed on purpose: the screen sends a key
-    it was given, so anything that needs tidying up did not come from there.
-    """
-    return isinstance(key, str) and key in KEYS

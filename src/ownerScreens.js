@@ -7,6 +7,7 @@
 // the translator, the ways to reach the server -- so this module draws the
 // owner's screens and nothing else, the same arrangement src/versus/ has.
 import { groupReportMarkup } from './groupReport.js';
+import { createPhotoReviewScreens } from './photoReviewScreens.js';
 
 export function createOwnerScreens(deps) {
   const {
@@ -14,6 +15,8 @@ export function createOwnerScreens(deps) {
     api, apiSend, apiSendOwner, clearReadCache,
     stopQuizClock, showSettings, showSocial, feedbackSummaryMarkup,
   } = deps;
+
+  const photos = createPhotoReviewScreens({ labPage, t, esc, api, apiSendOwner, backLink, stopQuizClock });
 
   // Owner tools (#11), built to the screens approved on 2026-11-15.
   //
@@ -66,6 +69,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Accounts'))}</strong><small>${esc(t('Remove an account that should not exist.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-photos" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.avatar}</span>
+          <span><strong>${esc(t('Profile photos'))}</strong><small>${esc(t('Approve a new photo, or remove one.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-supervisors" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.tests}</span>
           <span><strong>${esc(t('Supervisors'))}</strong><small id="owner-supervisors-count">${esc(t('Who gives tests with a supervisor account.'))}</small></span>
@@ -110,6 +118,7 @@ export function createOwnerScreens(deps) {
     `, 'profile', showOwnerTools);
     view.querySelector('#owner-accounts').addEventListener('click', () => showOwnerAccounts());
     view.querySelector('#owner-outage').addEventListener('click', () => showOwnerOutage());
+    view.querySelector('#owner-photos').addEventListener('click', () => photos.showPhotos(showOwnerTools));
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
     view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
     view.querySelector('#owner-test-results').addEventListener('click', () => showOwnerTestResults());

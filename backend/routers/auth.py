@@ -149,7 +149,7 @@ class AccountResponse(BaseModel):
 
 
 class AvatarRequest(BaseModel):
-    # None clears the choice; any other value must be one of the fifteen
+    # None clears the choice; any other value must be one this account has
     avatar: str | None = None
 
 
@@ -355,18 +355,20 @@ def set_avatar(
     """Choose the icon shown on this player's profile and the leaderboard.
 
     There is no account id in the route: it acts on the session's own
-    account and nothing else. The value stored is a key from
-    ``backend.auth.avatars``; anything not on that list is refused, so no
-    text a player typed can ever reach a screen this way (#272).
+    account and nothing else. The value stored is the icon this account
+    kept from Season 1 or the id of its own approved photo; anything else is
+    refused, so no text a player typed can ever reach a screen (#272).
     """
-    from backend.auth import avatars
+    from backend.auth import profile_photos
 
-    if payload.avatar is not None and not avatars.is_allowed(payload.avatar):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="That is not one of the icons.",
-        )
     with deps.db_connection() as conn:
+        if payload.avatar is not None and not profile_photos.may_use(
+            conn, account["id"], payload.avatar
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="That is not one of your icons.",
+            )
         migrate.execute(
             conn,
             "UPDATE accounts SET avatar = %s WHERE id = %s AND deleted_at IS NULL",
@@ -542,7 +544,7 @@ def change_login_id(
 
 class ChoosePasswordRequest(BaseModel):
     # Bounded generously here; the rules themselves answer with a sentence
-    # the owner can read, which a schema refusal would not.
+    # the person can read, which a schema refusal would not.
     password: str = Field(max_length=256)
 
 
@@ -553,17 +555,15 @@ def choose_password(
     response: Response,
     account: dict = Depends(current_account),
 ):
-    """Let the owner replace the drawn Quiz Code with a password (#612).
+    """Replace the drawn Quiz Code with a password (#612).
 
-    Owner only: a drawn code is short so that a player can remember it, and
-    the owner account can do far more than a player's. Behind the same
-    recent re-entry gate as changing the code. The old credential stops
+    The owner's alone at first; every account may since 2026-12-25, and none
+    has to. Behind the same recent re-entry gate as changing the code. The old credential stops
     working, every session ends, and a fresh one is opened for this device
     in the same transaction. The password is hashed and returned nowhere.
     """
     from backend.auth import reauth
     from backend.auth.credentials import WeakPassword, check_chosen_password
-    from backend.auth.owner import is_active_owner
     from backend.auth.service import set_chosen_password
     from backend.auth.sessions import create_session
     from backend.ranked.clock import system_clock
@@ -571,11 +571,6 @@ def choose_password(
     auth_settings = get_auth_settings()
     raw_token = request.cookies.get("sort_tester_session") or ""
     with deps.db_connection() as conn:
-        if not is_active_owner(conn, account["id"]):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Only the owner can choose a password.",
-            )
         try:
             reauth.require_recent(conn, raw_token, clock=system_clock())
         except reauth.ReauthRequired:

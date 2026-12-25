@@ -14,7 +14,7 @@ Abre **sortquiz.app** en tu teléfono. Esa es toda la app; no hay nada que insta
 **Paso 2.** Elige un **nombre de usuario**: de 3 a 24 letras, números o `_`. Los demás jugadores lo ven en la clasificación. No se puede cambiar después, así que elige bien. **Lo necesitas cada vez que entras.** Toca **Crear cuenta**.
 ![](screens/es/02-username.jpg)
 
-**Paso 3.** La app te muestra tu **Quiz Code**: una palabra en inglés y dos números, como **banana-48**. Entras con tu **nombre de usuario** y este código. No hay contraseña ni correo.
+**Paso 3.** La app te muestra tu **Quiz Code**: una palabra en inglés y dos números, como **banana-48**. Entras con tu **nombre de usuario** y este código. No hay correo. Una contraseña propia es opcional (mira las preguntas del final).
 - Se muestra **una sola vez**.
 - Toma una foto de la pantalla o anota tu **nombre de usuario y tu código** **ahora**.
 - Marca **Guardé mi Quiz Code** y toca **Continuar**. Ya estás dentro.
@@ -183,6 +183,12 @@ No hay botón para recuperarlo. Toca **¿Olvidaste tu Quiz Code?** para dejar un
 
 **¿Puedo cambiar mi Quiz Code?**
 Sí, con la sesión iniciada: **Perfil → Ajustes → Cambiar Quiz Code**. Toca **Cambiar Quiz Code** y recibes uno nuevo. La app puede pedirte primero tu código actual. El anterior deja de funcionar al momento, y se cierra la sesión en tus otros teléfonos u ordenadores. Guarda el código nuevo enseguida.
+
+**¿Puedo usar mi propia contraseña?**
+Sí, si quieres: **Perfil → Ajustes → Elegir mi propia contraseña**. Necesita de 12 a 64 caracteres y reemplaza a tu Quiz Code. Escríbela donde la app pide tu Quiz Code. Para volver a un código, toca **Cambiar Quiz Code**. Si la olvidas, el dueño te puede dar un Quiz Code nuevo, **en persona en el trabajo**.
+
+**¿Cómo pongo una foto en mi perfil?**
+Ve a **Perfil → Ajustes → Icono de perfil** y toca **Elegir una foto**. JPG, PNG o WebP, de hasta 10 MB y al menos 256 × 256 píxeles. El dueño la revisa antes de que otros la vean. Si tenías un icono de animal en la Temporada 1, lo conservas y puedes volver a usarlo cuando quieras. Nadie puede elegir un animal nuevo.
 ![](screens/es/17-change-code.jpg)
 
 **Olvidé mi nombre de usuario.**

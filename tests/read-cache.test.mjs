@@ -88,7 +88,7 @@ test('an attempt and a change of session empty the kept answers', () => {
   // the one function app.js hands them, and that function empties the cache.
   const deleted = profile.slice(profile.indexOf('function showDeletionAccepted'));
   assert.match(deleted.slice(0, deleted.indexOf('\n  }\n')), /forgetAccount\(\)/);
-  assert.match(source, /forgetAccount: \(\) => \{ session = null; clearReadCache\(\); \}/);
+  assert.match(source, /forgetAccount: \(\) => \{ session = null; showPhotos\(false\); clearReadCache\(\); \}/);
 });
 
 test('the profile shows the name from the session without asking the server first', () => {

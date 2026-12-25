@@ -10,6 +10,7 @@ from backend.auth import (
     deletion,
     employee_check,
     new_hires,
+    profile_photos,
     recovery_messages,
     sessions,
     test_results,
@@ -48,4 +49,7 @@ def sweep(conn, *, clock) -> None:
     employee_check.purge_history(conn, clock=clock)
     # a New hires row names a person as well: same ninety days
     new_hires.purge_stale(conn, clock=clock)
+    # the answer to a photo, thirty days after it was sent; the picture
+    # itself went when it was declined or replaced
+    profile_photos.purge_old(conn, clock=clock)
     conn.commit()

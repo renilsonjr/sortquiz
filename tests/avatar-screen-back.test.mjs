@@ -36,9 +36,9 @@ test('#424 the old full-width Back is gone', () => {
   assert.doesNotMatch(picker, /<button id="av-back" class="ghost"/);
 });
 
-test('#424 "No icon" is the only full-width button left', () => {
+test('#424 "No icon" is the only full-width ghost beside the photo crop\'s Cancel', () => {
   const ghosts = picker.match(/<button id="av-[a-z]+" class="ghost"/g) ?? [];
-  assert.deepEqual(ghosts, ['<button id="av-none" class="ghost"']);
+  assert.deepEqual(ghosts, ['<button id="av-cancel" class="ghost"', '<button id="av-none" class="ghost"']);
 });
 
 test('#424 the id is kept, so the handler still finds it', () => {

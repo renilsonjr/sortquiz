@@ -28,6 +28,7 @@ const ANSWERS = {
   '/auth/me': { username: 'Ana', tag: 'K7Q2MX', avatar: 'fox', is_owner: true },
   '/ranked/entry': { points: 1200, badge: 'Bronze', eligible: true },
   '/ranked/profile/stats': { best_ranked: { correct: 14, total: 15 }, place: 3, attempts: 9 },
+  '/profile-photo': { avatar: 'fox', legacy: 'fox', photo: null, waiting: 'pab1ab1ab1ab1ab1', declined: false, left_today: 2 },
   '/ranked/history': [ATTEMPT],
   '/ranked/season': { phase: 'official', status: 'open', label: 'Season 1' },
 };
@@ -92,7 +93,7 @@ async function walk(serverAnswers) {
 
 const EVERY_SCREEN = [
   'Ana', 'Quiz Cup history', 'Settings', 'Tickets', 'Create ticket', 'Ticket sent',
-  'Choose a profile icon', 'Sign out other devices', 'Change Quiz Code',
+  'Profile icon', 'Sign out other devices', 'Change Quiz Code',
   'Are you sure you want to proceed with deleting this account?', 'Deletion accepted',
 ];
 
@@ -103,7 +104,7 @@ test('every profile screen can be drawn and every button pressed', async () => {
 
 test('a server that refuses everything breaks no screen', async () => {
   const titles = await walk(false);
-  for (const title of ['Ana', 'Quiz Cup history', 'Settings', 'Tickets', 'Choose a profile icon',
+  for (const title of ['Ana', 'Quiz Cup history', 'Settings', 'Tickets', 'Profile icon',
     'Sign out other devices', 'Change Quiz Code', 'Are you sure you want to proceed with deleting this account?']) {
     assert.ok(titles.includes(title), `never drawn: ${title} (drew ${titles.join(' | ')})`);
   }
