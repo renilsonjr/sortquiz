@@ -36,9 +36,9 @@ SCHEDULE = {
 ANNOUNCED_OFFICIAL_START, DEFAULT_OFFICIAL_END = SCHEDULE[1]
 
 # What the top three of each official season win. Season 1: three UPS hats.
-# Season 2: a sweatshirt, provisional until the owner decides (2026-12-11).
+# Season 2: not decided yet, so the app says a mystery prize (owner, 2026-12-24).
 # A season with no entry wins what the last one listed did.
-PRIZES = {1: "hat", 2: "sweatshirt"}
+PRIZES = {1: "hat", 2: "mystery"}
 
 
 def announced(number: int) -> tuple[datetime | None, datetime | None]:

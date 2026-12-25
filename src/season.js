@@ -13,7 +13,7 @@
 //
 // Nothing here fetches, keeps state or moves. Every function returns markup.
 
-import { seasonStamp, sweatshirt, smallBox, conveyor } from './art.js';
+import { seasonStamp, mystery, smallBox, conveyor } from './art.js';
 
 const ZONE = 'America/New_York';   // where the season's dates are set (seasonNotice.js)
 const DAY = 86400000;
@@ -24,7 +24,7 @@ const STAMP = seasonStamp;
 // 3. The prize pictures that are drawn (inline SVG, both themes). A prize
 // with no drawing here falls back to the image file src/prize.js names.
 const PRIZE_ART = {
-  sweatshirt,
+  mystery,
 };
 
 const digits = (text) => {

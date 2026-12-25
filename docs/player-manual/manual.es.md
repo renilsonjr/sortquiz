@@ -138,7 +138,7 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 
 **La temporada:** la Temporada 2 va del **14 de enero de 2027, 12:00 a.m. (hora del Este)** al **28 de febrero de 2027, 11:59 p.m. (hora del Este)**. El 14 de enero **los puntos de la Pretemporada 2 de todos vuelven a 0**.
 
-**El premio:** uno para cada uno de los 3 primeros. Esta temporada es una **sudadera**; la tarjeta del premio en Inicio siempre muestra el premio actual. (La Temporada 1 dio 3 gorras de UPS.)
+**El premio:** uno para cada uno de los 3 primeros. Esta temporada es un **premio sorpresa**: todavía no se anunció. La tarjeta del premio en Inicio lo mostrará cuando se anuncie. (La Temporada 1 dio 3 gorras de UPS.)
 
 **Quién puede ganar:** cualquiera puede jugar, pero **solo los jugadores aprobados pueden ganar un premio**.
 

@@ -122,7 +122,7 @@ class SeasonNoticeTests(unittest.TestCase):
         self.assertFalse(body["started"])
         self.assertEqual(
             (body["number"], body["announced_start"], body["announced_end"], body["prize"]),
-            (2, "2027-01-14T05:00:00+00:00", "2027-03-01T04:59:00+00:00", "sweatshirt"),
+            (2, "2027-01-14T05:00:00+00:00", "2027-03-01T04:59:00+00:00", "mystery"),
         )
 
     def test_with_no_next_season_announced_it_still_gives_the_season_end(self):

@@ -18,7 +18,7 @@ test('every prize the server can name is drawn, and named in both languages', ()
     assert.ok(readFileSync(new URL(`../${prize.image}`, import.meta.url), 'utf8').startsWith('<svg'));
     for (const words of [prize.name, prize.howTo, prize.wentTo]) assert.notEqual(es.text(words), words, words);
   }
-  assert.equal(es.text('Sweatshirt'), 'Sudadera');
+  assert.equal(es.text('Mystery prize'), 'Premio sorpresa');
 });
 
 test('an unknown prize falls back to the hat, and the phone remembers the last one', () => {
@@ -26,9 +26,12 @@ test('an unknown prize falls back to the hat, and the phone remembers the last o
   const kept = new Map();
   const storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
   assert.equal(keptPrize(storage), null);
-  keepPrize('sweatshirt', storage);
+  keepPrize('mystery', storage);
   keepPrize('trophy', storage);
-  assert.equal(keptPrize(storage), 'sweatshirt');
+  assert.equal(keptPrize(storage), 'mystery');
+  // a phone that was told about the sweatshirt shows nothing until the next read
+  kept.set('sortQuiz.prize.v1', 'sweatshirt');
+  assert.equal(keptPrize(storage), null);
 });
 
 test('no sentence promises a hat any more, except the hat\'s own words', () => {
@@ -40,7 +43,7 @@ test('no sentence promises a hat any more, except the hat\'s own words', () => {
 test('Pre-Season 2 announces Season 2, its date and what is new', () => {
   const en = createLanguage(null);
   const t = (s, v) => en.text(s, v);
-  const notice = { started: false, announced_start: '2027-01-14T05:00:00Z', number: 2, prize: 'sweatshirt' };
+  const notice = { started: false, announced_start: '2027-01-14T05:00:00Z', number: 2, prize: 'mystery' };
   const copy = seasonBubbleCopy(notice, { t, locale: 'en-US', signedIn: true });
   assert.equal(copy.title, 'Season 2 starts January 14, 2027');
   assert.match(copy.text, /12:00 AM EST\. Pre-Season points go back to 0 that day\. New this season: 9 questions and a bonus/);

@@ -136,7 +136,7 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 
 **The season:** Season 2 runs **January 14, 2027, 12:00 a.m. Eastern** to **February 28, 2027, 11:59 p.m. Eastern**. On January 14, **everyone's Pre-Season 2 points go back to 0**.
 
-**The prize:** one for each of the top 3 players. This season it is a **sweatshirt**; the prize card on Home always shows the current one. (Season 1 gave 3 UPS hats.)
+**The prize:** one for each of the top 3 players. This season it is a **mystery prize**: it has not been announced yet. The prize card on Home will show it when it is. (Season 1 gave 3 UPS hats.)
 
 **Who can win:** anyone can play, but **only approved players can win a prize**.
 
