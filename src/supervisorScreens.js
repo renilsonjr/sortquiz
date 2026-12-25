@@ -7,6 +7,7 @@
 // (#568) is the feed supervisors and the owner share. Car check and
 // Employee check, two tools on Home, live in supervisorChecks.js.
 import { createSupervisorChecks } from './supervisorChecks.js';
+import { createChartChangeScreens } from './chartChangeScreens.js';
 import { noticeBoardMarkup } from './noticeBoard.js';
 
 export function createSupervisorScreens(deps) {
@@ -14,12 +15,17 @@ export function createSupervisorScreens(deps) {
     labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji,
     stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
     showRanked, showHandler, showLoader, showVersus, storage,
-    isOwner, fillPodium, showLeaderboard, showOwnerNotices, showSortChart,
+    isOwner, fillPodium, showLeaderboard, showOwnerNotices, showSortChart, refreshChart,
   } = deps;
 
   const checks = createSupervisorChecks({
     labPage, t, esc, language, api, apiSend, backLink, stopQuizClock, storage,
     showHome: () => showHome(),
+  });
+
+  const changes = createChartChangeScreens({
+    labPage, t, esc, language, api, apiSend, apiSendOwner, backLink, stopQuizClock,
+    isOwner, refreshChart, showHome: () => showHome(),
   });
 
   // Who is being tested, kept while the page is open so the supervisor
@@ -282,6 +288,14 @@ export function createSupervisorScreens(deps) {
       <rect class="soft" x="24" y="46" width="26" height="6" rx="3"/><rect class="gold" x="66" y="44" width="18" height="10" rx="5"/>
       <rect class="soft" x="24" y="59" width="30" height="6" rx="3"/><rect class="tint" x="66" y="57" width="18" height="10" rx="5"/>
     </svg>`,
+    // the same sheet with a clock on it: a belt that is different for now
+    change: `<svg class="ill" viewBox="0 0 108 80" aria-hidden="true">
+      <rect class="paper" x="12" y="10" width="62" height="60" rx="8"/>
+      <rect class="soft" x="20" y="20" width="22" height="6" rx="3"/><rect class="tint" x="50" y="18" width="17" height="10" rx="5"/>
+      <rect class="soft" x="20" y="37" width="18" height="6" rx="3"/><rect class="gold" x="50" y="35" width="17" height="10" rx="5"/>
+      <rect class="soft" x="20" y="54" width="22" height="6" rx="3"/><rect class="tint" x="50" y="52" width="17" height="10" rx="5"/>
+      <circle class="gold" cx="82" cy="50" r="17"/><path class="ink" d="M82 40v10l7 4"/>
+    </svg>`,
   };
   const tool = (id, tint, art, name, blurb) => `
             <button id="${id}" class="oh-tool ${tint}" type="button"><span class="oh-art">${art}</span><b>${esc(name)}</b><small>${esc(blurb)}</small></button>`;
@@ -305,6 +319,7 @@ export function createSupervisorScreens(deps) {
             <p class="oh-line" id="oh-line" hidden></p>
           </div>
         </div>
+        ${owner ? '<section class="oh-sec" id="oh-changes" hidden></section>' : ''}
         <section class="oh-sec">
           <div class="oh-sec-head"><h2>${esc(t('Notice board'))}</h2>${owner ? `<button id="oh-new-notice" class="oh-link oh-link-gold" type="button">+ ${esc(t('New notice'))}</button>` : ''}</div>
           <div class="sv-stack" id="sv-notices"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
@@ -322,7 +337,8 @@ export function createSupervisorScreens(deps) {
             }${tool('sv-go-cars', 't-cars', ART.cars, t('Car check'), t('Type the car numbers, put them in order'))
             }${tool('sv-go-employees', 't-cards', ART.cards, t('Time cards'), t('Tick who arrived, times in and out, notes'))
             }${tool('sv-go-hires', 't-hires', ART.hires, t('New hires'), t('Start dates and training pack days'))
-            }${tool('sv-go-chart', 't-chart', ART.chart, t('Sort chart'), t('States, ZIP ranges and belts for every service'))}
+            }${tool('sv-go-chart', 't-chart', ART.chart, t('Sort chart'), t('States, ZIP ranges and belts for every service'))
+            }${tool('sv-go-changes', 't-change', ART.change, t('Temporary change'), owner ? t('Answer requests, or change a belt yourself') : t('Ask to move a code to another belt for a few days'))}
           </div>
         </section>
         <aside class="lab-disclaimer" aria-label="${esc(t('Independent practice'))}">
@@ -336,7 +352,9 @@ export function createSupervisorScreens(deps) {
     view.querySelector('#sv-go-employees').addEventListener('click', () => checks.showEmployeeCheck());
     view.querySelector('#sv-go-hires').addEventListener('click', () => checks.showNewHires());
     view.querySelector('#sv-go-chart').addEventListener('click', () => showSortChart(showHome));
+    view.querySelector('#sv-go-changes').addEventListener('click', () => changes.showChanges());
     if (owner) {
+      changes.fillWaiting(view.querySelector('#oh-changes'));
       view.querySelector('#oh-new-notice').addEventListener('click', () => showOwnerNotices());
       view.querySelector('#oh-board-open').addEventListener('click', () => showLeaderboard());
       fillPodium(view.querySelector('#home-podium'));

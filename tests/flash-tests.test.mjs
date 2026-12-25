@@ -49,7 +49,7 @@ test('every Flash test deals five different rows, on the 15-second clock', () =>
     }
   }
   // no clock of its own: the run uses the same seconds as every other test
-  assert.match(app, /run = createRun\(\{ name, cards: flash \? selectFlashCards\(flash\) : selectLevelCards\(deck\) \}\);/);
+  assert.match(app, /run = createRun\(\{ name, cards: flash \? cardsToday\(selectFlashCards\(flash\)\) : practiceCards\(deck\) \}\);/);
   assert.match(read('../src/quiz.js'), /export const CARD_SECONDS = 15;/);
 });
 

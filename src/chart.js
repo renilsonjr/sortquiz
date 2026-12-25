@@ -241,8 +241,9 @@ export const ROUTE_REFERENCE_VERSION = 'twilight-2026-11-08-r2';
       WY:'Wyoming', MEX:'México', CAN:'Canadá', PRI:'Puerto Rico',
     };
 
-export function searchChart(service, input = '') {
-  const section = CHART[service];
+// `section` is the service as it is today when a temporary change is on
+// (src/chartChanges.js); the official chart otherwise.
+export function searchChart(service, input = '', section = CHART[service]) {
   if (!section) return { main: [], exceptions: [], total: 0 };
   const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const query = normalize(input);
@@ -260,7 +261,7 @@ export function searchChart(service, input = '') {
     });
     if (range && zipPrefix !== null && stateMatches && zipPrefix >= Number(range[1]) && zipPrefix <= Number(range[2])) return true;
     const fullStates = row[0].split(',').map(code => [STATE_NAMES[code.trim()], STATE_NAMES_ES[code.trim()]].join(' ')).join(' ');
-    return normalize(row.join(' ')).includes(query) || normalize(`${fullStates} ${row[1]} ${row[2]}`).includes(query);
+    return normalize(row.slice(0, 4).join(' ')).includes(query) || normalize(`${fullStates} ${row[1]} ${row[2]}`).includes(query);
   };
   return {
     main: section.main.filter(matches),

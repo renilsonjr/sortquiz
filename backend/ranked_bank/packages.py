@@ -141,15 +141,19 @@ DAMAGED = PackageQuestion(
 ALL = (*SMALL_BOXES, *NEAR_MISSES, *BAGS, DAMAGED)
 
 
-def draw(rng: Random | None = None) -> PackageQuestion:
+def draw(rng: Random | None = None, *, closed=frozenset()) -> PackageQuestion:
     """The one package question of a quiz: damaged or small sort, evenly.
 
-    A small sort question is a small box, a near miss or a bag.
+    A small sort question is a small box, a near miss or a bag. ``closed``
+    names the questions a temporary chart change takes out for now.
     """
     generator = SystemRandom() if rng is None else rng
     if generator.random() < 0.5:
         return DAMAGED
-    return generator.choice(generator.choice((SMALL_BOXES, NEAR_MISSES, BAGS)))
+    near_misses = tuple(q for q in NEAR_MISSES if q.canonical_id not in closed)
+    return generator.choice(generator.choice(
+        tuple(group for group in (SMALL_BOXES, near_misses, BAGS) if group)
+    ))
 
 
 def find(bank_key: str, content_sha256: str) -> PackageQuestion | None:

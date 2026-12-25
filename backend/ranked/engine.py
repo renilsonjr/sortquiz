@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 
 from backend.db import migrate
-from backend.ranked import belt_options, modes, ranks, seasons
+from backend.ranked import belt_options, chart_changes, modes, ranks, seasons
 from backend.ranked.capability import hash_token
 from backend.ranked.versions import materialize_question_version
 from backend.ranked_bank import bag_chart, dok, packages
@@ -261,7 +261,9 @@ def start_attempt(
         expected = dok.PROMOTION_QUESTIONS
     else:
         quotas = modes.quotas_for(number)
-        questions = _draw_questions(bank, number, quotas)
+        questions = _draw_questions(
+            bank, number, quotas, left=chart_changes.drawable(conn, bank, now=clock.now())
+        )
         expected = sum(quotas)
         if number > 1:
             questions.insert(modes.BONUS_AFTER, dok.draw_bonus(
@@ -331,18 +333,22 @@ def start_attempt(
     return attempt_id
 
 
-def _draw_questions(bank, season_number, quotas) -> list:
+def _draw_questions(bank, season_number, quotas, *, left=None) -> list:
     """This quiz's questions, in the order they are asked.
 
     From Season 2 on, one Easy question is about the package itself: the
     small sort or a damaged box (#623, #624), and one Hard question is a
     bag from the bag chart (#617).
+
+    ``left`` is the bank without the rows a temporary change moves today.
     """
+    left = bank if left is None else left
     if season_number == 1:
-        return list(select_assignment(bank, quotas=quotas).questions)
+        return list(select_assignment(left, quotas=quotas).questions)
     easy, medium, hard = quotas
-    questions = list(select_assignment(bank, quotas=(easy - 1, medium, hard - 1)).questions)
-    for pinned in (packages.draw(), bag_chart.draw()):
+    questions = list(select_assignment(left, quotas=(easy - 1, medium, hard - 1)).questions)
+    closed = chart_changes.closed_packages(bank, left)
+    for pinned in (packages.draw(closed=closed), bag_chart.draw()):
         at = belt_options.SYSTEM_RANDOM.randrange(len(questions) + 1)
         questions.insert(at, pinned)
     return questions
