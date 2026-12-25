@@ -720,6 +720,41 @@
   .t-cards { --tint: #5cc98a; }
   .t-hires { --tint: #b79cf5; }
   .t-chart { --tint: #f08a7a; }
+  .t-change { --tint: #4fb9c4; }
+  /* Temporary change: the form, a request, and the row on the Sort chart. */
+  .tc-pick { display: flex; flex-direction: column; gap: 8px; }
+  .tc-opt { display: flex; align-items: center; width: 100%; min-height: 52px; margin: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; }
+  .tc-opt[aria-pressed="true"] { border-color: var(--gold-ring); box-shadow: inset 0 0 0 1px var(--gold-ring); }
+  .tc-opt b { font-size: 17px; font-weight: 900; }
+  .tc-opt small { display: block; color: var(--muted); font-size: 12px; }
+  .tc-opt b, .tc-code { word-spacing: .18em; }
+  .tc-lab { display: block; margin: 8px 0; font-size: 15px; font-weight: 900; }
+  .tc-help { margin: 6px 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .tc-belts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .tc-belts button { min-height: 46px; margin: 0; padding: 0 6px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 12px; font: inherit; font-size: 13px; font-weight: 900; letter-spacing: .04em; }
+  .tc-belts button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .tc-belts button:disabled { opacity: .32; }
+  .tc-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 10px; margin-top: 8px; }
+  .tc-days label, .tc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 800; }
+  .tc-days input, .tc-field input { width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; }
+  .tc-move { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .tc-move .lab-belt-chip { flex: 1; display: grid; place-content: center; min-height: 44px; border-radius: 12px; font-size: 14px; }
+  .tc-move > span { color: var(--muted); font-weight: 900; }
+  h3.tc-code { margin: 0; font-size: 22px; font-weight: 900; }
+  .tc-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+  .tc-facts dt { color: var(--muted); }
+  .tc-facts dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+  .tc-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .tc-acts button { width: 100%; margin: 0; }
+  .tc-state { flex: none; padding: 4px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 900; }
+  .tc-state.wait { color: var(--gold-ring); }
+  .tc-state.live { color: var(--good); }
+  .tc-state.no { color: var(--muted); }
+  .sv-card.tc-need, .lab-chart-row.tc-on { border-color: var(--gold-ring); }
+  .tc-until { color: var(--gold-ring); font-weight: 800; }
+  .tc-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--gold); color: #2a1c10; font-size: 14px; }
+  .notice.tc-said { margin-bottom: 10px; color: var(--good); }
+  .tc-past summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 800; }
   .ill .ink { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .ill .paper { fill: var(--panel); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
   .ill .gold { fill: var(--gold); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }

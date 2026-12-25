@@ -1,4 +1,5 @@
-import { CHART, STATE_NAMES_ES } from './chart.js?v=chart-destination-20261108-r2';
+import { STATE_NAMES_ES } from './chart.js?v=chart-destination-20261108-r2';
+import { chartToday, shortDay } from './chartChanges.js';
 
 const KEY = 'sortTest.language.v1';
 
@@ -880,6 +881,79 @@ const ES = {
   'See everyone': 'Ver a todos',
   'New notice': 'Nuevo aviso',
   'Tests given today: {n}': 'Pruebas aplicadas hoy: {n}',
+  // Temporary change (src/chartChangeScreens.js)
+  'Temporary change': 'Cambio temporal',
+  'Temporary changes': 'Cambios temporales',
+  'Temporary, until {day}': 'Temporal, hasta el {day}',
+  'Official belt: {belt}': 'Color oficial: {belt}',
+  'The official belt is {belt}.': 'El color oficial es {belt}.',
+  'Answer requests, or change a belt yourself': 'Responde solicitudes o cambia un color tú',
+  'Ask to move a code to another belt for a few days': 'Pide mover un código a otro color por unos días',
+  'A code goes to another belt for a few days. Nothing changes without your approval.': 'Un código va a otro color por unos días. Nada cambia sin tu aprobación.',
+  'Ask for a code to go to another belt for a few days. The owner decides.': 'Pide que un código vaya a otro color por unos días. El dueño decide.',
+  'New change': 'Nuevo cambio',
+  'New request': 'Nueva solicitud',
+  'Waiting for you': 'Esperan tu respuesta',
+  'No requests right now.': 'No hay solicitudes ahora.',
+  'On now or coming up': 'Activos o por empezar',
+  'None. The official chart applies.': 'Ninguno. Vale la tabla oficial.',
+  'End now': 'Terminar ahora',
+  'Call it off': 'Anular',
+  'Asked by': 'Lo pidió',
+  'Deleted account': 'Cuenta eliminada',
+  'Service': 'Servicio',
+  'Days': 'Días',
+  'Reason': 'Motivo',
+  'All services': 'Todos los servicios',
+  '{first} to {last}': '{first} al {last}',
+  '{from} changes to {to}': '{from} cambia a {to}',
+  'Waiting': 'En espera',
+  'On now': 'Activo',
+  'Declined': 'Rechazado',
+  'Cancelled': 'Cancelado',
+  'Ended': 'Terminado',
+  'Finished': 'Finalizado',
+  'Not answered in time': 'Sin respuesta a tiempo',
+  'Approved: {code} goes to {belt}.': 'Aprobado: {code} va a {belt}.',
+  'Declined. {code} stays the same.': 'Rechazado. {code} sigue igual.',
+  'Ended. {code} is back to {belt}.': 'Terminado. {code} vuelve a {belt}.',
+  'Published: {code} goes to {belt}.': 'Publicado: {code} va a {belt}.',
+  'Request cancelled.': 'Solicitud cancelada.',
+  'Sent. You will see the answer here.': 'Enviado. Verás la respuesta aquí.',
+  'You have not asked for a change yet.': 'Todavía no pediste ningún cambio.',
+  'Could not load the changes. Try again in a moment.': 'No se pudieron cargar los cambios. Inténtalo de nuevo en un momento.',
+  'Which code?': '¿Qué código?',
+  'New Jersey, 078 9': 'Nueva Jersey, 078 9',
+  'No code found. Only codes already on the chart can change.': 'No se encontró el código. Solo pueden cambiar códigos que ya están en la tabla.',
+  '{n} more. Type more to find yours.': '{n} más. Escribe más para encontrar el tuyo.',
+  'Which services?': '¿Qué servicios?',
+  'New belt': 'Color nuevo',
+  'First day': 'Primer día',
+  'Last day': 'Último día',
+  'After the last day, the official belt comes back by itself.': 'Después del último día, el color oficial vuelve solo.',
+  'RED belt is down for repair': 'La banda RED está en reparación',
+  'Publish now': 'Publicar ahora',
+  'Send to the owner': 'Enviar al dueño',
+  'Nothing changes until the owner approves.': 'Nada cambia hasta que el dueño apruebe.',
+  'While a change is on, Quiz Cup and the Versus quiz leave this code out.': 'Mientras el cambio está activo, la Quiz Cup y la prueba de Versus no preguntan este código.',
+  'Choose the code.': 'Elige el código.',
+  'Choose at least one service.': 'Elige al menos un servicio.',
+  'Choose the new belt.': 'Elige el color nuevo.',
+  'Choose the first and last day.': 'Elige el primer y el último día.',
+  'The last day is before the first day.': 'El último día es antes del primer día.',
+  'Write the reason.': 'Escribe el motivo.',
+  'The first day has already passed.': 'El primer día ya pasó.',
+  'A temporary change lasts up to 31 days.': 'Un cambio temporal dura hasta 31 días.',
+  'The first day can be up to 60 days from today.': 'El primer día puede ser hasta 60 días desde hoy.',
+  'You can have up to 10 requests waiting.': 'Puedes tener hasta 10 solicitudes en espera.',
+  'That code already has a change for those days.': 'Ese código ya tiene un cambio para esos días.',
+  'That code already has a request for those days.': 'Ese código ya tiene una solicitud para esos días.',
+  'There are too many changes at once. End one first.': 'Hay demasiados cambios a la vez. Termina uno primero.',
+  'This request was already answered.': 'Esta solicitud ya fue respondida.',
+  'The owner has already answered this request.': 'El dueño ya respondió esta solicitud.',
+  'The last day of this request has passed.': 'El último día de esta solicitud ya pasó.',
+  'The official chart changed since this request. Decline it.': 'La tabla oficial cambió desde esta solicitud. Recházala.',
+  'This change is not on.': 'Este cambio no está activo.',
   'Pinned': 'Fijado',
   'Posted {date}': 'Publicado el {date}',
   'No notices yet.': 'Todavía no hay avisos.',
@@ -1359,6 +1433,15 @@ export function createLanguage(storage) {
     explanation(response) {
       // A question about the package itself carries both languages.
       if (response.package) return code === 'es' ? response.whyEs ?? response.why : response.why;
+      // A row with a temporary belt (src/chartChanges.js).
+      if (response.temporary) {
+        const { official, lastDay } = response.temporary;
+        const day = shortDay(lastDay, this.locale);
+        const name = { GND: 'Ground', NDA: 'Next Day Air', '2DA': '2 Day Air', '3DS': '3 Day Select' }[response.svc];
+        return code === 'es'
+          ? `Cambio temporal, hasta el ${day}. En ${this.service(name)}, ${response.state} ${response.code} va a ${response.correctBelt}. El color oficial es ${official}.`
+          : `Temporary change, until ${day}. On ${name}, ${response.state} ${response.code} goes to ${response.correctBelt}. The official belt is ${official}.`;
+      }
       // Next Day Air Early: the chart row says ALL 1DA EAM, the label says
       // EARLY 1+, and the sentence names what the player just read.
       if (response.code === 'ALL 1DA EAM' || response.destinationModifier === 'EAM') return code === 'es'
@@ -1379,7 +1462,7 @@ export function createLanguage(storage) {
         : `El código de precarga de Nueva Jersey ${response.code} va a ${response.correctBelt}. Consulta la lista de precarga; el rango general de NJ indica CHECK.`;
       const service = { GND: 'Ground', GRD: 'Ground', NDA: 'Next Day Air', '2DA': '2 Day Air', '3DS': '3 Day Select', ALL: 'All Services' }[response.svc];
       const normalize = value => String(value).replace(/[^A-Z0-9]/gi, '').toUpperCase();
-      const section = CHART[service];
+      const section = chartToday(service);
       const row = section && [...section.main, ...section.exceptions].find(([state, route]) =>
         normalize(state === '*' ? 'All states' : state) === normalize(response.state) && normalize(route) === normalize(response.code));
       const detail = row?.[3] ? `${DETAIL_ES[row[3]] ?? row[3]}. ` : '';

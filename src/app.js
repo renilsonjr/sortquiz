@@ -8,7 +8,7 @@ import { createClock } from './clock.js';
 import { createShiftLog } from './shiftLog.js';
 import { saveWorkbook } from './exportFile.js';
 import { CHART, searchChart } from './study.js?v=chart-destination-20261108-r2';
-import { selectLevelCards } from './levels.js?v=sort-change-20261116-r1';
+import { cardsToday, chartToday, loadChartChanges, practiceCards, shortDay } from './chartChanges.js';
 import { FLASH_TESTS, flashById, flashRows, selectFlashCards } from './flash.js';
 import { createLanguage } from './i18n.js?v=chart-destination-20261108-r2';
 import { logout, manualHref } from './auth.js';
@@ -642,6 +642,9 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
   // The marker is read from the content the screen asked for, so the fact
   // lives in one place -- the screen's own markup.
   const attemptLive = content.includes('data-attempt-live');
+  // Every screen passes here, so this is where the phone keeps up with the
+  // temporary chart changes; it really asks once in five minutes at most.
+  loadChartChanges(api);
   const view = el(`
     <div class="lab-shell">
       <header class="lab-top">
@@ -1198,7 +1201,7 @@ function chartProgress() {
 // like every Practice run it never touches Ranked points.
 const WEAK_SPOTS_DECK = { id: 'weak-spots', name: 'Weak spots', sort: 'Twilight' };
 function weakSpotsRound(rows) {
-  return weakSpotRound(rows, DECKS.filter((deck) => deck.verified).flatMap((deck) => deck.cards));
+  return weakSpotRound(rows, cardsToday(DECKS.filter((deck) => deck.verified).flatMap((deck) => deck.cards)));
 }
 function startWeakSpots(round) {
   if (!round?.cards.length) return;
@@ -1285,6 +1288,7 @@ const supervisorScreens = lazyModule(async () => {
     fillPodium: (box) => fillHomePodium(box),
     showLeaderboard: () => showLeaderboard(),
     showSortChart: (back) => showStudy(back),
+    refreshChart: () => loadChartChanges(api, { force: true }),
     showOwnerNotices: () => staffScreen(ownerScreensModule, (o) => o.showOwnerNotices()),
   });
 });
@@ -3588,10 +3592,10 @@ function showNameEntry(previousName = '') {
   view.querySelector('#name-back').addEventListener('click', showPractice);
 }
 
-function chartRow([state, code, belt, detail]) {
-  return `<div class="lab-chart-row">
+function chartRow([state, code, belt, detail, change]) {
+  return `<div class="lab-chart-row${change ? ' tc-on' : ''}">
     <div><span class="lab-chart-state">${esc(language.state(state))}</span>
-      <strong>${renderRoutingCode(code)}</strong>${detail ? `<small>${esc(language.detail(detail))}</small>` : ''}</div>
+      <strong>${renderRoutingCode(code)}</strong>${detail ? `<small>${esc(language.detail(detail))}</small>` : ''}${change ? `<small class="tc-until">${esc(t('Temporary, until {day}', { day: shortDay(change.lastDay, language.locale) }))}</small><small>${esc(t('Official belt: {belt}', { belt: change.official }))}</small>` : ''}</div>
     ${beltChip(belt, 'lab-belt-chip')}
   </div>`;
 }
@@ -3626,9 +3630,15 @@ function showStudy(back) {
   if (fromHome) view.querySelector('#chart-back').addEventListener('click', back);
   const search = view.querySelector('#chart-search');
   const renderRows = () => {
-    const section = searchChart(studyService, search.value);
-    view.querySelector('#chart-count').textContent = t('{shown} of {total} routes shown', { shown: section.main.length + section.exceptions.length, total: section.total });
+    const found = searchChart(studyService, search.value, chartToday(studyService));
+    // a row with a temporary belt goes first, under a heading of its own
+    const changed = [...found.main, ...found.exceptions].filter((row) => row[4]);
+    const section = {
+      main: found.main.filter((row) => !row[4]), exceptions: found.exceptions.filter((row) => !row[4]), total: found.total,
+    };
+    view.querySelector('#chart-count').textContent = t('{shown} of {total} routes shown', { shown: changed.length + section.main.length + section.exceptions.length, total: section.total });
     view.querySelector('#chart-rows').innerHTML =
+      (changed.length ? `<h2 class="lab-eyebrow lab-chart-block">${esc(t('Temporary changes'))}</h2>${changed.map(chartRow).join('')}` : '') +
       // #390: the app's own section label, gold in both themes. Still an h2:
       // these are real headings, and the eyebrow is only how they look.
       (section.main.length ? `<h2 class="lab-eyebrow lab-chart-block">${esc(t('Main chart'))}</h2>${section.main.map(chartRow).join('')}` : '') +
@@ -3642,6 +3652,7 @@ function showStudy(back) {
   }));
   search.addEventListener('input', () => { studyQuery = search.value; renderRows(); });
   renderRows();
+  loadChartChanges(api).then(() => { if (view.isConnected) renderRows(); });
 }
 
 // One test in the picker.
@@ -3702,7 +3713,7 @@ function levelTicket(deck, index) {
 function posterRows() {
   const seen = new Set();
   const rows = [];
-  for (const [state, code, belt] of CHART.Ground?.main ?? []) {
+  for (const [state, code, belt] of chartToday('Ground')?.main ?? []) {
     if (belt === 'CHECK' || seen.has(belt)) continue;
     seen.add(belt);
     rows.push(`<span class="sx-poster-row"><b>${esc(state)}</b><i>${renderRoutingCode(code)}</i>${beltChip(belt, 'sx-poster-belt')}</span>`);
@@ -3794,7 +3805,7 @@ function showDeckPicker(name) {
       const deck = special?.[0] ?? deckById(button.dataset.deck);
       if (!deck) return;
       activeDeck = deck;
-      run = createRun({ name: practiceName, cards: special ? special[1]() : selectLevelCards(deck) });
+      run = createRun({ name: practiceName, cards: special ? cardsToday(special[1]()) : practiceCards(deck) });
       showCard();
     });
   });
@@ -4148,7 +4159,7 @@ function startSupervisedTest(deckId, name) {
   const deck = flash ?? deckById(deckId);
   if (!deck) return;
   activeDeck = deck;
-  run = createRun({ name, cards: flash ? selectFlashCards(flash) : selectLevelCards(deck) });
+  run = createRun({ name, cards: flash ? cardsToday(selectFlashCards(flash)) : practiceCards(deck) });
   run.supervised = true;
   showCard();
 }

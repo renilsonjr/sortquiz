@@ -26,6 +26,7 @@
 // ZIP: the repository has no ZIP list, and the chart routes by prefix.
 import { CHART } from './../chart.js?v=chart-destination-20261108-r2';
 import { LEVEL_DECKS } from './../levels.js?v=sort-change-20261116-r1';
+import { cardsToday } from './../chartChanges.js';
 
 export const SERVICE_NAMES = {
   GND: 'Ground',
@@ -79,7 +80,8 @@ export function routePool(deckId) {
   if (!deck) throw new Error(`Unknown deck: ${deckId}`);
   const shadowedByService = new Map();
   const pool = [];
-  for (const card of deck.cards) {
+  // with the belts of today: a temporary change moves the row on the belt too
+  for (const card of cardsToday(deck.cards)) {
     const service = SERVICE_NAMES[card.svc];
     if (!shadowedByService.has(service)) shadowedByService.set(service, shadowedPrefixes(service));
     const range = parseRange(card.code);

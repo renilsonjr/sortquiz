@@ -115,3 +115,10 @@ test('#610 the page says the owner sees group totals, without names', () => {
   assert.match(pages.en, /The owner sees Quiz Cup totals for the whole group, such as how many people played and which chart rows are missed most, without names\./);
   assert.match(pages.es, /El dueño ve totales de la Quiz Cup de todo el grupo, como cuántas personas jugaron y qué filas de la tabla se fallan más, sin nombres\./);
 });
+
+test('the pages say what a temporary chart change keeps', () => {
+  assert.match(pages.en, /Temporary chart changes:<\/strong>[^<]*the reason the supervisor writes[^<]*Only that supervisor and the owner can see who asked and why\./);
+  assert.match(pages.en, /Temporary chart changes: kept as the history of the chart\.[^<]*without their name\./);
+  assert.match(pages.es, /Cambios temporales de la tabla:<\/strong>[^<]*el motivo que escribe el supervisor[^<]*Solo ese supervisor y el dueño/);
+  assert.match(pages.es, /Cambios temporales de la tabla: se guardan como historial de la tabla\.[^<]*sin su nombre\./);
+});

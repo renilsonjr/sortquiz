@@ -31,7 +31,7 @@ from datetime import timedelta
 
 from backend.auth.owner import is_active_owner
 from backend.db import migrate
-from backend.ranked import belt_options, standings
+from backend.ranked import belt_options, chart_changes, standings
 from backend.ranked.versions import materialize_question_version
 
 HATS = 3
@@ -59,7 +59,11 @@ def _hard_questions(bank):
 
 def fresh_questions(conn, season_id, bank) -> list:
     """The Hard questions no tie-break round of this season has used yet,
-    valid or voided alike, since every one of them was seen by players."""
+    valid or voided alike, since every one of them was seen by players.
+
+    Without the rows a temporary chart change moves, or is about to: a round
+    stays open after it is drawn."""
+    left = chart_changes.drawable(conn, bank, upcoming=True)
     used = {
         row["bank_key"]
         for row in migrate.fetch_all(
@@ -68,7 +72,7 @@ def fresh_questions(conn, season_id, bank) -> list:
             (season_id,),
         )
     }
-    return [q for q in _hard_questions(bank) if q.canonical_id not in used]
+    return [q for q in _hard_questions(left) if q.canonical_id not in used]
 
 
 def assign_round_questions(conn, round_id, season_id, bank, *, rng=None) -> list:

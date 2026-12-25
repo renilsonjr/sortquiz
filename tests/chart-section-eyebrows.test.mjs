@@ -28,7 +28,7 @@ test('the stylesheet has no unbalanced comment', () => {
 });
 
 test("#390 both chart headings wear the app's eyebrow", () => {
-  for (const label of ['Main chart', 'Exceptions and special rules']) {
+  for (const label of ['Temporary changes', 'Main chart', 'Exceptions and special rules']) {
     assert.match(app, new RegExp(`<h2 class="lab-eyebrow lab-chart-block">\\$\\{esc\\(t\\('${label}'\\)\\)\\}</h2>`),
       `${label} is not an eyebrow`);
   }
@@ -36,8 +36,9 @@ test("#390 both chart headings wear the app's eyebrow", () => {
 
 test('#390 they are still headings, not decorated paragraphs', () => {
   // The eyebrow is how they look; h2 is what they are. A screen reader
-  // walking this chart still gets two sections.
-  assert.equal((app.match(/<h2 class="lab-eyebrow lab-chart-block">/g) ?? []).length, 2);
+  // walking this chart still gets its sections; the first is there only while a temporary
+  // change is on.
+  assert.equal((app.match(/<h2 class="lab-eyebrow lab-chart-block">/g) ?? []).length, 3);
 });
 
 test('#390 the block class carries spacing only', () => {

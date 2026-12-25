@@ -58,6 +58,7 @@ function record(run, outcome, answered, elapsedMs) {
     ...(card.addressState === undefined ? {} : { addressState: card.addressState }),
     ...(card.referenceVersion === undefined ? {} : { referenceVersion: card.referenceVersion }),
     ...(card.package === undefined ? {} : { package: card.package, whyEs: card.whyEs }),
+    ...(card.temporary === undefined ? {} : { temporary: card.temporary }),
     correctBelt: card.belt,
     why: card.why,
     answered,

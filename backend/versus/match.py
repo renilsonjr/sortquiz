@@ -18,7 +18,7 @@ from datetime import timedelta
 from random import SystemRandom
 
 from backend.db import migrate
-from backend.ranked import belt_options, seasons
+from backend.ranked import belt_options, chart_changes, seasons
 from backend.ranked.versions import materialize_question_version
 from backend.ranked_bank.display import routing_code_for
 from backend.ranked_bank.identity import question_content_digest
@@ -106,7 +106,7 @@ def start(conn, room, bank, *, now) -> str:
             (match_id, account_id),
         )
     if game == "quiz":
-        _store_draw(conn, match_id, bank)
+        _store_draw(conn, match_id, bank, now=now)
     migrate.execute(
         conn,
         "UPDATE versus_rooms SET match_id = %s, state = 'closed' WHERE id = %s",
@@ -115,11 +115,13 @@ def start(conn, room, bank, *, now) -> str:
     return match_id
 
 
-def _store_draw(conn, match_id, bank) -> None:
+def _store_draw(conn, match_id, bank, *, now=None) -> None:
     """Draw once for both players: the ordinary selection's five Medium
     and five Hard, shuffled, stored as versions with their options."""
     # its own 5/5/5, whatever length a Ranked quiz has this season (#614)
-    snapshot = select_assignment(bank, quotas=(5, 5, 5))
+    # and without the rows a temporary chart change moves today
+    left = chart_changes.drawable(conn, bank, now=now)
+    snapshot = select_assignment(left, quotas=(5, 5, 5))
     harder = [q for q in snapshot.questions if q.difficulty in ("Medium", "Hard")]
     SystemRandom().shuffle(harder)
     belts = belt_options.all_belts(bank)
