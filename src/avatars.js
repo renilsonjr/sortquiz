@@ -1,4 +1,8 @@
-// The profile icons a player may choose (issue #272).
+// What a player's icon draws (issue #272).
+//
+// A new icon is a photo of the player's own (src/profilePhoto.js). The
+// animals are the icons of Season 1: nobody can choose one any more, and
+// each account keeps the one it was using on 2026-12-25.
 //
 // The account stores the key; this is the only place that turns a key into
 // something to draw. A key the server does not know never gets here, and a
@@ -40,9 +44,27 @@ export const AVATARS = [
 
 const BY_KEY = new Map(AVATARS);
 
-// What to draw for a key, or '' when the player has never chosen. Callers
+// An approved photo's id. The server makes it; it is not a word on the list.
+const PHOTO_KEY = /^p[0-9a-f]{15}$/;
+
+// A guest sees initials: photos are for people with an account, and the
+// server refuses a guest the picture (app.js says which this is).
+let photosShown = false;
+export function showPhotos(on) {
+  photosShown = Boolean(on);
+}
+
+export function isPhoto(key) {
+  return PHOTO_KEY.test(key ?? '');
+}
+
+// What to draw for a key, as markup, or '' when the player has none. Callers
 // fall back to the initial letter they already show, so nobody is given an
-// icon they did not pick.
-export function avatarEmoji(key) {
+// icon they did not pick. Nothing a player typed is ever in it.
+export function avatarEmoji(key, alt = '') {
+  if (isPhoto(key)) {
+    const said = String(alt).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+    return photosShown ? `<img class="avatar-photo" src="/api/profile-photos/${key}" alt="${said}" width="64" height="64" draggable="false">` : '';
+  }
   return BY_KEY.get(key) ?? '';
 }

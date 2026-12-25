@@ -230,7 +230,7 @@ def issue_new_login_id(conn, account_id: UUID) -> str:
 
 
 def set_chosen_password(conn, account_id: UUID, password: str) -> None:
-    """Make a password the owner chose the account's one credential (#612).
+    """Make a password the person chose the account's one credential (#612).
 
     ``password`` has already passed ``check_chosen_password``. Like a new
     drawn code, it revokes what came before and ends every session. It is

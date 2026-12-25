@@ -236,7 +236,7 @@ for (const owner of [true, false]) {
 test('the tool is in the toolbox of both, and requests are on the owner\'s Home only', () => {
   const screens = read('../src/supervisorScreens.js');
   assert.match(screens, /tool\('sv-go-changes', 't-change', ART\.change, t\('Temporary change'\)/);
-  assert.match(screens, /\$\{owner \? '<section class="oh-sec" id="oh-changes" hidden><\/section>' : ''\}/);
+  assert.match(screens, /\$\{owner \? '<section class="oh-sec" id="oh-changes" hidden><\/section><section class="oh-sec" id="oh-photos" hidden><\/section>' : ''\}/);
   assert.match(screens, /if \(owner\) \{\s*changes\.fillWaiting\(/);
   const tool = read('../src/chartChangeScreens.js');
   // the owner's writes go through the Quiz Code check, a supervisor's do not

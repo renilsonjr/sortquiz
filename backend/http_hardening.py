@@ -43,6 +43,9 @@ SECURITY_HEADERS = {
 MAX_BODY_BYTES = 64 * 1024
 BODY_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 UNCACHED_PREFIXES = ("/api/", "/health")
+# A profile photo never changes under its id, so the viewer's own browser may
+# keep it for a day. A refusal is not kept.
+PHOTO_PREFIX = "/api/profile-photos/"
 
 
 class _BodyTooLarge(Exception):
@@ -71,7 +74,8 @@ class HardeningMiddleware:
                 for name, value in SECURITY_HEADERS.items():
                     headers[name] = value
                 if uncached:
-                    headers["Cache-Control"] = "no-store"
+                    photo = scope["path"].startswith(PHOTO_PREFIX) and message["status"] == 200
+                    headers["Cache-Control"] = "private, max-age=86400" if photo else "no-store"
             await send(message)
 
         async def refuse():

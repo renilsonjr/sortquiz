@@ -1,4 +1,4 @@
-import { avatarEmoji } from './avatars.js';
+import { avatarEmoji, showPhotos } from './avatars.js';
 import { installPressGuard } from './pressGuard.js';
 import { formatDestinationLabel } from './destination.js?v=chart-destination-20261108-r2';
 import { SERVICE_LABEL } from './questions.js?v=chart-destination-20261108-r2';
@@ -1097,7 +1097,7 @@ function askForLoginId(reason) {
       <form class="reauth-card">
         <h2 id="reauth-title">${esc(t('Confirm it is you'))}</h2>
         <p class="lab-study-meta">${esc(reason || t('Re-enter your Quiz Code to continue. It stays confirmed on this device for five minutes.'))}</p>
-        <label class="field"><span>${esc(t('Your Quiz Code'))}</span>
+        <label class="field"><span>${esc(t('Your Quiz Code or password'))}</span>
           <input id="reauth-input" type="password" autocomplete="current-password" spellcheck="false" placeholder="banana-48"></label>
         <p class="notice" id="reauth-error" role="status" hidden></p>
         <button class="primary" type="submit">${esc(t('Confirm'))}</button>
@@ -1232,7 +1232,7 @@ function profile() {
       labPage, t, esc, ICONS, language, backLink, log,
       api, apiSend, apiSendOwner,
       account: () => session,
-      forgetAccount: () => { session = null; clearReadCache(); },
+      forgetAccount: () => { session = null; showPhotos(false); clearReadCache(); },
       stopQuizClock: () => { stopTick(); clock = null; },
       logout, signOut, showOwnerTools,
       badgeArt, badgeProgress, badgeTrail, balanceLine, fillLaunchCallout,
@@ -3440,6 +3440,7 @@ async function fillLaunchCallout(view) {
 // makes the navigation change shape.
 function setSession(account) {
   session = account;
+  showPhotos(signedIn());
   clearReadCache();
   // start fetching the staff screens now rather than at the first tap
   if (isStaff()) supervisorScreens().catch(() => {});
@@ -3461,6 +3462,7 @@ async function signOut(notice = '') {
   stopTick();
   clock = null;
   session = null;
+  showPhotos(false);
   clearReadCache();
   try {
     await logout();

@@ -19,7 +19,7 @@ export function standInPage({ data = () => 'a1', value = 'K7Q2MX' } = {}) {
       addEventListener: (_type, handler) => handlers.push(handler),
       setAttribute() {}, removeAttribute() {},
       after() {}, prepend() {}, append() {}, remove() {},
-      focus() {}, select() {},
+      focus() {}, select() {}, click() {},
     };
     Object.defineProperty(made, 'firstElementChild', { get: () => element() });
     return made;

@@ -7,7 +7,8 @@
 // too -- the same arrangement src/ownerScreens.js and src/versus/ have. The
 // signed-in account stays in app.js: these screens read it with account()
 // and, when an account is deleted, drop it with forgetAccount().
-import { AVATARS, avatarEmoji } from './avatars.js';
+import { avatarEmoji } from './avatars.js';
+import { PHOTO_SIDE, PHOTO_TYPES, openCrop } from './profilePhoto.js';
 import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from './ownerPassword.js';
 import { milestones, weekSummary } from './profileWeek.js';
 import { SECURITY_REPORT_URL } from './common.js';
@@ -434,12 +435,11 @@ export function createProfileScreens(deps) {
   // they think somebody else has their Quiz Code: end the others, keep this
   // one. The server asks for the Quiz Code first, so a stolen session alone
   // cannot sign the real player out (#270).
-  // Choosing the icon shown on the profile and the leaderboard (#272). The
-  // account stores a key from a fixed set of fifteen; nothing a player types
-  // reaches a screen this way.
+  // The icon shown on the profile and the leaderboard (#272): a photo the
+  // owner approved, or the animal the account kept from Season 1.
   function paintProfileAvatar(root, key) {
     const mark = root?.querySelector('#profile-avatar-mark');
-    if (mark) mark.textContent = avatarEmoji(key);
+    if (mark) mark.innerHTML = avatarEmoji(key);
     const pick = root?.querySelector('#pf-pick-avatar');
     if (pick) {
       pick.hidden = Boolean(avatarEmoji(key));
@@ -447,7 +447,7 @@ export function createProfileScreens(deps) {
     }
   }
 
-  function showAvatarPicker(chosen = undefined, message = null) {
+  function showAvatarPicker() {
     stopQuizClock();
     const view = labPage(`
       <section class="lab-screen">
@@ -457,45 +457,134 @@ export function createProfileScreens(deps) {
               deck picker and the leaderboard use, in the same place: first. */ ''}
         ${backLink('av-back')}
         <p class="lab-eyebrow">${esc(t('Profile'))}</p>
-        <h1 class="lab-title">${esc(t('Choose a profile icon'))}</h1>
+        <h1 class="lab-title">${esc(t('Profile icon'))}</h1>
         <p class="lab-intro">${esc(t('Shown on your profile and the leaderboard.'))}</p>
-        <div class="avatar-grid" id="av-grid" role="group" aria-label="${esc(t('Choose a profile icon'))}">
-          ${AVATARS.map(([key, glyph]) => `
-            <button type="button" class="avatar-pick" data-avatar="${esc(key)}" aria-pressed="false" aria-label="${esc(key)}">${glyph}</button>`).join('')}
+        <div id="av-mine"><p class="lab-intro" role="status">${esc(t('Loading\u2026'))}</p></div>
+        <div class="av-crop" id="av-crop" hidden>
+          <canvas id="av-canvas" width="${PHOTO_SIDE}" height="${PHOTO_SIDE}" tabindex="0" role="img" aria-label="${esc(t('Your photo. Drag it, or use the arrow keys, to move it.'))}"></canvas>
+          <p class="auth-note">${esc(t('Drag the photo to move it.'))}</p>
+          <label class="field" id="av-zoom-field"><span>${esc(t('Zoom'))}</span>
+            <input id="av-zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+          <div class="tc-acts">
+            <button id="av-send" class="primary" type="button">${esc(t('Send'))}</button>
+            <button id="av-cancel" class="ghost" type="button">${esc(t('Cancel'))}</button>
+          </div>
         </div>
         <p class="notice" id="av-said" role="status" hidden></p>
-        <button id="av-none" class="ghost" type="button">${esc(t('No icon'))}</button>
+        <div id="av-pick">
+          <input id="av-file" class="sr-only" type="file" accept="${PHOTO_TYPES.join(',')}" tabindex="-1" aria-hidden="true">
+          <button id="av-choose" class="primary" type="button">${esc(t('Choose a photo'))}</button>
+          <p class="auth-note">${esc(t('JPG, PNG or WebP, up to 10 MB and at least 256 × 256 pixels. You can send 3 photos a day.'))}</p>
+          <p class="auth-note">${esc(t('The owner looks at every photo before others see it. Only people signed in see photos.'))}</p>
+          <button id="av-none" class="ghost" type="button" hidden>${esc(t('No icon'))}</button>
+        </div>
       </section>
-    `, 'profile', () => showAvatarPicker(chosen, message));
+    `, 'profile', () => showAvatarPicker());
 
-    const said = view.querySelector('#av-said');
-    const mark = (key) => {
-      view.querySelectorAll('.avatar-pick').forEach((button) => {
-        button.setAttribute('aria-pressed', String(button.dataset.avatar === key));
-      });
-    };
+    const at = (id) => view.querySelector(id);
+    view.querySelector('#av-back').addEventListener('click', () => showProfile('settings'));
+    const said = at('#av-said');
+    const file = at('#av-file');
+    const box = at('#av-mine');
     const tell = (text, done = false) => {
-      said.hidden = false;
+      said.hidden = !text;
       said.classList.toggle('done', done);
       said.textContent = text;
     };
-    if (message) tell(message, true);
 
-    // what the account already has, so the row in use shows as pressed
-    mark(chosen === undefined ? (account()?.avatar ?? null) : chosen);
+    let have = null;
+    const tile = (key, words) => `<button type="button" class="avatar-pick" data-avatar="${esc(key)}" aria-pressed="${have.avatar === key}"><span class="av-face" aria-hidden="true">${avatarEmoji(key)}</span><small>${esc(t(words))}</small></button>`;
+    const paint = (state) => {
+      if (!state) {
+        box.innerHTML = `<p class="notice" role="status">${esc(t('Could not load your icon.'))}</p>`;
+        return;
+      }
+      have = state;
+      if (account()) account().avatar = have.avatar;
+      box.innerHTML = `
+        ${have.photo || have.legacy ? `<div class="avatar-grid" role="group" aria-label="${esc(t('Your icons'))}">
+          ${have.photo ? tile(have.photo, 'Your photo') : ''}${have.legacy ? tile(have.legacy, 'Season 1 icon') : ''}</div>` : ''}
+        ${have.waiting ? `<div class="av-wait"><span class="av-face" aria-hidden="true">${avatarEmoji(have.waiting)}</span>
+          <p><b>${esc(t('Waiting for the owner'))}</b><br>${esc(t('Until then, others see the icon you have now.'))}</p>
+          <button id="av-withdraw" class="pf-pick" type="button">${esc(t('Take it back'))}</button></div>` : ''}
+        ${have.declined ? `<p class="lab-intro">${esc(t('Your last photo was not approved. You can send another one.'))}</p>` : ''}
+        ${have.photo ? `<button id="av-delete" class="pf-pick" type="button">${esc(t('Delete my photo'))}</button>` : ''}`;
+      at('#av-none').hidden = !have.avatar;
+    };
+    const failed = (result) => tell(result.reason ? t(result.reason) : t('That did not work.'));
 
     const save = async (key) => {
       const result = await apiSend('PUT', '/auth/avatar', { avatar: key });
-      if (!result.ok) { tell(result.reason || t('That did not work.')); return; }
-      if (account()) account().avatar = key;
-      mark(key);
+      if (!result.ok) { failed(result); return; }
+      paint({ ...have, avatar: key });
       tell(key === null ? t('Icon removed.') : t('Icon saved.'), true);
     };
-    view.querySelectorAll('.avatar-pick').forEach((button) => {
-      button.addEventListener('click', () => save(button.dataset.avatar));
+    const change = async (method, path, done) => {
+      const result = await apiSend(method, path);
+      if (!result.ok) { failed(result); return; }
+      paint(result.data);
+      tell(t(done), true);
+    };
+    box.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.avatar) save(button.dataset.avatar);
+      else if (button.id === 'av-withdraw') change('POST', '/profile-photo/withdraw', 'Your photo was taken back.');
+      else if (button.id === 'av-delete') change('DELETE', '/profile-photo', 'Your photo was deleted.');
     });
-    view.querySelector('#av-none').addEventListener('click', () => save(null));
-    view.querySelector('#av-back').addEventListener('click', () => showProfile('settings'));
+
+    let crop = null;
+    const closeCrop = () => {
+      crop?.close();
+      crop = null;
+      at('#av-crop').hidden = true;
+      at('#av-pick').hidden = false;
+      file.value = '';
+    };
+    at('#av-choose').addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const picked = file.files?.[0];
+      if (!picked) return;
+      tell('');
+      try {
+        crop = await openCrop(picked, at('#av-canvas'));
+      } catch (error) {
+        closeCrop();
+        tell(t(error.message));
+        return;
+      }
+      const zoom = at('#av-zoom');
+      zoom.max = String(crop.most);
+      zoom.value = '1';
+      at('#av-zoom-field').hidden = crop.most <= 1;
+      at('#av-crop').hidden = false;
+      at('#av-pick').hidden = true;
+      at('#av-canvas').focus({ preventScroll: true });
+    });
+    at('#av-zoom').addEventListener('input', (event) => crop?.zoom(Number(event.target.value)));
+    at('#av-cancel').addEventListener('click', () => { closeCrop(); tell(''); });
+    at('#av-send').addEventListener('click', async () => {
+      if (!crop) return;
+      const send = at('#av-send');
+      send.disabled = true;
+      let image;
+      try {
+        image = await crop.encode();
+      } catch (error) {
+        tell(t(error.message));
+        send.disabled = false;
+        return;
+      }
+      const result = await apiSend('POST', '/profile-photo', { image });
+      send.disabled = false;
+      if (!result.ok) { failed(result); return; }
+      closeCrop();
+      paint(result.data);
+      // the owner's own photo needs no answer
+      tell(t(result.data.waiting ? 'Sent. The owner will look at it.' : 'Icon saved.'), true);
+    });
+    at('#av-none').addEventListener('click', () => save(null));
+    api('/profile-photo').then((state) => { if (view.isConnected !== false) paint(state); });
     return view;
   }
 
@@ -718,9 +807,8 @@ export function createProfileScreens(deps) {
     return view;
   }
 
-  // Choose my own password (#612, owner decision 2026-12-10). Owner only:
-  // a drawn Quiz Code is short so a player can remember it, and the owner
-  // account can do far more than a player's. Behind the same re-entry gate
+  // Choose my own password (#612). The owner's alone at first; every
+  // account's since 2026-12-25, and nobody has to. Behind the same re-entry gate
   // as changing the code; the server ends every other session and keeps
   // this device signed in. The password is typed here, sent once and shown
   // nowhere. One form with the username in it, so a password manager can
@@ -731,7 +819,8 @@ export function createProfileScreens(deps) {
       <section class="lab-screen">
         <p class="lab-eyebrow">${esc(t('Settings'))}</p>
         <h1 class="lab-title">${esc(t('Choose my own password'))}</h1>
-        <p class="lab-intro">${esc(t('Your password takes the place of your Quiz Code. The old code stops working at once.'))}</p>
+        <p class="lab-intro">${esc(t('This is optional. Your password takes the place of your Quiz Code. The old code stops working at once.'))}</p>
+        <p class="lab-intro">${esc(t('To go back to a Quiz Code, tap Change Quiz Code in Settings.'))}</p>
         <p class="lab-intro">${esc(t('Every other phone or computer signed in to your account is signed out. This one stays.'))}</p>
         <form id="choose-password-form" autocomplete="on">
           <label class="field"><span>${esc(t('Username'))}</span>
@@ -912,7 +1001,7 @@ export function createProfileScreens(deps) {
         <span><strong>${esc(t('Change Quiz Code'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
       </button>
-      <button id="profile-choose-password" class="lab-choice" type="button" hidden>
+      <button id="profile-choose-password" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.accessRecovery}</span>
         <span><strong>${esc(t('Choose my own password'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
@@ -946,8 +1035,7 @@ export function createProfileScreens(deps) {
     panel.querySelector('#profile-avatar').addEventListener('click', () => showAvatarPicker());
     panel.querySelector('#profile-signout-others').addEventListener('click', showSignOutOthers);
     panel.querySelector('#profile-change-code').addEventListener('click', showChangeCode);
-    const choosePassword = panel.querySelector('#profile-choose-password');
-    choosePassword.addEventListener('click', showChoosePassword);
+    panel.querySelector('#profile-choose-password').addEventListener('click', showChoosePassword);
     panel.querySelector('#profile-color-vision').addEventListener('click', () => showColorVision());
     panel.querySelector('#profile-delete').addEventListener('click', showDeleteAccount);
     // One account in the whole app is the owner's. For everybody else the
@@ -975,8 +1063,6 @@ export function createProfileScreens(deps) {
     const me = await api('/auth/me');
     if (me?.is_owner) owner.hidden = false;
     else if (me) supervisor.hidden = false;
-    // #612: only the owner may trade the drawn code for a password
-    if (me?.is_owner) choosePassword.hidden = false;
   }
 
   return { showProfile, showColorVision };

@@ -153,7 +153,7 @@ const FORGOT_ES = {
 // docs/player-manual/build_pdf.py into assets/manual/.
 // Bump MANUAL_VERSION whenever the PDFs are rebuilt, so a phone that opened
 // an older manual doesn't keep showing it from its cache.
-const MANUAL_VERSION = '2026-12-24-prize';
+const MANUAL_VERSION = '2026-12-25-photos';
 
 // What the app keeps about a player, and for how long: a plain page in each
 // language, opened in a new tab like the manual.
@@ -199,9 +199,9 @@ export function createAuthPanel(container, onContinueAsGuest, onLoggedIn) {
         <p class="auth-eyebrow">Log in</p>
         <label class="sr-only" for="login-username-input">${forgotText('Username')}</label>
         <input id="login-username-input" class="glass-input" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${forgotText('Your username')}">
-        <label class="sr-only" for="login-id-input">Quiz Code</label>
+        <label class="sr-only" for="login-id-input">Quiz Code or password</label>
         <div class="code-field">
-          <input id="login-id-input" class="glass-input" type="password" name="quiz-code" autocomplete="current-password" placeholder="Your Quiz Code">
+          <input id="login-id-input" class="glass-input" type="password" name="quiz-code" autocomplete="current-password" placeholder="Quiz Code or password">
           <button id="auth-show-code-btn" class="code-eye" type="button" aria-pressed="false" aria-label="${forgotText('Show Quiz Code')}">${forgotText('Show')}</button>
         </div>
         <button id="auth-login-btn" class="primary" type="submit">Log in with Quiz Code</button>

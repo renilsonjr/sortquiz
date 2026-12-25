@@ -8,6 +8,7 @@
 // Employee check, two tools on Home, live in supervisorChecks.js.
 import { createSupervisorChecks } from './supervisorChecks.js';
 import { createChartChangeScreens } from './chartChangeScreens.js';
+import { createPhotoReviewScreens } from './photoReviewScreens.js';
 import { noticeBoardMarkup } from './noticeBoard.js';
 
 export function createSupervisorScreens(deps) {
@@ -27,6 +28,8 @@ export function createSupervisorScreens(deps) {
     labPage, t, esc, language, api, apiSend, apiSendOwner, backLink, stopQuizClock,
     isOwner, refreshChart, showHome: () => showHome(),
   });
+
+  const photos = createPhotoReviewScreens({ labPage, t, esc, api, apiSendOwner, backLink, stopQuizClock });
 
   // Who is being tested, kept while the page is open so the supervisor
   // types it once for a person who takes two tests. Never stored on the
@@ -319,7 +322,7 @@ export function createSupervisorScreens(deps) {
             <p class="oh-line" id="oh-line" hidden></p>
           </div>
         </div>
-        ${owner ? '<section class="oh-sec" id="oh-changes" hidden></section>' : ''}
+        ${owner ? '<section class="oh-sec" id="oh-changes" hidden></section><section class="oh-sec" id="oh-photos" hidden></section>' : ''}
         <section class="oh-sec">
           <div class="oh-sec-head"><h2>${esc(t('Notice board'))}</h2>${owner ? `<button id="oh-new-notice" class="oh-link oh-link-gold" type="button">+ ${esc(t('New notice'))}</button>` : ''}</div>
           <div class="sv-stack" id="sv-notices"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
@@ -355,6 +358,7 @@ export function createSupervisorScreens(deps) {
     view.querySelector('#sv-go-changes').addEventListener('click', () => changes.showChanges());
     if (owner) {
       changes.fillWaiting(view.querySelector('#oh-changes'));
+      photos.fillWaiting(view.querySelector('#oh-photos'));
       view.querySelector('#oh-new-notice').addEventListener('click', () => showOwnerNotices());
       view.querySelector('#oh-board-open').addEventListener('click', () => showLeaderboard());
       fillPodium(view.querySelector('#home-podium'));

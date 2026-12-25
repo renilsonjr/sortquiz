@@ -64,7 +64,7 @@ test('#381 the dead avatar slot is gone', () => {
   // ever wrote to -- paintProfileAvatar fills #profile-avatar-mark, in the
   // identity card. Checked across every source file before removing it.
   assert.doesNotMatch(js, /profile-avatar-now/);
-  assert.match(js, /mark\.textContent = avatarEmoji\(key\)/);
+  assert.match(js, /mark\.innerHTML = avatarEmoji\(key\)/);
   assert.match(js, /#profile-avatar-mark/);
 });
 

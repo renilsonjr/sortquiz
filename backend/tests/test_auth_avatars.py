@@ -28,11 +28,6 @@ class AvatarListTests(unittest.TestCase):
         for key in avatars.KEYS:
             self.assertRegex(key, r"^[a-z][a-z_]{1,14}$", key)
 
-    def test_only_a_listed_key_is_allowed(self):
-        self.assertTrue(avatars.is_allowed(avatars.KEYS[0]))
-        for refused in ("", None, "dragon", "FOX", "fox ", "🦊", "fox;drop"):
-            self.assertFalse(avatars.is_allowed(refused), repr(refused))
-
 
 @unittest.skipUnless(
     settings.environment_has_test_url(),
@@ -56,10 +51,17 @@ class AvatarRouteTests(unittest.TestCase):
         self.conn = migrate.connect(self.conninfo)
         self.addCleanup(self.conn.close)
 
-    def _player(self, username="icon_picker"):
+    def _player(self, username="icon_picker", legacy=None):
         client = TestClient(self.app, headers=BROWSER)
         body = client.post("/api/auth/register", json={"username": username}).json()
         client.post("/api/auth/login", json={"username": username, "login_id": body["login_id"]})
+        if legacy is not None:
+            migrate.execute(
+                self.conn,
+                "UPDATE accounts SET avatar = %s, legacy_avatar = %s WHERE id = %s",
+                (legacy, legacy, body["account_id"]),
+            )
+            self.conn.commit()
         return client, body["account_id"]
 
     def _stored(self, account_id):
@@ -72,25 +74,24 @@ class AvatarRouteTests(unittest.TestCase):
         self.assertIsNone(self._stored(account_id))
         self.assertIsNone(client.get("/api/auth/me").json()["avatar"])
 
-    def test_choosing_one_stores_its_key_and_reports_it_back(self):
-        client, account_id = self._player()
-        chosen = avatars.KEYS[3]
-        answer = client.put(ROUTE, json={"avatar": chosen})
-        self.assertEqual(answer.status_code, 204, answer.text)
-        self.assertEqual(self._stored(account_id), chosen)
-        self.assertEqual(client.get("/api/auth/me").json()["avatar"], chosen)
-
-    def test_changing_it_replaces_the_old_one(self):
-        client, account_id = self._player()
-        client.put(ROUTE, json={"avatar": avatars.KEYS[0]})
-        client.put(ROUTE, json={"avatar": avatars.KEYS[1]})
-        self.assertEqual(self._stored(account_id), avatars.KEYS[1])
-
-    def test_clearing_it_is_allowed(self):
-        client, account_id = self._player()
-        client.put(ROUTE, json={"avatar": avatars.KEYS[0]})
+    def test_the_season_1_icon_can_be_taken_off_and_put_back(self):
+        fox = avatars.KEYS[0]
+        client, account_id = self._player(legacy=fox)
         self.assertEqual(client.put(ROUTE, json={"avatar": None}).status_code, 204)
         self.assertIsNone(self._stored(account_id))
+        answer = client.put(ROUTE, json={"avatar": fox})
+        self.assertEqual(answer.status_code, 204, answer.text)
+        self.assertEqual(self._stored(account_id), fox)
+        self.assertEqual(client.get("/api/auth/me").json()["avatar"], fox)
+
+    def test_nobody_can_take_an_icon_they_did_not_have(self):
+        client, account_id = self._player(legacy=avatars.KEYS[0])
+        newcomer, newcomer_id = self._player("new_player")
+        for who in (client, newcomer):
+            answer = who.put(ROUTE, json={"avatar": avatars.KEYS[1]})
+            self.assertEqual(answer.status_code, 422, answer.text)
+        self.assertEqual(self._stored(account_id), avatars.KEYS[0])
+        self.assertIsNone(self._stored(newcomer_id))
 
     def test_a_key_that_is_not_on_the_list_is_refused(self):
         client, account_id = self._player()
@@ -102,16 +103,6 @@ class AvatarRouteTests(unittest.TestCase):
     def test_a_stranger_cannot_set_one(self):
         anon = TestClient(self.app, headers=BROWSER)
         self.assertEqual(anon.put(ROUTE, json={"avatar": avatars.KEYS[0]}).status_code, 401)
-
-    def test_one_account_cannot_set_another_s(self):
-        # there is no account id in the route: it always acts on the session's
-        # own account, so this is the whole of that guarantee
-        first, first_id = self._player("first_player")
-        second, second_id = self._player("second_player")
-        first.put(ROUTE, json={"avatar": avatars.KEYS[0]})
-        second.put(ROUTE, json={"avatar": avatars.KEYS[1]})
-        self.assertEqual(self._stored(first_id), avatars.KEYS[0])
-        self.assertEqual(self._stored(second_id), avatars.KEYS[1])
 
 
 if __name__ == "__main__":

@@ -23,7 +23,8 @@ from backend.sweep_interval import SweepInterval
 from backend.ranked import engine as ranked_engine
 from backend.routers import (
     auth, chart_changes as chart_changes_router, feedback as feedback_router,
-    handler as handler_router, loader as loader_router, ranked, ranked_owner, ranked_season,
+    handler as handler_router, loader as loader_router,
+    profile_photos as profile_photos_router, ranked, ranked_owner, ranked_season,
     ranked_support, recovery_messages as recovery_messages_router,
     supervisor as supervisor_router,
     versus as versus_router,
@@ -161,6 +162,7 @@ def create_app() -> FastAPI:
     application.include_router(versus_router.router)
     application.include_router(supervisor_router.router)
     application.include_router(chart_changes_router.router)
+    application.include_router(profile_photos_router.router)
 
     @application.exception_handler(TokenUnavailable)
     @application.exception_handler(PoolTimeout)

@@ -16,7 +16,7 @@ _LEGACY_ALPHABET = set("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
 _LEGACY_LENGTH = 16
 # Quiz Codes from 2026-11-25: one English word and two digits.
 _WORD_CODE = re.compile(r"[a-z]{3,8}[0-9]{2}")
-# A password the owner chose (#612), in place of a drawn code. Long enough
+# A password the person chose (#612), in place of a drawn code. Long enough
 # that it is never mistaken for a word code, and short enough to fit the
 # sign-in request.
 CHOSEN_MIN_LENGTH = 12
@@ -41,8 +41,26 @@ def _chosen_shape(login_id: str) -> str:
     return unicodedata.normalize("NFC", login_id).strip()
 
 
+# What a guesser tries first and the other rules let through: one of these
+# words, once or repeated, with only digits and signs around it.
+_COMMON_WORDS = (
+    "password", "passcode", "contrasena", "contraseña", "qwerty", "qwertyuiop",
+    "iloveyou", "teamo", "welcome", "bienvenido", "letmein", "admin", "administrator",
+    "sortquiz", "quizcode", "quizcup", "saddlebrook", "twilight",
+)
+_RUNS = ("0123456789" * 7, "abcdefghijklmnopqrstuvwxyz" * 3, "qwertyuiopasdfghjklzxcvbnm" * 3)
+
+
+def _is_common(chosen: str) -> bool:
+    lowered = chosen.lower()
+    letters = "".join(ch for ch in lowered if ch.isalpha())
+    if any(letters and letters == word * (len(letters) // len(word)) for word in _COMMON_WORDS):
+        return True
+    return any(lowered in run or lowered in run[::-1] for run in _RUNS)
+
+
 class WeakPassword(ValueError):
-    """The password the owner chose breaks a rule; the message says which."""
+    """The password the person chose breaks a rule; the message says which."""
 
 
 def check_chosen_password(password: str, username: str) -> str:
@@ -50,7 +68,7 @@ def check_chosen_password(password: str, username: str) -> str:
 
     The rules (#612): 12 to 64 characters, not the shape of a drawn Quiz
     Code (those ignore case and dashes, and a password must not), and not
-    built around the username.
+    built around the username, and not one everybody tries first.
     """
     chosen = _chosen_shape(password or "")
     if len(chosen) < CHOSEN_MIN_LENGTH:
@@ -64,6 +82,8 @@ def check_chosen_password(password: str, username: str) -> str:
         raise WeakPassword("Leave your username out of the password.")
     if len(set(chosen)) < 5:
         raise WeakPassword("Use more different characters.")
+    if _is_common(chosen):
+        raise WeakPassword("That password is too easy to guess. Choose something else.")
     return chosen
 
 
@@ -73,13 +93,13 @@ def normalize_login_id(login_id: str) -> str:
     Dashes, spaces and case do not matter, so ``Banana-48``, ``banana 48``
     and ``banana48`` are the same code. A 16-character code from before
     2026-11-25 keeps its old rules (uppercase Crockford base32). A longer
-    string that is neither is read as a password the owner chose, and is
+    string that is neither is read as a password the person chose, and is
     returned as typed. Anything else raises ``ValueError``.
     """
     code = _code_shape(login_id)
     if code is not None:
         return code
-    # Anything else long enough may be a password the owner chose (#612):
+    # Anything else long enough may be a password the person chose (#612):
     # kept as typed, case and spaces included.
     chosen = _chosen_shape(login_id)
     if CHOSEN_MIN_LENGTH <= len(chosen) <= CHOSEN_MAX_LENGTH:

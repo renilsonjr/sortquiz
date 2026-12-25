@@ -16,6 +16,7 @@
 <link rel="modulepreload" href="src/attemptClient.js">
 <link rel="modulepreload" href="src/auth.js">
 <link rel="modulepreload" href="src/avatars.js">
+<link rel="modulepreload" href="src/profilePhoto.js">
 <link rel="modulepreload" href="src/belts.js">
 <link rel="modulepreload" href="src/chart.js?v=chart-destination-20261108-r2">
 <link rel="modulepreload" href="src/chartChanges.js">
@@ -218,8 +219,8 @@
   .security-badge-link { display: inline-block; border-radius: 6px; line-height: 0; }
   .security-badge-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   .security-badge { display: block; width: 150px; height: 50px; border-radius: 4px; }
-  /* The fifteen profile icons (#272): a tappable grid, 48px targets. */
-  .avatar-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 4px 0 10px; }
+  /* The icons an account has (#272): its photo and its Season 1 animal. */
+  .avatar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 4px 0 10px; }
   .avatar-pick { min-height: 56px; font-size: 26px; line-height: 1; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); cursor: pointer; }
   .avatar-pick[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
   .avatar-pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
@@ -232,6 +233,30 @@
   /* The profile keeps the podium's size, which is what the owner asked for. */
   .pf-avatar:not(:empty) { display: block; font-size: 36px; line-height: 1; margin: 0 0 2px; }
   .board-avatar { margin-right: 8px; font-size: 22px; line-height: 1; vertical-align: -3px; }
+  /* A photo fills whatever circle or square the letter would sit in. */
+  .avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+  .pf-avatar .avatar-photo { width: 64px; height: 64px; border-radius: 50%; }
+  .board-avatar .avatar-photo { display: inline-block; width: 26px; height: 26px; border-radius: 50%; vertical-align: middle; }
+  .avatar-pick { display: grid; justify-items: center; gap: 6px; padding: 12px 8px; color: var(--ink); font-family: inherit; }
+  .avatar-pick small { font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .av-face, .ph-face { display: grid; flex: none; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; font-size: 44px; line-height: 1; }
+  .av-wait { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; margin: 4px 0 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+  .av-wait p { margin: 0; font-size: 14px; line-height: 1.4; }
+  .av-wait .pf-pick { grid-column: 1 / -1; justify-self: start; margin-top: 0; }
+  .av-crop { display: grid; justify-items: center; gap: 10px; }
+  .av-crop[hidden] { display: none; }
+  .av-crop canvas { width: min(256px, 100%); height: auto; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--gold); touch-action: none; cursor: grab; }
+  .av-crop canvas:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+  .av-crop .field, .av-crop .tc-acts { width: 100%; }
+  .av-crop input[type="range"] { min-height: 44px; padding: 0; border: 0; background: none; accent-color: var(--gold); }
+  #av-pick { display: grid; gap: 12px; }
+  #av-pick[hidden] { display: none; }
+  #av-pick .auth-note { margin: 0; }
+  .ph-who { display: flex; align-items: center; gap: 14px; }
+  .ph-card .ph-face { width: 112px; height: 112px; }
+  .ph-who b { display: block; font-size: 18px; overflow-wrap: anywhere; }
+  .ph-who small { color: var(--muted); font-size: 13px; }
+  .ph-one button { width: 100%; margin: 0; }
   .warn { margin: 0; color: var(--muted); font-size: 13px; }
 
   .field { display: flex; flex-direction: column; gap: 6px; }
