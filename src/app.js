@@ -989,7 +989,7 @@ function nextBadgeName(badge) {
 
 // The owner's red numbers. Any write may have answered something that was
 // waiting, so apiSend asks for them again.
-const ownerNews = createOwnerNews({ api, apiSend, t, isOwner, root: app });
+const ownerNews = createOwnerNews({ api, apiSend, t, isOwner, isSupervisor, root: app });
 
 // A screen that calls this shows its own "could not load" notice when the
 // answer is null. An unreachable server (stopped, no network, a phone that

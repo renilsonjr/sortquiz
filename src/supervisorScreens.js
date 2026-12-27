@@ -4,12 +4,14 @@
 // Play (#564) puts Quiz Cup, Handler and Versus behind one tab so the dock
 // keeps five. Home (#565) is a welcome and the notice board the owner
 // writes. Tests (#566, #567) is where a supervisor gives a test. Social
-// (#568) is the feed supervisors and the owner share. Car check and
+// (#568) is what supervisors and the owner share: a chat (#667, in
+// socialChat.js) and the feed of posts. Car check and
 // Employee check, two tools on Home, live in supervisorChecks.js.
 import { createSupervisorChecks } from './supervisorChecks.js';
 import { createChartChangeScreens } from './chartChangeScreens.js';
 import { createPhotoReviewScreens } from './photoReviewScreens.js';
 import { noticeBoardMarkup } from './noticeBoard.js';
+import { createSocialChat } from './socialChat.js';
 
 export function createSupervisorScreens(deps) {
   const {
@@ -464,16 +466,36 @@ export function createSupervisorScreens(deps) {
       </article>`;
   }
 
-  function showSocial({ back = null, said = '', bad = false } = {}) {
+  //
+  // Two tabs, one way in: Social opens on the chat.
+  function socialHead(active, back) {
+    return `${back ? backLink('social-back') : ''}
+        <div class="so-head">
+          <h1 class="lab-title tab-title">${esc(t('Sort Social'))}</h1>
+          <span class="sv-seg" role="group" aria-label="${esc(t('Sort Social'))}">
+            <button type="button" class="sv-seg-btn" id="social-tab-posts" aria-pressed="${active === 'posts'}">${esc(t('Posts'))}</button>
+            <button type="button" class="sv-seg-btn" id="social-tab-chat" aria-pressed="${active === 'chat'}">${esc(t('Chat'))}</button>
+          </span>
+        </div>`;
+  }
+  function wireSocialHead(view, back) {
+    if (back) view.querySelector('#social-back').addEventListener('click', back);
+    view.querySelector('#social-tab-posts').addEventListener('click', () => showPosts({ back }));
+    view.querySelector('#social-tab-chat').addEventListener('click', () => chat.showChat({ back }));
+  }
+  const chat = createSocialChat({
+    labPage, t, esc, language, api, apiSend, apiSendOwner, account, avatarEmoji, stopQuizClock,
+    socialHead, wireSocialHead,
+  });
+  const showSocial = ({ back = null } = {}) => chat.showChat({ back });
+
+  function showPosts({ back = null, said = '', bad = false } = {}) {
     stopQuizClock();
     const tab = back ? 'profile' : 'social';
-    const again = (extra = {}) => showSocial({ back, ...extra });
+    const again = (extra = {}) => showPosts({ back, ...extra });
     const view = labPage(`
       <section class="lab-screen">
-        ${back ? backLink('social-back') : ''}
-        <p class="lab-eyebrow">${esc(t('Supervisors'))}</p>
-        <h1 class="lab-title tab-title">${esc(t('Sort Social'))}</h1>
-        <p class="lab-intro tab-intro">${esc(t('Only supervisors and the app owner are here. Players do not see it.'))}</p>
+        ${socialHead('posts', back)}
         ${said ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(said)}</p></div>` : ''}
         <div class="sv-compose">
           <label class="sr-only" for="social-body">${esc(t('New post'))}</label>
@@ -493,14 +515,14 @@ export function createSupervisorScreens(deps) {
       </section>
     `, tab, () => again());
     newsSeen('social');
-    if (back) view.querySelector('#social-back').addEventListener('click', back);
+    wireSocialHead(view, back);
 
     // -- writing a post ------------------------------------------------
     const body = view.querySelector('#social-body');
     const who = view.querySelector('#social-who');
     const composeSaid = view.querySelector('#social-said');
     const paintVisibility = () => {
-      view.querySelectorAll('.sv-seg-btn').forEach((button) => {
+      view.querySelectorAll('[data-visibility]').forEach((button) => {
         button.setAttribute('aria-pressed', String(button.dataset.visibility === draft.visibility));
       });
       who.textContent = draft.visibility === 'public'
@@ -509,7 +531,7 @@ export function createSupervisorScreens(deps) {
     };
     paintVisibility();
     body.addEventListener('input', () => { draft.body = body.value; });
-    view.querySelectorAll('.sv-seg-btn').forEach((button) => {
+    view.querySelectorAll('[data-visibility]').forEach((button) => {
       button.addEventListener('click', () => { draft.visibility = button.dataset.visibility; paintVisibility(); });
     });
     const postButton = view.querySelector('#social-post');
@@ -673,11 +695,11 @@ export function createSupervisorScreens(deps) {
         <button id="social-go" class="ghost owner-danger" type="button">${esc(t('Remove'))}</button>
       </section>
     `, tab, () => confirmRemove({ back, title, item, path, done, note }));
-    view.querySelector('#social-keep').addEventListener('click', () => showSocial({ back }));
+    view.querySelector('#social-keep').addEventListener('click', () => showPosts({ back }));
     view.querySelector('#social-go').addEventListener('click', async (event) => {
       event.currentTarget.disabled = true;
       const sent = await apiSendOwner('DELETE', path);
-      showSocial({
+      showPosts({
         back,
         said: sent.ok ? done : `${sent.reason || t('That did not work.')} ${t('Nothing was changed.')}`,
         bad: !sent.ok,

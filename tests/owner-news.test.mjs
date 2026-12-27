@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createOwnerNews, newsPlaces } from '../src/ownerNews.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const COUNTS = { photos: 2, changes: 1, supervisors: 1, messages: 1, cases: 0, ties: 0, accounts: 2, social: 3, feedback: 1 };
+const COUNTS = { photos: 2, changes: 1, supervisors: 1, messages: 1, cases: 0, ties: 0, accounts: 2, social: 3, feedback: 1, chat: 2 };
 
 // A page with every place a number can go, and the marks laid on it.
 function page() {
@@ -42,7 +42,10 @@ function setUp(answers, { owner = true } = {}) {
 
 test('the way to a tool adds up what waits in the tools behind it', () => {
   const places = Object.fromEntries(newsPlaces(COUNTS));
-  assert.equal(places['[data-nav="home"]'], 4);
+  assert.equal(places['[data-nav="home"]'], 1);
+  // Sort Social's two tabs, and the two ways in
+  assert.deepEqual([places['#social-tab-posts'], places['#social-tab-chat']], [3, 2]);
+  assert.deepEqual([places['#sv-go-social'], places['[data-nav="social"]']], [5, 5]);
   assert.equal(places['[data-nav="profile"]'], 7);
   assert.equal(places['#profile-owner'], 7);
   assert.equal(places['#owner-photos'], 2);
@@ -59,7 +62,7 @@ test('every place it marks is on the screens', () => {
 });
 
 test('nothing is drawn at zero, and a big number stays small', async () => {
-  const { news, shown } = setUp({ ...COUNTS, accounts: 250, social: 0 });
+  const { news, shown } = setUp({ ...COUNTS, accounts: 250, social: 0, chat: 0 });
   await news.refresh();
   assert.equal(shown()['#owner-accounts'], '99+');
   assert.ok(!('#sv-go-social' in shown()));
@@ -72,7 +75,7 @@ test('nobody but the owner asks for them or sees them', async () => {
   assert.deepEqual(calls, []);
   state.owner = true;
   await news.refresh();
-  assert.equal(shown()['#sv-go-social'], '3');
+  assert.equal(shown()['#sv-go-social'], '5');
   state.owner = false;
   news.paint();
   assert.deepEqual(shown(), {});
@@ -105,12 +108,36 @@ test('opening a list clears its number at once, and a late answer does not bring
   await first;
   const late = news.refresh({ force: true });
   const opened = news.seen('social');
-  assert.ok(!('#sv-go-social' in shown()));
+  assert.ok(!('#social-tab-posts' in shown()));
+  // the chat is not read by opening the posts
+  assert.equal(shown()['#sv-go-social'], '2');
   assert.equal(shown()['[data-nav="home"]'], '1');
   waiting[1](COUNTS);
   await Promise.all([late, opened]);
-  assert.ok(!('#sv-go-social' in shown()));
+  assert.ok(!('#social-tab-posts' in shown()));
+  // the chat is not read by opening the posts
+  assert.equal(shown()['#sv-go-social'], '2');
   assert.ok(calls.includes('POST /ranked/owner/news/social/seen'));
+});
+
+test('a supervisor asks for the chat alone, and an account change drops the old numbers', async () => {
+  const drawn = page();
+  const calls = [];
+  const who = { owner: false, supervisor: true };
+  const news = createOwnerNews({
+    api: async (path) => { calls.push(path); return path.startsWith('/supervisor') ? { chat: 4 } : COUNTS; },
+    apiSend: async () => ({ ok: true }), t: (words) => words, root: drawn.root, now: () => 0,
+    isOwner: () => who.owner, isSupervisor: () => who.supervisor,
+  });
+  await news.refresh();
+  assert.deepEqual(calls, ['/supervisor/social/messages/unread']);
+  assert.deepEqual(drawn.shown(), { '#social-tab-chat': '4', '#sv-go-social': '4', '[data-nav="social"]': '4' });
+  who.supervisor = false;
+  news.onScreen();
+  assert.deepEqual(drawn.shown(), {});
+  who.owner = true;
+  await news.refresh();
+  assert.equal(drawn.shown()['#social-tab-chat'], '2');
 });
 
 test('the three lists that only bring news say they were opened', () => {

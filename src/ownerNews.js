@@ -1,6 +1,9 @@
 // The red numbers on the owner's tools (backend/auth/owner_news.py): how many
 // things wait in each one, on the tool and on the way to it.
 //
+// A supervisor has one of them, the chat inside Sort Social (#667), and asks
+// for that one alone.
+//
 // The numbers are laid over a screen after it is drawn, so no screen waits
 // for them, and a failed read leaves the ones already there.
 const REFRESH_MS = 15000;
@@ -10,14 +13,19 @@ const TOOL_ROWS = {
   messages: '#owner-messages', ties: '#owner-select', cases: '#owner-cases', accounts: '#owner-accounts',
   photos: '#owner-photos', supervisors: '#owner-supervisors', feedback: '#owner-feedback',
 };
-const HOME_TILES = { social: '#sv-go-social', changes: '#sv-go-changes' };
+const HOME_TILES = { changes: '#sv-go-changes' };
+// Sort Social's two tabs. Together they are the number on the way in.
+const SOCIAL_TABS = { social: '#social-tab-posts', chat: '#social-tab-chat' };
+const CHAT_UNREAD = '/supervisor/social/messages/unread';
 
 export function newsPlaces(counts) {
   const of = (tool) => (Number.isInteger(counts?.[tool]) && counts[tool] > 0 ? counts[tool] : 0);
   const sum = (tools) => Object.keys(tools).reduce((total, tool) => total + of(tool), 0);
-  const [tools, home] = [sum(TOOL_ROWS), sum(HOME_TILES)];
+  const [tools, home, social] = [sum(TOOL_ROWS), sum(HOME_TILES), sum(SOCIAL_TABS)];
   return [
-    ...Object.entries({ ...TOOL_ROWS, ...HOME_TILES }).map(([tool, place]) => [place, of(tool)]),
+    ...Object.entries({ ...TOOL_ROWS, ...HOME_TILES, ...SOCIAL_TABS }).map(([tool, place]) => [place, of(tool)]),
+    ['#sv-go-social', social],
+    ['[data-nav="social"]', social],
     ['[data-nav="home"]', home],
     ['[data-nav="profile"]', tools],
     ['.lab-shell:has(.screen-profile) #top-settings', tools],
@@ -25,13 +33,16 @@ export function newsPlaces(counts) {
   ];
 }
 
-export function createOwnerNews({ api, apiSend, t, isOwner, root, now = () => Date.now() }) {
+export function createOwnerNews({ api, apiSend, t, isOwner, isSupervisor = () => false, root, now = () => Date.now() }) {
+  // which numbers this account has, or null for a player and a guest
+  const source = () => (isOwner() ? '/ranked/owner/news' : isSupervisor() ? CHAT_UNREAD : null);
   let counts = null;
+  let countedFor = null;
   let askedAt = -Infinity;
   let turn = 0;
 
   function paint() {
-    if (!isOwner()) counts = null;
+    if (source() === null || source() !== countedFor) counts = null;
     for (const [place, n] of newsPlaces(counts)) {
       const target = root.querySelector(place);
       if (!target) continue;
@@ -47,14 +58,17 @@ export function createOwnerNews({ api, apiSend, t, isOwner, root, now = () => Da
   }
 
   async function refresh({ force = false } = {}) {
-    if (!isOwner()) { counts = null; askedAt = -Infinity; return; }
-    if (!force && now() - askedAt < REFRESH_MS) return;
+    const path = source();
+    if (path === null) { counts = null; askedAt = -Infinity; return; }
+    if (!force && path === countedFor && now() - askedAt < REFRESH_MS) return;
     askedAt = now();
+    if (path !== countedFor) counts = null;
+    countedFor = path;
     turn += 1;
     const mine = turn;
-    const body = await api('/ranked/owner/news');
+    const body = await api(path);
     // an answer asked for before something changed is the old number
-    if (mine !== turn || !body || !isOwner()) return;
+    if (mine !== turn || !body || source() !== path) return;
     counts = body;
     paint();
   }
