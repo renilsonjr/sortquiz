@@ -4,6 +4,8 @@
 // (ranked_bank/bag_chart.py); this file draws the bag and holds the cards of
 // the Practice test. A test keeps the two lists the same.
 
+import { STATE_NAMES, STATE_NAMES_ES } from './chart.js?v=chart-destination-20261108-r2';
+
 // hub, sort, city, state, ZIP, belt
 export const BAG_ROWS = [
   ['SPRINGFIELD', 'SUNRISE', 'W SPRINGFIELD', 'MA', '01100', 'GOLD'],
@@ -44,6 +46,21 @@ export const BAG_ROWS = [
   ['NORTH BAY HUB', 'DAY', 'RICHMOND', 'CA', '94800', 'BROWN'],
   ['SADDLE BROOK', 'NIGHT', 'SADDLE BROOK', 'NJ', '07500', 'BLUE'],
 ];
+
+// The rows of the Sort chart's Bags tab that match what was typed. Every word
+// has to be found: the hub, the sort, the city, the belt, the state (its two
+// letters or its name in either language), or the start of the ZIP.
+export function searchBags(input = '') {
+  const plain = (value) => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const words = plain(input).split(/[\s,·]+/).filter(Boolean);
+  return BAG_ROWS.filter(([hub, sort, city, state, zip, belt]) => {
+    const names = plain([hub, sort, city, STATE_NAMES[state], STATE_NAMES_ES[state], belt].join(' '));
+    return words.every((word) => {
+      if (/^\d[\d-]*$/.test(word)) return zip.startsWith(word) || hub.includes(word);
+      return STATE_NAMES[word] ? state === word : names.includes(word);
+    });
+  });
+}
 
 // What it is, in words. The same in both languages: it is what the label says.
 export function hubBagTitle(bag) {
