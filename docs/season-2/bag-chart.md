@@ -12,7 +12,7 @@ Read from the owner's photo, 2026-12-10. 36 rows on the paper, plus one the owne
 | 6 | MMU9 AMAZON RET | MORNING | TETERBORO | NJ | 07608 | RED |
 | 7 | BAYONNE | NIGHT | BAYONNE | NJ | 07690 | RED |
 | 8 | ALBANY | NIGHT | ALBANY | NY | 12200 | GOLD |
-| 9 | BUFFALO HUB | NIGHT | BUFFALO | NY | 14200 | ORANGE |
+| 9 | BUFFALO HUB | NIGHT | BUFFALO | NY | 14200 | GOLD |
 | 10 | EAST ZONE REGIONAL HUB | SUNRISE | MIDDLETOWN | PA | 172030103 | YELLOW |
 | 11 | EAST ZONE REGIONAL HUB | NIGHT | MIDDLETOWN | PA | 172030503 | GREEN |
 | 12 | BETHLEHEM HUB | NIGHT | BETHLEHEM | PA | 18000 | GREEN |
@@ -43,3 +43,5 @@ Read from the owner's photo, 2026-12-10. 36 rows on the paper, plus one the owne
 | 37 | SADDLE BROOK (not on the paper; owner, 2026-12-10) | NIGHT | SADDLE BROOK | NJ | 07500 | BLUE |
 
 All 37 are Hard, without exception (owner, 2026-12-11).
+
+Row 9, Buffalo, was read as ORANGE until the owner corrected it to GOLD (2026-12-27).
