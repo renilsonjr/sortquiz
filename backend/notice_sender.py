@@ -6,7 +6,7 @@ gets it, the link to stop) is in English and Spanish.
 import logging
 from html import escape
 
-from backend import email_notices, mailer
+from backend import email_notices, email_page, mailer
 from backend.auth import notice_emails
 from backend.routers import deps
 
@@ -14,8 +14,6 @@ logger = logging.getLogger(__name__)
 
 # enough for a day's limit in a few minutes, and never a long hold
 PER_LOOK = 20
-TOP = "Sort Quiz · Saddle Brook · Twilight"
-BUTTON = "Open Sort Quiz"
 KIND_WORDS = {
     "work_schedule": ("Work schedule", "horario de trabajo"),
     "sort_changes": ("Sort changes", "cambios del sort"),
@@ -28,7 +26,8 @@ def parts(kind: str, title: str, body: str) -> dict:
     """The email in pieces, plain text: the owner's preview draws the same."""
     english, spanish = KIND_WORDS[kind]
     return {
-        "top": TOP, "title": title, "body": body, "button": BUTTON,
+        "place": email_page.PLACE, "label": english,
+        "title": title, "body": body, "button": email_page.BUTTON,
         "why": [
             {"lang": "en", "stop": "Stop the emails",
              "text": f"You get this because you asked for {english} emails in Sort Quiz."},
@@ -43,33 +42,19 @@ def written(settings: email_notices.Settings, kind: str, title: str, body: str, 
     say = parts(kind, title, body)
     app, stop = settings.app_url.rstrip("/"), email_notices.stop_url(settings, token)
     text = "\n\n".join(filter(None, [
-        say["top"], title, body, f"{say['button']}: {app}", "--",
+        f"Sort Quiz · {say['place']}", title, body, f"{say['button']}: {app}", "--",
         *(f"{why['text']}\n{why['stop']}: {stop}" for why in say["why"]),
     ])) + "\n"
-    paragraph = (
-        f'<p style="margin:0 0 18px;font-size:16px;line-height:1.5;white-space:pre-line">'
-        f"{escape(body)}</p>" if body else ""
-    )
-    reasons = "".join(
-        f'<p lang="{why["lang"]}" style="margin:0 0 8px;color:#6b5945;font-size:12.5px;line-height:1.45">'
-        f'{escape(why["text"])} <a href="{escape(stop)}" style="color:#6b5945;font-weight:700">'
-        f'{escape(why["stop"])}</a></p>'
-        for why in say["why"]
-    )
-    html = (
-        '<!doctype html><html><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<meta name="color-scheme" content="light"></head>'
-        '<body style="margin:0;background:#ffffff">'
-        '<div style="max-width:560px;margin:0 auto;padding:20px 18px;background:#ffffff;'
-        'color:#2b1c10;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif">'
-        f'<p style="margin:0 0 14px;color:#7a6650;font-size:12.5px;font-weight:600">{escape(say["top"])}</p>'
-        f'<h1 style="margin:0 0 10px;font-size:22px;line-height:1.2">{escape(title)}</h1>{paragraph}'
-        f'<a href="{escape(app)}" style="display:inline-block;padding:12px 20px;border-radius:10px;'
-        f'background:#38261b;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none">'
-        f'{escape(say["button"])}</a>'
-        f'<div style="margin-top:22px;padding-top:14px;border-top:1px solid #e8ddcc">{reasons}</div>'
-        "</div></body></html>"
+    html = email_page.page(
+        app,
+        email_page.label(say["label"]) + email_page.title(title)
+        + (email_page.paragraph(body) if body else ""),
+        first_words=body or say["why"][0]["text"],
+        under="".join(
+            email_page.small(f"{escape(why['text'])} {email_page.link(stop, why['stop'])}",
+                             lang=why["lang"])
+            for why in say["why"]
+        ),
     )
     # the mail program's own button: one press, a POST to the same link
     headers = {

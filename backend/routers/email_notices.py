@@ -80,7 +80,8 @@ def send_code(request: Request, payload: AddressRequest, account: dict = Depends
         conn.commit()
     # the database connection is given back while the email is on its way
     reason = mailer.send(settings.key, settings.sender, address,
-                         email_notices.CODE_SUBJECT, email_notices.CODE_TEXT.format(code=code))
+                         email_notices.CODE_SUBJECT, email_notices.CODE_TEXT.format(code=code),
+                         html=email_notices.code_page(settings, code))
     if reason:
         logger.warning("email code not sent: %s", reason)
         _give_back(taken)
