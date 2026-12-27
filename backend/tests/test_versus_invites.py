@@ -1,7 +1,9 @@
 """Versus invitations: who may be asked, who sees it, what a yes does (#674)."""
+import os
 import threading
 import uuid
 from datetime import timedelta
+from unittest import mock
 
 from backend import retention
 from backend.db import migrate
@@ -10,6 +12,15 @@ from backend.tests.test_versus_rooms import VersusRoomsTestCase as _Rooms
 from backend.versus import invites
 
 INVITES = "/api/versus/invites"
+
+
+def email_environment(value):
+    """The settings with emails on for *value*, or off."""
+    return {
+        "SORT_TESTER_EMAIL_NOTICES": value or "", "SORT_TESTER_RESEND_API_KEY": "re_x",
+        "SORT_TESTER_EMAIL_FROM": "Sort Quiz <notices@mail.example.com>",
+        "SORT_TESTER_APP_ORIGIN": "http://testserver",
+    }
 
 
 class VersusInvitesTests(_Rooms):
@@ -197,7 +208,7 @@ class VersusInvitesTests(_Rooms):
         self.assertEqual(set(found), {"username", "tag", "avatar", "resting"})
 
     def test_people_are_recent_opponents_then_the_board(self):
-        self.assertEqual(self.ana.get(f"{INVITES}/people").json(), {"recent": [], "top": []})
+        self.assertEqual(self.ana.get(f"{INVITES}/people").json(), {"recent": [], "top": [], "by_email": False})
         self._sql("INSERT INTO seasons (phase, label) VALUES ('pre_season', 'Pre')")
         carlos = self._player("carlosthird")
         for one, other, name in ((self.ana, self.bea, "beajoiner"), (self.bea, carlos, "carlosthird")):
@@ -241,9 +252,59 @@ class VersusInvitesTests(_Rooms):
             retention.sweep(conn, clock=system_clock())
             self.assertEqual(self._one("SELECT count(*) AS n FROM versus_invites")["n"], left)
 
+    # -- one that was over before it was seen -------------------------------
+    def _missed(self, client):
+        return client.get(INVITES).json()["missed"]
+
+    def _run_out(self, room):
+        self._sql("UPDATE versus_rooms SET expires_at = now() - interval '1 second' WHERE id = %s",
+                  (room["id"],))
+
+    def test_a_missed_challenge_waits_for_the_player_until_closed(self):
+        room = self._ask(self.ana, "beajoiner", "handler").json()
+        self.assertIsNone(self._missed(self.bea))
+        self._run_out(room)
+        seen = self._missed(self.bea)
+        self.assertEqual((seen["from"]["username"], seen["game"]), ("anahost", "handler"))
+        self.assertIsNone(self._missed(self.ana))
+        # the room is swept long before the day ends
+        self._sql("DELETE FROM versus_rooms WHERE id = %s", (room["id"],))
+        self.assertEqual(self._missed(self.bea)["id"], seen["id"])
+        self.ana.post(f"{INVITES}/{seen['id']}/close")
+        self.assertIsNotNone(self._missed(self.bea), "somebody else cannot close it")
+        self.assertEqual(self.bea.post(f"{INVITES}/{seen['id']}/close").status_code, 200)
+        self.assertIsNone(self._missed(self.bea))
+
+    def test_an_answer_or_a_challenge_back_puts_it_away(self):
+        self._run_out(self._ask(self.ana, "beajoiner").json())
+        self.assertIsNotNone(self._missed(self.bea))
+        self._ask(self.bea, "anahost")
+        self.assertIsNone(self._missed(self.bea))
+
+    def test_not_missed_when_declined_a_rematch_stopped_or_from_yesterday(self):
+        self._ask(self.ana, "beajoiner")
+        [seen] = self._waiting(self.bea)
+        self.bea.post(f"{INVITES}/{seen['id']}/decline")
+        self.assertIsNone(self._missed(self.bea))
+        self._run_out(self._ask(self.ana, "beajoiner", rematch=True).json())
+        self.assertIsNone(self._missed(self.bea))
+        self._run_out(self._ask(self.ana, "beajoiner").json())
+        self.assertIsNotNone(self._missed(self.bea))
+        self.bea.post(f"{INVITES}/stop", json={"username": "anahost"})
+        self.assertIsNone(self._missed(self.bea))
+        self.bea.post(f"{INVITES}/allow", json={"username": "anahost"})
+        self._sql("UPDATE versus_invites SET created_at = created_at - interval '1 day'")
+        self.assertIsNone(self._missed(self.bea))
+
+    def test_whoever_challenges_learns_only_whether_emails_exist(self):
+        for value, said in ((None, False), ("somebody", False), ("everyone", True)):
+            with self.subTest(value), mock.patch.dict(os.environ, email_environment(value)):
+                self.assertIs(self.ana.get(INVITES).json()["by_email"], said)
+                self.assertIs(self.ana.get(f"{INVITES}/people").json()["by_email"], said)
+
     def test_the_day_turns_at_midnight_in_new_jersey(self):
         noon = system_clock().now().replace(year=2027, month=1, day=20, hour=3, minute=0)
-        start = invites._day_start(noon)
+        start = invites.day_start(noon)
         self.assertEqual(start.isoformat(), "2027-01-19T00:00:00-05:00")
 
 

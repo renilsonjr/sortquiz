@@ -30,6 +30,7 @@ from backend.routers import (
     supervisor as supervisor_router,
     versus as versus_router,
 )
+from backend.versus import invite_emails
 
 # The repository root holds index.html, src/ and assets/.
 FRONTEND_ROOT = Path(__file__).resolve().parent.parent
@@ -90,6 +91,10 @@ def create_app() -> FastAPI:
         if notice_settings:
             notifiers.append(owner_email.Notifier(
                 notice_settings, look=notice_sender.look, name="notice email"))
+            # and one for challenges, which cannot wait behind a long notice
+            notifiers.append(owner_email.Notifier(
+                notice_settings, look=invite_emails.look, name="duel email",
+                every=invite_emails.EVERY_SECONDS))
         for notifier in notifiers:
             notifier.start()
         try:

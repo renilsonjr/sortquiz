@@ -8,7 +8,7 @@ import { standInPage } from './helpers/stand-in-page.mjs';
 const { modules: [emails], cleanup } = await loadAppModules(['src/emailNotices.js']);
 test.after(cleanup);
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const KINDS = { work_schedule: true, sort_changes: false, training: false, news: false };
+const KINDS = { work_schedule: true, sort_changes: false, training: false, news: false, duels: false };
 const NEW = { available: true, address: null, waiting: null, kinds: KINDS };
 
 async function run(state, answer = { ok: true, data: NEW }) {
@@ -46,9 +46,16 @@ test('each state opens its own screen', async () => {
   assert.match(waiting.drawn.at(-1), /id="email-code"[^>]*autocomplete="one-time-code"/);
   assert.doesNotMatch(waiting.drawn.at(-1), /<b>@x\.co/, 'the address is escaped');
   const on = (await run({ ...NEW, address: 'ana@example.com' })).drawn.at(-1);
-  assert.equal((on.match(/data-kind="/g) || []).length, 4);
+  assert.equal((on.match(/data-kind="/g) || []).length, 5);
+  assert.match(on, /data-kind="duels"(?! checked)/, 'nobody is signed up for challenges by having signed up for the rest');
+  assert.ok(on.indexOf('data-kind="duels"') < on.indexOf('data-kind="work_schedule"'));
   assert.match(on, /data-kind="work_schedule" checked/);
   assert.doesNotMatch(on, /data-kind="news" checked/);
+});
+
+test('the owner cannot send a notice as a duel challenge', () => {
+  assert.deepEqual(emails.NOTICE_KINDS.map(one => one.id), ['work_schedule', 'sort_changes', 'training', 'news']);
+  assert.doesNotMatch(read('src/noticeEmails.js'), /\bKINDS\b/);
 });
 
 test('an expired code says so, and offers a new one', async () => {

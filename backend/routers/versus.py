@@ -13,6 +13,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from backend import email_notices
 from backend.ranked.clock import system_clock
 from backend.routers.deps import current_account, get_db, get_plain_db, reviewed_bank
 from backend.versus import invites, rooms
@@ -113,17 +114,32 @@ def _no_player(error) -> HTTPException:
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
 
 
+def _emails_challenges() -> bool:
+    """Whether anybody may ask for challenges by email, which is all the app
+    says to whoever challenges. Not in a rehearsal: few people can then."""
+    found = email_notices.settings_from_environment()
+    return found is not None and found.tags is None
+
+
 @router.get("/invites")
 def read_invites(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
     """The challenges waiting for this player. Home and Versus ask every few
     seconds, so it takes the plain connection: it must not drive the game."""
-    return {"invites": invites.waiting(conn, account["id"], now=_CLOCK.now())}
+    now = _CLOCK.now()
+    return {
+        "invites": invites.waiting(conn, account["id"], now=now),
+        "missed": invites.missed(conn, account["id"], now=now),
+        "by_email": _emails_challenges(),
+    }
 
 
 @router.get("/invites/people")
 def read_invite_people(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
     """Who to challenge: recent opponents, and the top of the board."""
-    return invites.people(conn, account["id"], now=_CLOCK.now())
+    return {
+        **invites.people(conn, account["id"], now=_CLOCK.now()),
+        "by_email": _emails_challenges(),
+    }
 
 
 @router.post("/invites/find")
@@ -233,6 +249,18 @@ def decline_invite(
     conn=Depends(get_plain_db),
 ):
     invites.decline(conn, account["id"], _room_uuid(invite_id))
+    conn.commit()
+    return {"ok": True}
+
+
+@router.post("/invites/{invite_id}/close")
+def close_missed_invite(
+    invite_id: str,
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    """Put away a challenge that was over before it was seen."""
+    invites.close_missed(conn, account["id"], _room_uuid(invite_id))
     conn.commit()
     return {"ok": True}
 

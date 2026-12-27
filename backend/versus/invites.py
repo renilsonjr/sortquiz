@@ -35,8 +35,14 @@ RECENT_SHOWN = 5
 TOP_SHOWN = 5
 
 # An invitation that can still be taken: unanswered, and its room waiting.
-_OPEN = "i.answer IS NULL AND r.state = 'waiting' AND r.expires_at > %(now)s"
+OPEN = "i.answer IS NULL AND r.state = 'waiting' AND r.expires_at > %(now)s"
 
+# One this player lets in: *mine* is who was asked, *a* is who asks.
+WELCOME = (
+    "mine.duel_invites AND a.deleted_at IS NULL"
+    " AND NOT EXISTS (SELECT 1 FROM versus_invite_stops s"
+    " WHERE s.account_id = i.to_account_id AND s.stopped_account_id = i.from_account_id)"
+)
 
 class NoSuchPlayer(Exception):
     """No other player has that username."""
@@ -72,7 +78,7 @@ def _player(conn, username: str, me) -> dict:
     return row
 
 
-def _day_start(now) -> datetime:
+def day_start(now) -> datetime:
     return datetime.combine(now.astimezone(EASTERN).date(), time.min, tzinfo=EASTERN)
 
 
@@ -96,7 +102,7 @@ def _resting(conn, me, others, *, now) -> set:
          GROUP BY i.to_account_id
         HAVING COUNT(*) >= %(limit)s
         """,
-        {"me": me, "others": list(others), "day": _day_start(now), "limit": PER_PERSON},
+        {"me": me, "others": list(others), "day": day_start(now), "limit": PER_PERSON},
     )
     return {row["id"] for row in rows}
 
@@ -157,7 +163,7 @@ def send(conn, me, username: str, game: str, *, rematch: bool, now) -> dict:
     crossed = migrate.fetch_one(
         conn,
         "SELECT i.id FROM versus_invites i JOIN versus_rooms r ON r.id = i.room_id"
-        f" WHERE i.from_account_id = %(them)s AND i.to_account_id = %(me)s AND {_OPEN}",
+        f" WHERE i.from_account_id = %(them)s AND i.to_account_id = %(me)s AND {OPEN}",
         {"them": player["id"], "me": me, "now": now},
     )
     if crossed is not None:
@@ -178,9 +184,9 @@ def send(conn, me, username: str, game: str, *, rematch: bool, now) -> dict:
     )
     migrate.execute(
         conn,
-        "INSERT INTO versus_invites (room_id, from_account_id, to_account_id, rematch, created_at)"
-        " VALUES (%s, %s, %s, %s, %s)",
-        (room["id"], me, player["id"], rematch, now),
+        "INSERT INTO versus_invites (room_id, from_account_id, to_account_id, rematch, game, created_at)"
+        " VALUES (%s, %s, %s, %s, %s, %s)",
+        (room["id"], me, player["id"], rematch, game, now),
     )
     return rooms.read(conn, room["id"], me, now=now)
 
@@ -196,11 +202,8 @@ def waiting(conn, me, *, now) -> list[dict]:
           JOIN versus_rooms r ON r.id = i.room_id
           JOIN accounts a ON a.id = i.from_account_id
           JOIN accounts mine ON mine.id = i.to_account_id
-         WHERE i.to_account_id = %(me)s AND {_OPEN}
-           AND mine.duel_invites AND a.deleted_at IS NULL
-           AND NOT EXISTS (SELECT 1 FROM versus_invite_stops s
-                            WHERE s.account_id = i.to_account_id
-                              AND s.stopped_account_id = i.from_account_id)
+         WHERE i.to_account_id = %(me)s AND {OPEN}
+           AND {WELCOME}
          ORDER BY i.created_at DESC
          LIMIT 5
         """,
@@ -216,6 +219,62 @@ def waiting(conn, me, *, now) -> list[dict]:
         }
         for row in rows
     ]
+
+
+# One that is over, today, and got no answer. A rematch is not one: it was
+# asked on a result, to somebody who was looking.
+_MISSED = (
+    "i.to_account_id = %(me)s AND i.answer IS NULL AND NOT i.closed AND NOT i.rematch"
+    " AND i.game IS NOT NULL AND i.created_at >= %(day)s"
+    " AND NOT EXISTS (SELECT 1 FROM versus_rooms r"
+    " WHERE r.id = i.room_id AND r.state = 'waiting' AND r.expires_at > %(now)s)"
+)
+
+
+def missed(conn, me, *, now) -> dict | None:
+    """The last challenge this player did not see in time, until the day
+    ends. Any later word between the two puts it away: a yes, a not now, or
+    this player's own challenge back."""
+    row = migrate.fetch_one(
+        conn,
+        f"""
+        SELECT i.id, i.game, i.created_at, a.username, a.tag, a.avatar
+          FROM versus_invites i
+          JOIN accounts a ON a.id = i.from_account_id
+          JOIN accounts mine ON mine.id = i.to_account_id
+         WHERE {_MISSED} AND {WELCOME}
+           AND NOT EXISTS (
+                SELECT 1 FROM versus_invites later
+                 WHERE later.created_at > i.created_at
+                   AND ((later.from_account_id = i.from_account_id
+                         AND later.to_account_id = i.to_account_id
+                         AND later.answer IS NOT NULL)
+                        OR (later.from_account_id = i.to_account_id
+                            AND later.to_account_id = i.from_account_id)))
+         ORDER BY i.created_at DESC
+         LIMIT 1
+        """,
+        {"me": me, "now": now, "day": day_start(now)},
+    )
+    if row is None:
+        return None
+    return {
+        "id": str(row["id"]),
+        "from": {"username": row["username"], "tag": row["tag"], "avatar": row["avatar"]},
+        "game": row["game"],
+        "at": row["created_at"].isoformat(),
+    }
+
+
+def close_missed(conn, me, invite_id) -> None:
+    """Put a missed one away, and the older ones behind it."""
+    migrate.execute(
+        conn,
+        "UPDATE versus_invites SET closed = true WHERE to_account_id = %(me)s AND NOT closed"
+        " AND created_at <= (SELECT created_at FROM versus_invites"
+        " WHERE id = %(invite)s AND to_account_id = %(me)s)",
+        {"me": me, "invite": invite_id},
+    )
 
 
 def accept(conn, me, invite_id, *, now) -> dict:
@@ -238,7 +297,7 @@ def _take(conn, invite_id, me, *, now) -> dict:
         UPDATE versus_rooms AS r
            SET guest_account_id = %(me)s, state = 'full', expires_at = %(until)s
           FROM versus_invites i
-         WHERE i.id = %(invite)s AND i.room_id = r.id AND i.to_account_id = %(me)s AND {_OPEN}
+         WHERE i.id = %(invite)s AND i.room_id = r.id AND i.to_account_id = %(me)s AND {OPEN}
         RETURNING r.id
         """,
         # Both players get the whole five minutes to start, however late the
