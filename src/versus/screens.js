@@ -8,6 +8,7 @@
 // draws Versus and nothing else, and app.js stays the one place that
 // knows how a screen gets on the page.
 import { rulesButtonMarkup } from '../rules.js';
+import { createInvites } from './invites.js';
 import { createReactions, REACTION_RESULT_POLL_MS } from './reactions.js';
 import { POLL_MS, REVIEW_MS, normalizeCode, tugShare, standing, inviteLink } from './logic.js';
 
@@ -19,7 +20,7 @@ export function createVersusScreens(deps) {
     beltButton, questionLabel, rqChip, beltHero, backLink,
     playCorrectSfx, playIncorrectSfx, mountHandlerDuel,
     progressRow,
-    askLeave, goHome,
+    askLeave, goHome, account = () => null,
   } = deps;
 
   // This player's answers in each duel, by question, for the progress
@@ -53,15 +54,23 @@ export function createVersusScreens(deps) {
     return `<span class="vs-face" aria-hidden="true">${icon || esc(String(player.username).slice(0, 1).toUpperCase())}</span>`;
   }
 
+  // Challenges between players, and the rematch.
+  const invites = createInvites({
+    labPage, t, esc, client, account, backLink, every, face, GAME_NAME, gameIcon,
+    showVersus: message => showVersus(message), showRoom: room => showRoom(room),
+  });
+
   // ------------------------------------------------------------- the lobby
 
   function showVersus(message = null) {
     const view = labPage(`
       <section class="lab-screen screen-versus">
+        <div id="iv-slot" class="iv-slot"></div>
         <p class="lab-eyebrow">${esc(t('1 vs 1'))}</p>
         <h1 class="lab-title tab-title">${esc(t('Versus'))}</h1>
         ${message ? `<p class="notice" role="status">${esc(message)}</p>` : ''}
         ${rulesButtonMarkup('versus', t, esc)}
+        ${invites.openRow()}
         <section class="home-stripe">
           <p class="lab-eyebrow">${esc(t('Create a room'))}</p>
           <div class="home-shortcuts">
@@ -95,6 +104,8 @@ export function createVersusScreens(deps) {
         </section>
       </section>
     `, 'versus', () => showVersus(message));
+    invites.watch(view, view.querySelector('#iv-slot'));
+    view.querySelector('#iv-open').addEventListener('click', invites.showPeople);
     const error = view.querySelector('#vs-error');
     const fail = text => { error.textContent = text; error.hidden = false; };
     view.querySelectorAll('[data-vs-create]').forEach(button => button.addEventListener('click', async () => {
@@ -163,7 +174,8 @@ export function createVersusScreens(deps) {
       <section class="lab-screen screen-versus">
         <p class="lab-eyebrow">${esc(t(GAME_NAME[room.game]))}</p>
         <h1 class="lab-title">${esc(t(full ? 'Both players are in' : 'Share this code'))}</h1>
-        <div class="vs-room home-spot">
+        ${/* A room kept for one player has no code to give away. */ ''}
+        ${room.invited ? '' : `<div class="vs-room home-spot">
           <span class="home-short-ic is-solid" aria-hidden="true">${gameIcon(room.game)}</span>
           <p class="vs-code" aria-label="${esc(t('Room code'))}">${esc(room.code)}</p>
           ${/* Getting the other player in was the player's problem: read
@@ -175,7 +187,7 @@ export function createVersusScreens(deps) {
             ${canShare() ? `<button id="vs-send" class="vs-share-btn" type="button">${esc(t('Share'))}</button>` : ''}
           </div>
           <p class="vs-share-note" id="vs-share-note" role="status"></p>`}
-        </div>
+        </div>`}
         <ul class="vs-seats">
           ${seatRow(room.host, room.you_are_host ? t('You') : null)}
           ${seatRow(room.guest, room.guest && !room.you_are_host ? t('You') : null)}
@@ -559,7 +571,8 @@ export function createVersusScreens(deps) {
           <div class="vs-finals">${line(state.you)}${line(state.opponent)}</div>
           <div data-vs-reactions></div>
         </div>
-        <button id="vs-again" class="primary" type="button">${esc(t('Play again'))}</button>
+        <div id="iv-rematch" class="iv-rematch"></div>
+        <button id="vs-again" class="ghost" type="button">${esc(t('Back to Versus'))}</button>
         <button id="vs-board" class="ghost" type="button">${esc(t('Versus leaderboard'))}</button>
       </section>
     `, 'versus', () => showResult(state));
@@ -572,6 +585,7 @@ export function createVersusScreens(deps) {
       const answer = await client.readMatch(state.id);
       if (view.isConnected && answer.ok) reactions.take(answer.data);
     }, REACTION_RESULT_POLL_MS);
+    invites.mountRematch(view, view.querySelector('#iv-rematch'), state);
     view.querySelector('#vs-again').addEventListener('click', () => showVersus());
     view.querySelector('#vs-board').addEventListener('click', showBoard);
     return view;
@@ -643,5 +657,5 @@ export function createVersusScreens(deps) {
     panel.innerHTML = `${placeCard}<section class="home-stripe"><p class="lab-eyebrow">${esc(t('Standings'))}</p><ol class="board">${rows}</ol></section>${youBeyond}<p class="lab-intro tab-intro">${esc(intro)}</p>`;
   }
 
-  return { showVersus, joinInvite, showRoom, showMatch, showResult, showBoard };
+  return { showVersus, watchInvites: invites.watch, showInvitePreferences: invites.showPreferences, joinInvite, showRoom, showMatch, showResult, showBoard };
 }

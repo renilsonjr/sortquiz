@@ -30,6 +30,16 @@ export function createVersusClient({ fetchFn = (...args) => fetch(...args), base
     progress: (matchId, score, final = false) => send('POST', `/matches/${id(matchId)}/progress`, { score, final }),
     react: (matchId, reaction) => send('POST', `/matches/${id(matchId)}/reaction`, { reaction }),
     forfeit: matchId => send('POST', `/matches/${id(matchId)}/forfeit`),
+    invites: () => send('GET', '/invites'),
+    invitePeople: () => send('GET', '/invites/people'),
+    findPlayer: username => send('POST', '/invites/find', { username }),
+    sendInvite: (username, game, rematch = false) => send('POST', '/invites', { username, game, rematch }),
+    acceptInvite: inviteId => send('POST', `/invites/${id(inviteId)}/accept`),
+    declineInvite: inviteId => send('POST', `/invites/${id(inviteId)}/decline`),
+    invitePreferences: () => send('GET', '/invites/preferences'),
+    setInvites: on => send('PUT', '/invites/preferences', { on }),
+    stopInvites: username => send('POST', '/invites/stop', { username }),
+    allowInvites: username => send('POST', '/invites/allow', { username }),
     leaderboard: () => send('GET', '/leaderboard'),
   };
 }

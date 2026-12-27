@@ -19,6 +19,7 @@ from backend.auth import (
     test_results,
 )
 from backend.support import retention as support_retention
+from backend.versus import invites as versus_invites
 
 
 def sweep(conn, *, clock) -> None:
@@ -60,6 +61,8 @@ def sweep(conn, *, clock) -> None:
     # what was said in the supervisors' chat goes thirty days after it was
     # written (#667)
     social_chat.purge_old(conn, clock=clock)
+    # who challenged whom to a duel, seven days after it was asked (#674)
+    versus_invites.purge_old(conn, clock=clock)
     # and who a notice was emailed to, thirty days after it was posted
     notice_emails.purge_old(conn, clock=clock)
     conn.commit()

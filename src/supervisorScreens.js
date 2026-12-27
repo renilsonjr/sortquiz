@@ -17,7 +17,7 @@ export function createSupervisorScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji, newsSeen,
     stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
-    showRanked, showHandler, showLoader, showVersus, storage,
+    showRanked, showHandler, showLoader, showVersus, watchDuelInvites, storage,
     isOwner, fillPodium, showLeaderboard, showOwnerNotices, showSortChart, refreshChart,
   } = deps;
 
@@ -324,6 +324,7 @@ export function createSupervisorScreens(deps) {
             <p class="oh-line" id="oh-line" hidden></p>
           </div>
         </div>
+        <div id="home-duel" class="iv-slot"></div>
         ${owner ? '<section class="oh-sec" id="oh-changes" hidden></section><section class="oh-sec" id="oh-photos" hidden></section>' : ''}
         <section class="oh-sec">
           <div class="oh-sec-head"><h2>${esc(t('Notice board'))}</h2>${owner ? `<button id="oh-new-notice" class="oh-link oh-link-gold" type="button">+ ${esc(t('New notice'))}</button>` : ''}</div>
@@ -365,6 +366,7 @@ export function createSupervisorScreens(deps) {
       view.querySelector('#oh-board-open').addEventListener('click', () => showLeaderboard());
       fillPodium(view.querySelector('#home-podium'));
     }
+    watchDuelInvites(view);
     fillNotices(view.querySelector('#sv-notices'));
     fillTodayLine(view.querySelector('#oh-line'));
     return view;

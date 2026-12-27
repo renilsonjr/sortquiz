@@ -251,6 +251,12 @@ front of players.
 > only adds columns to `versus_match_players`. It still goes before the image:
 > every duel reads them.
 
+> **To apply with migration 0068** (duel invitations, #674): grant
+> `SELECT, INSERT, UPDATE, DELETE` on **both** `versus_invites` and
+> `versus_invite_stops` before the image. The clean-up that runs once a minute
+> deletes from `versus_invites`, and every Versus room reads it, so a missing
+> grant breaks both and not only the invitations.
+
 A permanent alternative exists and has **not** been applied: default
 privileges for `id-sort-app-stg` on objects the migration owner creates, as
 `db-role.sql` does for `sort_app`. It would remove this step, and it would also

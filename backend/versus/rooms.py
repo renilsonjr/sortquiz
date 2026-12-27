@@ -68,9 +68,11 @@ def _sweep(conn, now) -> None:
     )
 
 
-def create(conn, account_id, game: str, *, now) -> dict:
+def create(conn, account_id, game: str, *, now, reserved: bool = False, ttl=ROOM_TTL) -> dict:
     """Open a room for *game* and answer it. Any earlier open room this
-    account hosted is closed first: one code per host, always the newest."""
+    account hosted is closed first: one code per host, always the newest.
+    A *reserved* room is an invitation's (backend/versus/invites.py): its
+    code opens it for nobody."""
     if game not in GAMES:
         raise RoomRefused(f"Unknown game: {game}")
     _sweep(conn, now)
@@ -92,11 +94,11 @@ def create(conn, account_id, game: str, *, now) -> dict:
         row = migrate.fetch_one(
             conn,
             """
-            INSERT INTO versus_rooms (code, game, host_account_id, state, created_at, expires_at)
-            VALUES (%s, %s, %s, 'waiting', %s, %s)
+            INSERT INTO versus_rooms (code, game, host_account_id, state, created_at, expires_at, reserved)
+            VALUES (%s, %s, %s, 'waiting', %s, %s, %s)
             RETURNING id
             """,
-            (code, game, account_id, now, now + ROOM_TTL),
+            (code, game, account_id, now, now + ttl, reserved),
         )
         return read(conn, row["id"], account_id, now=now)
     # Only reachable when the lobby is saturated with open rooms.
@@ -112,7 +114,7 @@ def join(conn, account_id, code: str, *, now) -> dict:
         UPDATE versus_rooms
            SET guest_account_id = %s, state = 'full'
          WHERE code = %s AND state = 'waiting' AND expires_at > %s
-           AND host_account_id <> %s
+           AND host_account_id <> %s AND NOT reserved
         RETURNING id
         """,
         (account_id, code.strip().upper(), now, account_id),
@@ -132,10 +134,14 @@ def read(conn, room_id, account_id, *, now) -> dict:
         SELECT r.id, r.code, r.game, r.state, r.expires_at, r.match_id,
                r.host_account_id, r.guest_account_id,
                h.username AS host_username, h.tag AS host_tag, h.avatar AS host_avatar,
-               g.username AS guest_username, g.tag AS guest_tag, g.avatar AS guest_avatar
+               g.username AS guest_username, g.tag AS guest_tag, g.avatar AS guest_avatar,
+               i.answer AS invited_answer,
+               t.username AS invited_username, t.tag AS invited_tag, t.avatar AS invited_avatar
           FROM versus_rooms r
           JOIN accounts h ON h.id = r.host_account_id
           LEFT JOIN accounts g ON g.id = r.guest_account_id
+          LEFT JOIN versus_invites i ON i.room_id = r.id
+          LEFT JOIN accounts t ON t.id = i.to_account_id
          WHERE r.id = %s
         """,
         (room_id,),
@@ -165,16 +171,22 @@ def read(conn, room_id, account_id, *, now) -> dict:
         "seconds_left": 0 if state == "closed" else seconds_left,
         "host": _seat(row, "host"),
         "guest": _seat(row, "guest") if row["guest_account_id"] is not None else None,
+        # Who the room is kept for, and what they said. A room that closed
+        # with no answer reads the same whatever the reason was.
+        "invited": None if row["invited_username"] is None else {
+            **_seat(row, "invited"), "answer": row["invited_answer"],
+        },
     }
 
 
 def leave(conn, room_id, account_id, *, now) -> None:
     """Walk out. The host leaving closes the room; the guest leaving puts
-    it back to waiting for someone else, clock unchanged."""
+    it back to waiting for someone else, clock unchanged. A room kept for
+    one player has nobody else to wait for, so it closes either way."""
     room = read(conn, room_id, account_id, now=now)
     if room is None or room["state"] == "closed":
         return
-    if room["you_are_host"]:
+    if room["you_are_host"] or room["invited"] is not None:
         migrate.execute(
             conn, "UPDATE versus_rooms SET state = 'closed' WHERE id = %s", (room_id,)
         )
