@@ -21,6 +21,7 @@ function page({ answer = () => ({ points: 10 }) } = {}) {
     signedIn: () => true,
     signOut() {},
     t: (text) => text,
+    ownerNews: { refresh() {} },
     fetch: async (url, options = {}) => {
       calls.push(`${options.method ?? 'GET'} ${url}`);
       const body = answer(url, calls.length);

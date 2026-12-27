@@ -13,7 +13,7 @@ import { noticeBoardMarkup } from './noticeBoard.js';
 
 export function createSupervisorScreens(deps) {
   const {
-    labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji,
+    labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, account, avatarEmoji, newsSeen,
     stopQuizClock, testRows, flashTestRows, startTest, clockText, missedMarkup,
     showRanked, showHandler, showLoader, showVersus, storage,
     isOwner, fillPodium, showLeaderboard, showOwnerNotices, showSortChart, refreshChart,
@@ -492,6 +492,7 @@ export function createSupervisorScreens(deps) {
         <div id="social-more" hidden><button id="social-more-btn" class="ghost" type="button">${esc(t('Load more'))}</button></div>
       </section>
     `, tab, () => again());
+    newsSeen('social');
     if (back) view.querySelector('#social-back').addEventListener('click', back);
 
     // -- writing a post ------------------------------------------------

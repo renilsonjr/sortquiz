@@ -12,7 +12,7 @@ import { createPhotoReviewScreens } from './photoReviewScreens.js';
 export function createOwnerScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, backLink,
-    api, apiSend, apiSendOwner, clearReadCache,
+    api, apiSend, apiSendOwner, clearReadCache, newsSeen,
     stopQuizClock, showSettings, showSocial, feedbackSummaryMarkup,
   } = deps;
 
@@ -608,6 +608,7 @@ export function createOwnerScreens(deps) {
       </section>
     `, 'profile', showOwnerFeedback);
     view.querySelector('#feedback-back').addEventListener('click', showOwnerTools);
+    newsSeen('feedback');
     fillOwnerFeedback(view.querySelector('#feedback-panel'));
     return view;
   }
@@ -636,6 +637,7 @@ export function createOwnerScreens(deps) {
       </section>
     `, 'profile', () => showOwnerAccounts(message, bad));
     view.querySelector('#acct-back').addEventListener('click', showOwnerTools);
+    newsSeen('accounts');
     fillOwnerAccounts(view.querySelector('#acct-panel'));
     return view;
   }

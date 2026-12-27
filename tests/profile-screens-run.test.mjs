@@ -57,6 +57,7 @@ async function walk(serverAnswers) {
         return page.element();
       },
       t: (text) => text,
+      paintNews() {},
       esc: (text) => String(text ?? ''),
       ICONS: new Proxy({}, { get: () => '' }),
       language: { code: 'en', date: String, dateTime: String, number: String },

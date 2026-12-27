@@ -53,6 +53,8 @@ function renderSavedLog(overrides = {}) {
     currentColorVision: () => 'standard', setColorVision: () => 'standard',
     // Every screen keeps up with the temporary chart changes.
     loadChartChanges: async () => {},
+    // The owner's red numbers are a module of their own (src/ownerNews.js).
+    createOwnerNews: () => ({ onScreen() {}, paint() {}, refresh() {}, seen() {} }),
     // The rules sheet is its own module (src/rules.js).
     installRulesButtons() {}, rulesButtonMarkup: () => '',
   });

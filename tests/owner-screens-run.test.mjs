@@ -74,6 +74,7 @@ async function walk(serverAnswers) {
     apiSend: send,
     apiSendOwner: send,
     clearReadCache() {},
+    newsSeen() {},
     stopQuizClock() {},
     showSettings() {},
     showSocial() {},

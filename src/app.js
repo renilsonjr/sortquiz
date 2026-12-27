@@ -42,6 +42,7 @@ import { answerScene, beltRun, beltStamp, blankAnswers, countUp, loadCells, load
 import { BAG_DECK, selectBagCards } from './bagChart.js';
 import { BONUS_POINTS, BURST_MS, bonusCard, isWords, wordAnswers, wordCard, wordChosen } from './wordQuestion.js';
 import { PACKAGE_DECK, hasLabel, packageMarkup, packageTitle, selectPackageCards } from './packages.js';
+import { createOwnerNews } from './ownerNews.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 // (#634) the season's face: the stamp, the kraft slip, the dates, what a quiz is, the prize card
 import { seasonStamp, smallBox } from './art.js';
@@ -687,6 +688,7 @@ function labPage(content, active = 'home', rerender = showStart, { onBrand = nul
   wireThemeButton(view);
   wireSoundButton(view);
   wireQuickPanel(view);
+  if (!attemptLive) ownerNews.onScreen();
   if (PLAY_MODES.includes(active)) lastPlayMode = active;
   view.querySelectorAll('[data-play]').forEach((button) => button.addEventListener('click', () => {
     if (button.dataset.play !== active) openPlayMode(button.dataset.play);
@@ -985,6 +987,10 @@ function nextBadgeName(badge) {
   return at === -1 ? null : (BADGE_ORDER[at + 1] ?? null);
 }
 
+// The owner's red numbers. Any write may have answered something that was
+// waiting, so apiSend asks for them again.
+const ownerNews = createOwnerNews({ api, apiSend, t, isOwner, root: app });
+
 // A screen that calls this shows its own "could not load" notice when the
 // answer is null. An unreachable server (stopped, no network, a phone that
 // lost signal mid-sort) throws instead of answering, so without this catch
@@ -1063,6 +1069,7 @@ async function apiSend(method, path, body) {
   } finally {
     clearReadCache();
   }
+  if (response.ok) ownerNews.refresh({ force: true });
   if (response.status === 204) return { ok: true, status: 204, data: null };
   let data = null;
   try {
@@ -1230,7 +1237,7 @@ function profile() {
   if (!profileScreens) {
     profileScreens = createProfileScreens({
       labPage, t, esc, ICONS, language, backLink, log,
-      api, apiSend, apiSendOwner,
+      api, apiSend, apiSendOwner, paintNews: ownerNews.paint,
       account: () => session,
       forgetAccount: () => { session = null; showPhotos(false); clearReadCache(); },
       stopQuizClock: () => { stopTick(); clock = null; },
@@ -1273,6 +1280,7 @@ const supervisorScreens = lazyModule(async () => {
   return createSupervisorScreens({
     labPage, t, esc, ICONS, language, api, apiSend, apiSendOwner, backLink, avatarEmoji,
     account: () => session,
+    newsSeen: ownerNews.seen,
     stopQuizClock: () => { stopTick(); clock = null; },
     testRows: supervisedTestRows,
     flashTestRows: supervisedFlashRows,
@@ -1297,7 +1305,7 @@ const ownerScreensModule = lazyModule(async () => {
   const { createOwnerScreens } = await import('./ownerScreens.js');
   return createOwnerScreens({
     labPage, t, esc, ICONS, language, backLink,
-    api, apiSend, apiSendOwner, clearReadCache,
+    api, apiSend, apiSendOwner, clearReadCache, newsSeen: ownerNews.seen,
     stopQuizClock: () => { stopTick(); clock = null; },
     feedbackSummaryMarkup,
     showSettings: () => showProfile('settings'),

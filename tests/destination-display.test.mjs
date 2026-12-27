@@ -77,6 +77,8 @@ function appHarness(values = new Map()) {
     manualHref: () => 'assets/manual/sortquiz-manual-en.pdf',
     // The rules sheet is its own module, tested in rules.test.mjs.
     installRulesButtons() {}, rulesButtonMarkup: () => '',
+    // So are the owner's red numbers (owner-news.test.mjs).
+    createOwnerNews: () => ({ onScreen() {}, paint() {}, refresh() {}, seen() {} }),
   };
   const evaluate = expression => runInNewContext(expression, context);
   evaluate(source);
