@@ -2573,6 +2573,131 @@
   .vs-final-crown { padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #2a1c10; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
   .board-points .vs-wins { font-size: 11px; font-weight: 700; color: var(--muted); }
 
+  /* Duel reactions (#672): six drawn characters under the tug bar, and the
+     one that is sent, in the air for about two seconds. */
+  .vs-reactions { display: grid; grid-template-columns: repeat(6, minmax(44px, 1fr)); padding: 2px; border-radius: 16px; border: 1px solid var(--glass-border); background: var(--glass-surface-sub); }
+  .vs-reactions button { min-height: 44px; padding: 0; border: 0; border-radius: 13px; background: none; font-size: 24px; line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .15s ease-out, transform .12s ease-out; }
+  .vs-reactions button:active { transform: scale(.96); }
+  .vs-reactions button:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: -2px; }
+  .vs-reactions.is-resting button { opacity: .38; cursor: default; }
+  .vs-reactions button.is-sent, .vs-reactions.is-resting button.is-sent { opacity: 1; background: var(--soft); box-shadow: inset 0 0 0 1px var(--gold-ring); }
+  .vs-reactions-out { margin: 0; min-height: 50px; display: grid; place-items: center; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .vs-reactions svg { display: block; width: 40px; height: 40px; margin: auto; overflow: visible; pointer-events: none; }
+  .vs-reactions button.is-sent svg { animation: rx-press .3s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes rx-press {
+    40% { transform: scale(1.22) rotate(-6deg); }
+  }
+  /* The character on the loose. It never takes a tap: what is under it still works. */
+  .vs-fly { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; will-change: transform, opacity; }
+  .vs-fly .rx-art { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 8px #0005); }
+  .vs-fly-who { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border-radius: 99px; background: #2a1c10; color: #ffe9c4; border: 1px solid #ffc247; font-size: 11px; font-weight: 800; line-height: 1.35; }
+  .vs-bit { position: fixed; left: 0; top: 0; z-index: 59; pointer-events: none; }
+  .vs-bit svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .vs-fly .rx-art [class^="rx-"] { transform-box: fill-box; transform-origin: center; }
+  /* clap: the gloves meet */
+  .vs-fly .rx-handL { animation: rx-cl .24s ease-in-out 8 alternate; }
+  .vs-fly .rx-handR { animation: rx-cr .24s ease-in-out 8 alternate; }
+  .vs-fly .rx-lines { animation: rx-blink .24s steps(2) 8 alternate; }
+  @keyframes rx-cl {
+    from { transform: translateX(-9px) rotate(-16deg); }
+    to { transform: translateX(11px) rotate(8deg); }
+  }
+  @keyframes rx-cr {
+    from { transform: translateX(9px) rotate(16deg); }
+    to { transform: translateX(-11px) rotate(-8deg); }
+  }
+  @keyframes rx-blink {
+    from { opacity: 0; transform: scale(.8); }
+  }
+  /* fire: the shades drop on */
+  .vs-fly .rx-shades { animation: rx-shades 1s cubic-bezier(.3, 1.5, .5, 1) both; }
+  .vs-fly .rx-flame { transform-origin: 50% 100% !important; animation: rx-flick .17s ease-in-out 12 alternate; }
+  .vs-fly .rx-core { transform-origin: 50% 100% !important; animation: rx-flick .13s ease-in-out 16 alternate-reverse; }
+  @keyframes rx-shades {
+    0%, 45% { transform: translateY(-95px) rotate(-30deg); opacity: 0; }
+    55% { opacity: 1; }
+  }
+  @keyframes rx-flick {
+    from { transform: scale(1.04, .95) skewX(-3deg); }
+    to { transform: scale(.97, 1.07) skewX(3deg); }
+  }
+  /* laugh: the lid flaps, the tears jump */
+  .vs-fly .rx-a2 .rx-lid { transform-origin: 0 100% !important; animation: rx-flap .16s ease-in-out 12 alternate; }
+  .vs-fly .rx-a2 .rx-mouth { transform-origin: 50% 0 !important; animation: rx-haha .16s ease-in-out 12 alternate; }
+  .vs-fly .rx-tearL { animation: rx-tl .4s ease-out 5; }
+  .vs-fly .rx-tearR { animation: rx-tr .4s ease-out 5; }
+  @keyframes rx-flap {
+    to { transform: rotate(-26deg) translateY(-3px); }
+  }
+  @keyframes rx-haha {
+    to { transform: scaleY(.72); }
+  }
+  @keyframes rx-tl {
+    to { transform: translate(-20px, 10px) scale(.5); opacity: 0; }
+  }
+  @keyframes rx-tr {
+    to { transform: translate(20px, 10px) scale(.5); opacity: 0; }
+  }
+  /* wow: hat and eyes leave the box */
+  .vs-fly .rx-hat { translate: 0 0; animation: rx-hat .5s cubic-bezier(.2, 1.9, .4, 1) .2s both; }
+  .vs-fly .rx-spring { transform-origin: 50% 100% !important; animation: rx-spring .5s cubic-bezier(.2, 1.9, .4, 1) .2s both; }
+  .vs-fly .rx-eyeL, .vs-fly .rx-eyeR { animation: rx-eyes .55s cubic-bezier(.2, 2.2, .4, 1) .2s both; }
+  .vs-fly .rx-oh { animation: rx-oh .5s cubic-bezier(.2, 1.8, .4, 1) .2s both; }
+  @keyframes rx-hat {
+    from { translate: 0 17px; }
+    to { translate: 0 -10px; }
+  }
+  @keyframes rx-spring {
+    from { transform: scaleY(.1); }
+    to { transform: scaleY(1.4); }
+  }
+  @keyframes rx-eyes {
+    from { transform: scale(.35); }
+    to { transform: scale(1.18); }
+  }
+  @keyframes rx-oh {
+    from { transform: scale(.3); }
+    to { transform: scale(1, 1.15); }
+  }
+  /* strong: the arms pump */
+  .vs-fly .rx-armL, .vs-fly .rx-armR { animation: rx-pump .32s cubic-bezier(.3, 1.6, .5, 1) .35s 5 alternate; }
+  .vs-fly .rx-armL { transform-origin: 100% 80% !important; }
+  .vs-fly .rx-armR { transform-origin: 0 80% !important; }
+  @keyframes rx-pump {
+    to { transform: scale(1.3); }
+  }
+  /* good game: two parcels run in and bump fists */
+  .vs-fly .rx-palL { animation: rx-pl .5s cubic-bezier(.5, 0, .9, .6) both, rx-nod .2s ease-in-out .7s 6 alternate; }
+  .vs-fly .rx-palR { animation: rx-pl .5s cubic-bezier(.5, 0, .9, .6) both, rx-nod .2s ease-in-out .8s 6 alternate; }
+  .vs-fly .rx-star { animation: rx-star .4s cubic-bezier(.2, 1.8, .4, 1) .48s both; }
+  @keyframes rx-pl {
+    from { transform: translateX(-46px) rotate(-14deg); }
+  }
+  @keyframes rx-nod {
+    to { transform: translateY(-6px); }
+  }
+  @keyframes rx-star {
+    from { transform: scale(0) rotate(-60deg); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vs-fly .rx-art *, .vs-reactions button.is-sent svg { animation: none !important; }
+    .vs-reactions button { transition: none; }
+  }
+  /* In a Handler duel the row takes the title's place: the belt keeps its size. */
+  .screen-handler.has-reactions .hd-eyebrow, .screen-handler.has-reactions .hd-play-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* A short phone keeps the question whole: the numbers above already say who leads. */
+  @media (max-height: 700px) {
+    .has-reactions .vs-tug-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  /* The row's height comes out of the belts and, on a short phone, out of the line above them. */
+  .has-reactions #vs-question .rq-label ~ .belts .belt { min-height: clamp(56px, 8.4dvh, 104px); }
+  @media (max-height: 700px) {
+    .has-reactions #vs-question .rq-cue { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media (max-height: 700px) {
+    .lab-screen.has-reactions:not(.screen-handler) { gap: 9px; }
+  }
+
   /* Chart progress: the bar on Home and the detailed screen. Status is said
      three ways -- a colour, a word (in the legend and to a screen reader)
      and the tally itself -- so the colour is never the only signal. */

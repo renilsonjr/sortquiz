@@ -53,6 +53,14 @@ HANDLER_MATCH_SECONDS = HANDLER_ROUND_SECONDS + 15
 # against nonsense, as the Handler best-score ceiling does.
 SCORE_CEILING = 100_000
 
+# The reactions a player can send, all drawn by the app: no free text, so
+# there is nothing to moderate or translate (#672). One every two seconds,
+# twenty in a duel, and for a minute after the result.
+REACTIONS = ("clap", "fire", "laugh", "wow", "strong", "good_game")
+REACTION_LIMIT = 20
+REACTION_PAUSE = timedelta(seconds=2)
+REACTION_AFTER = timedelta(seconds=60)
+
 
 class MatchRefused(Exception):
     """The move is not one this duel accepts; the message can be shown."""
@@ -154,7 +162,8 @@ def read(conn, match_id, account_id, *, now) -> dict:
         p["account_id"]: p
         for p in migrate.fetch_all(
             conn,
-            "SELECT account_id, score, seq, correct_count, finished_at"
+            "SELECT account_id, score, seq, correct_count, finished_at,"
+            " reaction, reaction_count"
             " FROM versus_match_players WHERE match_id = %s",
             (match_id,),
         )
@@ -196,6 +205,10 @@ def _player_view(player, name) -> dict:
         "seq": player["seq"],
         "correct": player["correct_count"],
         "finished": player["finished_at"] is not None,
+        # The count is what tells a phone that a reaction is new, also when
+        # the same one is sent twice.
+        "reaction": player["reaction"],
+        "reactions": player["reaction_count"],
     }
 
 
@@ -396,6 +409,36 @@ def forfeit(conn, match_id, account_id, *, now) -> None:
         " WHERE match_id = %s AND account_id = %s",
         (now, match_id, account_id),
     )
+
+
+def react(conn, match_id, account_id, reaction: str, *, now) -> dict | None:
+    """Send one reaction, and answer the duel as it stands; ``None`` for an
+    outsider. One statement checks and writes, so two quick taps cannot both
+    pass. It touches no score, no clock and no question."""
+    if reaction not in REACTIONS:
+        raise MatchRefused("That is not a reaction.")
+    # The judge first: a duel past its deadline finishes here, and the minute
+    # after the result is counted from then.
+    if read(conn, match_id, account_id, now=now) is None:
+        return None
+    sent = migrate.fetch_one(
+        conn,
+        "UPDATE versus_match_players AS p"
+        " SET reaction = %s, reaction_count = p.reaction_count + 1, reacted_at = %s"
+        " FROM versus_matches AS m"
+        " WHERE m.id = p.match_id AND p.match_id = %s AND p.account_id = %s"
+        " AND p.reaction_count < %s"
+        " AND (p.reacted_at IS NULL OR p.reacted_at <= %s)"
+        " AND (m.finished_at IS NULL OR m.finished_at > %s)"
+        " RETURNING p.reaction_count",
+        (
+            reaction, now, match_id, account_id,
+            REACTION_LIMIT, now - REACTION_PAUSE, now - REACTION_AFTER,
+        ),
+    )
+    if sent is None:
+        raise MatchRefused("No reaction can be sent right now.")
+    return read(conn, match_id, account_id, now=now)
 
 
 def _question_for_version(conn, bank, version_id):

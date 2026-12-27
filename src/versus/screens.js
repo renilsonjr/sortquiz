@@ -8,6 +8,7 @@
 // draws Versus and nothing else, and app.js stays the one place that
 // knows how a screen gets on the page.
 import { rulesButtonMarkup } from '../rules.js';
+import { createReactions, REACTION_RESULT_POLL_MS } from './reactions.js';
 import { POLL_MS, REVIEW_MS, normalizeCode, tugShare, standing, inviteLink } from './logic.js';
 
 const QUESTION_MS = 5000;
@@ -26,20 +27,24 @@ export function createVersusScreens(deps) {
   // phone has seen, and a refresh mid-duel starts it empty.
   const duelMarks = new Map();
 
+  // The six reactions: the row, the characters in the air, and the switch
+  // that hides them on this phone.
+  const reactions = createReactions({ t, esc, client });
+
   const GAME_NAME = { quiz: 'Quiz duel', handler: 'Handler duel' };
   const gameIcon = game => (game === 'handler' ? ICONS.handlerSolid : ICONS.quizSolid);
 
   // One poll per screen. It stops itself the moment its screen is no
   // longer the one on the page, so no way out of a screen can leave a
   // timer asking the server about a room nobody is looking at.
-  function every(view, work) {
+  function every(view, work, ms = POLL_MS) {
     let busy = false;
     const timer = setInterval(async () => {
       if (!view.isConnected) { clearInterval(timer); return; }
       if (busy) return;
       busy = true;
       try { await work(); } finally { busy = false; }
-    }, POLL_MS);
+    }, ms);
     return () => clearInterval(timer);
   }
 
@@ -247,6 +252,7 @@ export function createVersusScreens(deps) {
           <span class="vs-tug-opp"><span data-vs-opp>0</span> <b>${esc(state.opponent.username)}</b>${face(state.opponent)}</span>
         </div>
         <div class="vs-tug" data-vs-tug role="img"><i class="vs-tug-fill" data-vs-fill></i></div>
+        <div data-vs-reactions></div>
         <p class="vs-tug-note" data-vs-note role="status"></p>
       </div>`;
   }
@@ -278,6 +284,7 @@ export function createVersusScreens(deps) {
       if (!view.isConnected || !answer.ok) return;
       if (answer.data.state === 'finished') { showResult(answer.data); return; }
       paintTug(view, answer.data);
+      reactions.take(answer.data);
     });
   }
 
@@ -381,6 +388,7 @@ export function createVersusScreens(deps) {
       </section>
     `, 'versus', () => playQuiz(state), { onBrand: brandLeaves(state.id) });
     paintTug(view, state);
+    reactions.open(view, state);
     followMatch(view, state.id);
     wireLeave(view, state.id);
 
@@ -471,6 +479,7 @@ export function createVersusScreens(deps) {
       onBrand: () => goHome(),
     });
     paintTug(view, state);
+    reactions.open(view, state);
     followMatch(view, state.id);
     return view;
   }
@@ -485,6 +494,7 @@ export function createVersusScreens(deps) {
       </section>
     `, 'versus', () => playHandler(state), { onBrand: brandLeaves(state.id) });
     paintTug(view, state);
+    reactions.open(view, state);
     followMatch(view, state.id);
     wireLeave(view, state.id);
     // The score goes to the server as it changes, at most one report in
@@ -547,11 +557,21 @@ export function createVersusScreens(deps) {
           <span class="home-short-ic is-solid" aria-hidden="true">${gameIcon(state.game)}</span>
           <h1 class="lab-title">${esc(t(title))}</h1>
           <div class="vs-finals">${line(state.you)}${line(state.opponent)}</div>
+          <div data-vs-reactions></div>
         </div>
         <button id="vs-again" class="primary" type="button">${esc(t('Play again'))}</button>
         <button id="vs-board" class="ghost" type="button">${esc(t('Versus leaderboard'))}</button>
       </section>
     `, 'versus', () => showResult(state));
+    reactions.open(view, state);
+    // The result asked the server for nothing until there were reactions to
+    // hear: for a minute, and every two seconds, it does now.
+    const until = reactions.resultUntil(state.id);
+    const stop = every(view, async () => {
+      if (Date.now() >= until) { stop(); reactions.close(); return; }
+      const answer = await client.readMatch(state.id);
+      if (view.isConnected && answer.ok) reactions.take(answer.data);
+    }, REACTION_RESULT_POLL_MS);
     view.querySelector('#vs-again').addEventListener('click', () => showVersus());
     view.querySelector('#vs-board').addEventListener('click', showBoard);
     return view;

@@ -28,6 +28,7 @@ export function createVersusClient({ fetchFn = (...args) => fetch(...args), base
     question: matchId => send('GET', `/matches/${id(matchId)}/question`),
     answer: (matchId, seq, choice) => send('POST', `/matches/${id(matchId)}/answer`, { seq, choice: choice ?? '' }),
     progress: (matchId, score, final = false) => send('POST', `/matches/${id(matchId)}/progress`, { score, final }),
+    react: (matchId, reaction) => send('POST', `/matches/${id(matchId)}/reaction`, { reaction }),
     forfeit: matchId => send('POST', `/matches/${id(matchId)}/forfeit`),
     leaderboard: () => send('GET', '/leaderboard'),
   };
