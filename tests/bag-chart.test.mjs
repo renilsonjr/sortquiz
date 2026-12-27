@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BAG_DECK, BAG_ROWS, hubBagMarkup, selectBagCards } from '../src/bagChart.js';
+import { BAG_DECK, BAG_ROWS, hubBagMarkup, searchBags, selectBagCards } from '../src/bagChart.js';
 import { hasLabel, packageArt, packageMarkup, packageTitle } from '../src/packages.js';
 import { buildOptions, createRun, answerCard } from '../src/quiz.js?v=chart-destination-20261108-r2';
 import { escapeHtml as esc } from '../src/common.js';
@@ -68,4 +68,26 @@ test('an answered bag explains itself in both languages', () => {
   assert.match(language.explanation(response), /va a BROWN\. El sort DAY va a ORANGE/);
   assert.equal(language.deckName(BAG_DECK), 'Tabla de bolsas');
   assert.equal(language.deckLabel('Bag chart · Twilight'), 'Tabla de bolsas · Twilight');
+});
+
+test('the Sort chart finds a bag by hub, sort, state, belt or ZIP', () => {
+  const zips = (input) => searchBags(input).map((row) => `${row[1]} ${row[4]}`);
+  assert.equal(searchBags().length, 37);
+  assert.deepEqual(zips('cach'), ['DAY 60500', 'SUNRISE 60500']);
+  assert.deepEqual(zips('CACH sunrise'), ['SUNRISE 60500']);
+  assert.deepEqual(zips('605'), ['DAY 60500', 'SUNRISE 60500']);
+  assert.deepEqual(zips('17203-05'), ['NIGHT 17203-0503']);
+  // two letters are a state, and nothing else that holds them
+  assert.ok(searchBags('OH').every((row) => row[3] === 'OH') && searchBags('OH').length === 2);
+  assert.deepEqual(searchBags('nueva york'), searchBags('new york'));
+  assert.deepEqual(searchBags('new york'), searchBags('NY'));
+  assert.ok(searchBags('gold').every((row) => row[5] === 'GOLD'));
+  assert.deepEqual(zips('mmu9'), ['MORNING 07608']);
+  assert.deepEqual(searchBags('nowhere'), []);
+});
+
+test('the Bags tab sits beside Ground, where a phone shows it', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /const chartTabs = \(\) => .*\(i \? \[service\] : \[service, BAGS\]\)/);
+  assert.match(app, /\$\{chartTabs\(\)\.map\(\(service\)/);
 });

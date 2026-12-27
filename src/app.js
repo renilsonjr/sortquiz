@@ -39,7 +39,7 @@ import { createVersusClient } from './versus/client.js';
 import { createVersusScreens } from './versus/screens.js';
 import { HANDLER_DUEL_MODE, seededRandom, INVITE_PARAM, inviteCode } from './versus/logic.js';
 import { answerScene, beltRun, beltStamp, blankAnswers, countUp, loadCells, loadRow, perfectLoad, shipStage, shipTo, stage, truckArt, truckMarkup, waitStage, wireTruckArt } from './shipScene.js';
-import { BAG_DECK, selectBagCards } from './bagChart.js';
+import { BAG_DECK, BAG_ROWS, searchBags, selectBagCards } from './bagChart.js';
 import { BONUS_POINTS, BURST_MS, bonusCard, isWords, wordAnswers, wordCard, wordChosen } from './wordQuestion.js';
 import { PACKAGE_DECK, hasLabel, packageMarkup, packageTitle, selectPackageCards } from './packages.js';
 import { createOwnerNews } from './ownerNews.js';
@@ -52,7 +52,7 @@ const app = document.getElementById('app');
 const log = createShiftLog(typeof localStorage === 'undefined' ? null : localStorage);
 const language = createLanguage(typeof localStorage === 'undefined' ? null : localStorage);
 const t = (source, values) => language.text(source, values);
-let studyService = 'Ground';
+let studyService = 'Ground'; // or BAGS, the bag chart's tab
 let studyQuery = '';
 
 let run = null;
@@ -3610,6 +3610,20 @@ function chartRow([state, code, belt, detail, change]) {
   </div>`;
 }
 
+// The bag chart's tab, beside Ground: at the end of the line a phone would
+// draw it out of sight.
+const BAGS = 'Bags';
+const chartTabs = () => Object.keys(CHART).flatMap((service, i) => (i ? [service] : [service, BAGS]));
+
+// The hub first, then its sort: CACH is there twice, and only the sort tells
+// the belt.
+function bagRow([hub, sort, city, state, zip, belt]) {
+  return `<div class="lab-chart-row">
+    <div><strong>${esc(hub)}</strong><span class="lab-chart-state">${esc(sort)}</span><small>${esc(`${city}, ${state} ${zip}`)}</small></div>
+    ${beltChip(belt, 'lab-belt-chip')}
+  </div>`;
+}
+
 // A supervisor or the owner opens this from the toolbox on Home, and then
 // passes the way back: the screen stays under Home and shows a Back link.
 function showStudy(back) {
@@ -3619,10 +3633,10 @@ function showStudy(back) {
       ${fromHome ? backLink('chart-back') : ''}
       <p class="lab-eyebrow">${esc(t('Twilight study guide'))}</p>
       <h1 class="lab-title">${esc(t('Know the chart.'))}</h1>
-      <p class="lab-intro">${esc(t('Choose a service, then read its states, ZIP ranges, belts, and exceptions.'))}</p>
+      <p class="lab-intro">${esc(t('Choose a service or the bags, then find the belt.'))}</p>
       <div class="chart-aside">
         <div class="lab-service-tabs" role="group" aria-label="${esc(t('Choose service'))}">
-          ${Object.keys(CHART).map((service) => `<button type="button" data-service="${esc(service)}" aria-pressed="${service === studyService}">${esc(language.service(service))}</button>`).join('')}
+          ${chartTabs().map((service) => `<button type="button" data-service="${esc(service)}" aria-pressed="${service === studyService}">${esc(service === BAGS ? t('Bags') : language.service(service))}</button>`).join('')}
         </div>
         ${/* The heading said the service that the pressed chip above already
               names, and "Twilight chart" what the eyebrow already says. The
@@ -3640,6 +3654,16 @@ function showStudy(back) {
   if (fromHome) view.querySelector('#chart-back').addEventListener('click', back);
   const search = view.querySelector('#chart-search');
   const renderRows = () => {
+    const bags = studyService === BAGS;
+    search.placeholder = t(bags ? 'CACH, New York, 605' : 'New Jersey, 079-9, California, 155');
+    if (bags) {
+      const rows = searchBags(search.value);
+      view.querySelector('#chart-count').textContent = t('{shown} of {total} bags shown', { shown: rows.length, total: BAG_ROWS.length });
+      view.querySelector('#chart-rows').innerHTML = rows.length
+        ? `<h2 class="lab-eyebrow lab-chart-block">${esc(t('Bag chart'))}</h2>${rows.map(bagRow).join('')}`
+        : `<p class="lab-intro">${esc(t('No matching bags.'))}</p>`;
+      return;
+    }
     const found = searchChart(studyService, search.value, chartToday(studyService));
     // a row with a temporary belt goes first, under a heading of its own
     const changed = [...found.main, ...found.exceptions].filter((row) => row[4]);
