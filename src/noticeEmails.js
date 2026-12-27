@@ -96,10 +96,17 @@ export function createNoticeEmails({ labPage, t, esc, api, apiSendOwner, stopQui
   function emailMarkup(email) {
     return `
       <div class="mail-preview">
-        <p class="mail-top">${esc(email.top)}</p>
-        <h2>${esc(email.title)}</h2>
-        ${email.body ? `<p class="mail-body">${esc(email.body)}</p>` : ''}
-        <span class="mail-open">${esc(email.button)}</span>
+        <div class="mail-band">
+          <img src="assets/apple-touch-icon.png" width="52" height="52" alt="">
+          <p><b>Sort Quiz</b> ${esc(email.place)}</p>
+          <img src="assets/email-sorter.png" width="44" height="83" alt="">
+        </div>
+        <div class="mail-card">
+          <p class="mail-kind">${esc(email.label)}</p>
+          <h2>${esc(email.title)}</h2>
+          ${email.body ? `<p class="mail-body">${esc(email.body)}</p>` : ''}
+          <span class="mail-open">${esc(email.button)}</span>
+        </div>
         <div class="mail-why">${email.why.map((why) => `<p lang="${esc(why.lang)}">${esc(why.text)} <b>${esc(why.stop)}</b></p>`).join('')}</div>
       </div>`;
   }

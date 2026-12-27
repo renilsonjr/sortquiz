@@ -11,7 +11,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const DRAFT = { title: 'Hours', body: '<b>5 PM</b>', pinned: true, audience: 'everyone', kind: 'training', byEmail: true };
 const FOUND = {
   people: 14, today: 14, later: 0, limit: 80, ticket: 'ticket-1',
-  email: { top: 'top', title: 'Hours', body: '<b>5 PM</b>', button: 'Open', why: [{ lang: 'en', text: 'why', stop: 'stop' }] },
+  email: { place: 'place', label: 'kind', title: 'Hours', body: '<b>5 PM</b>', button: 'Open', why: [{ lang: 'en', text: 'why', stop: 'stop' }] },
 };
 
 function screens(answer = { ok: true, status: 201, data: {} }) {

@@ -29,7 +29,7 @@ const ROW = {
   approved: true, has_played: true, is_owner: false,
   // what looking at a notice's email answers
   people: 2, today: 1, later: 1, limit: 1, ticket: 'a1',
-  email: { top: '', title: '', body: 'x', button: '', why: [{ lang: 'en', text: '', stop: '' }] },
+  email: { place: '', label: '', title: '', body: 'x', button: '', why: [{ lang: 'en', text: '', stop: '' }] },
   login_id: 'river-42', label: 'Season 1', closes_at: '2026-12-31T00:00:00Z',
 };
 const ANSWERS = {

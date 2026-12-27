@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 
 from psycopg.types.json import Jsonb
 
-from backend import mailer
+from backend import email_page, mailer
 from backend.auth import owner_news
 from backend.db import migrate
 from backend.ranked import chart_changes
@@ -125,28 +125,38 @@ def confirm(conn, told: Plan, now: datetime) -> None:
     conn.commit()
 
 
-def message(told: Plan, app_url: str) -> tuple[str, str]:
-    """The subject and the text."""
-    lines = [
-        f"- {told.fresh[tool]} {many if told.fresh[tool] > 1 else one}"
+def message(told: Plan, app_url: str) -> tuple[str, str, str]:
+    """The subject, the text and the page."""
+    found = [
+        (told.fresh[tool], many if told.fresh[tool] > 1 else one)
         for tool, (one, many) in WORDS.items() if tool in told.fresh
     ]
     total = sum(told.fresh.values())
     subject = f"Sort Quiz: {total} new" if total else "Sort Quiz: email notices are on"
+    hello = ("You get an email when something new waits for you, at most every 15 minutes."
+             if told.first else "")
     parts = []
-    if told.first:
-        parts.append("Email notices are on. You get one when something new waits for you,"
-                     " at most every 15 minutes.")
-    if lines:
-        parts.append("New in Sort Quiz:\n" + "\n".join(lines))
+    if hello:
+        parts.append(f"Email notices are on. {hello}")
+    if found:
+        parts.append("New in Sort Quiz:\n" + "\n".join(f"- {n} {words}" for n, words in found))
     parts.append(f"Open the app to see it: {app_url}" if app_url else "Open the app to see it.")
-    return subject, "\n\n".join(parts) + "\n"
+    page = email_page.page(
+        app_url,
+        email_page.label("Owner tools")
+        + email_page.title(f"{total} new for you" if total else "Email notices are on")
+        + (email_page.paragraph(hello) if hello else "")
+        + (email_page.rows(found) if found else ""),
+        first_words=", ".join(f"{n} {words}" for n, words in found) or hello,
+    )
+    return subject, "\n\n".join(parts) + "\n", page
 
 
-def send(settings: Settings, subject: str, text: str) -> bool:
+def send(settings: Settings, subject: str, text: str, page: str) -> bool:
     """True when the service accepted the email. Never raises, and logs
     neither the key nor the address."""
-    reason = mailer.send(settings.key, settings.sender, settings.address, subject, text)
+    reason = mailer.send(settings.key, settings.sender, settings.address, subject, text,
+                         html=page)
     if reason:
         logger.warning("owner email failed: %s", reason)
     return reason is None

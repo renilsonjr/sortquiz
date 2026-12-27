@@ -66,7 +66,8 @@ class RouteTests(unittest.TestCase):
         self.app = create_app()
         self.ana = self._player("ana_sorts")
 
-    def _deliver(self, key, sender, to, subject, text):
+    def _deliver(self, key, sender, to, subject, text, *, html):
+        self.assertIn(re.search(r"\b[0-9]{6}\b", text).group(), html)
         self.sent.append((to, subject, text))
         return self.failure
 

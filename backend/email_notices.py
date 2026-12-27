@@ -10,6 +10,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from backend import email_page
 from backend.owner_email import FROM_ENV_VAR, KEY_ENV_VAR
 
 WHO_ENV_VAR = "SORT_TESTER_EMAIL_NOTICES"
@@ -29,6 +30,21 @@ Tu código es {code}. Vale 10 minutos.
 Escríbelo en Sort Quiz: Ajustes, Avisos por email.
 Si no lo pediste, ignora este email.
 """
+
+
+def code_page(settings: "Settings", code: str) -> str:
+    """The same words as ``CODE_TEXT``, in the app's looks."""
+    return email_page.page(
+        settings.app_url,
+        email_page.title("Your code")
+        + email_page.code_box(code)
+        + email_page.paragraph("It works for 10 minutes. Type it in Sort Quiz: Settings, Email notices.")
+        + email_page.paragraph("Vale 10 minutos. Escríbelo en Sort Quiz: Ajustes, Avisos por email.",
+                               lang="es"),
+        first_words=f"Your code is {code}. Tu código es {code}.",
+        under=email_page.small("If you did not ask for it, ignore this email.", lang="en")
+        + email_page.small("Si no lo pediste, ignora este email.", lang="es"),
+    )
 
 
 @dataclass(frozen=True)

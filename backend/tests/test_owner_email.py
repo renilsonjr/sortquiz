@@ -60,16 +60,23 @@ class MessageTests(unittest.TestCase):
         self.assertEqual(set(owner_email.WORDS), set(owner_news._COUNTS))
 
     def test_it_counts_and_says_one_or_many(self):
-        subject, text = owner_email.message(
+        subject, text, page = owner_email.message(
             owner_email.Plan({"accounts": 2, "photos": 1}, {}, False), ON.app_url)
         self.assertEqual(subject, "Sort Quiz: 3 new")
         self.assertEqual(text, "New in Sort Quiz:\n- 1 profile photo to approve\n- 2 new accounts"
                                "\n\nOpen the app to see it: https://play.example.com\n")
+        for words in ("3 new for you", "profile photo to approve", "new accounts",
+                      'href="https://play.example.com"',
+                      'src="https://play.example.com/assets/apple-touch-icon.png"'):
+            self.assertIn(words, page)
 
     def test_the_first_one_says_the_notices_are_on(self):
-        subject, text = owner_email.message(owner_email.Plan({}, {}, True), "")
+        subject, text, page = owner_email.message(owner_email.Plan({}, {}, True), "")
         self.assertEqual(subject, "Sort Quiz: email notices are on")
         self.assertIn("at most every 15 minutes", text)
+        # no address to point at: no broken picture and no dead button
+        self.assertNotIn("<img", page)
+        self.assertNotIn("<a ", page)
 
 
 class SendTests(unittest.TestCase):
@@ -78,14 +85,15 @@ class SendTests(unittest.TestCase):
 
     def test_it_goes_to_the_owner(self):
         with mock.patch.object(owner_email.mailer, "send", return_value=None) as sent:
-            self.assertTrue(owner_email.send(ON, "subject", "text"))
+            self.assertTrue(owner_email.send(ON, "subject", "text", "<p>page</p>"))
         sent.assert_called_once_with(
-            "re_test_key", owner_email.DEFAULT_FROM, "owner@example.com", "subject", "text")
+            "re_test_key", owner_email.DEFAULT_FROM, "owner@example.com", "subject", "text",
+            html="<p>page</p>")
 
     def test_a_failure_is_logged_with_the_reason_only(self):
         with mock.patch.object(owner_email.mailer, "send", return_value="HTTP 403"), \
                 self.assertLogs(owner_email.logger, "WARNING") as logged:
-            self.assertFalse(owner_email.send(ON, "subject", "text"))
+            self.assertFalse(owner_email.send(ON, "subject", "text", "<p>page</p>"))
         self.assertEqual(logged.output, ["WARNING:backend.owner_email:owner email failed: HTTP 403"])
 
 
@@ -159,7 +167,8 @@ class TickTests(unittest.TestCase):
         def connection():
             yield self.conn
 
-        def sender(_settings, subject, text):
+        def sender(_settings, subject, text, page):
+            self.assertNotIn("secret words", page)
             self.sent.append((subject, text))
             return self.works
 
