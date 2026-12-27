@@ -11,18 +11,24 @@ API_URL = "https://api.resend.com/emails"
 _TIMEOUT_SECONDS = 10
 
 
-def send(key: str, sender: str, to: str, subject: str, text: str) -> str | None:
-    """None when the service accepted the email, else why not."""
+def send(key: str, sender: str, to: str, subject: str, text: str, *, html: str | None = None,
+         headers: dict[str, str] | None = None, once: str | None = None) -> str | None:
+    """None when the service accepted the email, else why not. With *once*,
+    the same email handed over again within a day is not sent again."""
+    email = {"from": sender, "to": [to], "subject": subject, "text": text}
+    if html:
+        email["html"] = html
+    if headers:
+        email["headers"] = headers
     try:
         request = urllib.request.Request(
             API_URL,
-            data=json.dumps(
-                {"from": sender, "to": [to], "subject": subject, "text": text}
-            ).encode(),
+            data=json.dumps(email).encode(),
             headers={
                 "Authorization": f"Bearer {key}",
                 "Content-Type": "application/json",
                 "User-Agent": "sort-quiz",
+                **({"Idempotency-Key": once} if once else {}),
             },
             method="POST",
         )

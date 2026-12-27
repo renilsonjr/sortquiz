@@ -145,8 +145,15 @@ def forget_account(conn, account_id) -> None:
 
 
 def stop(conn, token: str) -> None:
-    """The link in an email. Says nothing about whether the token was real."""
-    migrate.execute(conn, "DELETE FROM email_subscriptions WHERE stop_token = %s", (token,))
+    """The link in an email. Says nothing about whether the token was real.
+    Two accounts may share an address and get one email, so the link stops
+    every account that uses it: the page promises no more emails."""
+    migrate.execute(
+        conn,
+        "DELETE FROM email_subscriptions WHERE stop_token = %s OR lower(address) ="
+        " (SELECT lower(address) FROM email_subscriptions WHERE stop_token = %s)",
+        (token, token),
+    )
 
 
 def purge_unconfirmed(conn, *, clock) -> None:

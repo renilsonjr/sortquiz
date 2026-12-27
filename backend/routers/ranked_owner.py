@@ -12,7 +12,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
-from backend.auth import eligibility, notices, recovery, recovery_messages, supervisors, test_results
+from backend.auth import eligibility, notice_emails, notices, recovery, recovery_messages, supervisors, test_results
 from backend.auth import deletion as account_deletion
 from backend.auth.deletion_list import DeletionListUnavailable
 from backend.auth.username_filter import is_blocked
@@ -27,6 +27,7 @@ from backend.ranked import seasons
 from backend.ranked import tiebreaks as ranked_tiebreaks
 from backend.ranked import flags as ranked_flags
 from backend.ranked import group_report as ranked_group_report
+from backend.routers.notice_emails import Kind, settings_or_refuse
 from backend.routers.supervisor import notice_json, notice_refusal, result_json, result_refusal
 from backend.text_input import PlainText
 
@@ -239,6 +240,12 @@ class NoticeRequest(BaseModel):
     audience: str = "supervisors"
 
 
+class NewNoticeRequest(NoticeRequest):
+    # both, to send it by email too: the kind, and the ticket the preview gave
+    email_kind: Kind | None = None
+    email_ticket: UUID | None = None
+
+
 def _notice_uuid(notice_id: str) -> UUID:
     try:
         return UUID(notice_id)
@@ -251,12 +258,18 @@ def _notice_uuid(notice_id: str) -> UUID:
 @router.post("/owner/notices", status_code=status.HTTP_201_CREATED)
 def write_notice(
     request: Request,
-    payload: NoticeRequest,
+    payload: NewNoticeRequest,
     account: dict = Depends(current_account),
     conn=Depends(get_db),
 ):
     require_owner(account)
     require_recent_reauth(request, conn)
+    if (payload.email_kind is None) != (payload.email_ticket is None):
+        raise unprocessable("Look at the email before sending it.")
+    emails = settings_or_refuse() if payload.email_kind else None
+    if emails and notice_emails.already_posted(conn, payload.email_ticket):
+        # pressed twice, or the first answer never arrived
+        return {"already_posted": True}
     try:
         row = notices.write(
             conn,
@@ -268,6 +281,9 @@ def write_notice(
         )
     except notices.NoticeError as error:
         raise notice_refusal(error) from None
+    if emails:
+        notice_emails.queue(conn, payload.email_ticket, row, kind=payload.email_kind,
+                            tags=emails.tags, now=deps.CLOCK.now())
     conn.commit()
     return notice_json(row)
 
@@ -308,6 +324,8 @@ def remove_notice(
     require_owner(account)
     require_recent_reauth(request, conn)
     try:
+        # what has not left by email does not leave after this
+        notice_emails.cancel(conn, _notice_uuid(notice_id))
         notices.remove(conn, account["id"], _notice_uuid(notice_id))
     except notices.NoticeError as error:
         raise notice_refusal(error) from None

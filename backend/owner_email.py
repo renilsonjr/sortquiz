@@ -167,12 +167,14 @@ def tick(settings: Settings, *, connection=deps.db_connection, sender=send) -> b
 class Notifier:
     """The thread. Started and stopped with the server."""
 
-    def __init__(self, settings: Settings, *, every: float = EVERY_SECONDS, look=tick):
+    def __init__(self, settings: Settings, *, every: float = EVERY_SECONDS, look=tick,
+                 name: str = "owner email"):
         self._settings = settings
         self._every = every
         self._look = look
+        self._name = name
         self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._run, name="owner-email", daemon=True)
+        self._thread = threading.Thread(target=self._run, name=name.replace(" ", "-"), daemon=True)
 
     def start(self) -> None:
         self._thread.start()
@@ -190,5 +192,5 @@ class Notifier:
             except Exception as error:  # noqa: BLE001 - the thread outlives any one failure
                 # once, not every minute, while the same trouble lasts
                 if not failing:
-                    logger.warning("owner email check failed: %s", type(error).__name__)
+                    logger.warning("%s check failed: %s", self._name, type(error).__name__)
                 failing = True

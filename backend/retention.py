@@ -11,6 +11,7 @@ from backend.auth import (
     email_subscriptions,
     employee_check,
     new_hires,
+    notice_emails,
     profile_photos,
     recovery_messages,
     sessions,
@@ -59,4 +60,6 @@ def sweep(conn, *, clock) -> None:
     # what was said in the supervisors' chat goes thirty days after it was
     # written (#667)
     social_chat.purge_old(conn, clock=clock)
+    # and who a notice was emailed to, thirty days after it was posted
+    notice_emails.purge_old(conn, clock=clock)
     conn.commit()

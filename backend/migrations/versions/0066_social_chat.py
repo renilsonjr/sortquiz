@@ -1,7 +1,7 @@
 """The chat inside Sort Social: messages, and how far each member has read.
 
-Revision ID: 0065
-Revises: 0064
+Revision ID: 0066
+Revises: 0065
 Create Date: 2026-12-27
 
 Two tables (#667). A message is one line of the room supervisors and the
@@ -25,8 +25,8 @@ from typing import Sequence, Union
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0065"
-down_revision: Union[str, Sequence[str], None] = "0064"
+revision: str = "0066"
+down_revision: Union[str, Sequence[str], None] = "0065"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
