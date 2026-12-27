@@ -160,6 +160,17 @@ Every id from the list must appear under `purged`, and `pending_purge_left`
 must be `0`. Extra ids are accounts that were already pending at the restore
 point; purging them is correct.
 
+Then empty the queue of notices sent by email. One that left after the restore
+point is waiting again in the restored data and would go out twice:
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -c "DELETE FROM email_sends" \
+  -c "SELECT count(*) AS deliveries_left FROM email_deliveries"
+```
+
+`deliveries_left` must be `0`. The notices stay on the board; only their email
+counts are gone.
+
 Then turn every email notice off. Somebody who had turned them off after the
 restore point is back on the list, and nothing outside the database says who:
 

@@ -7,12 +7,17 @@ service's own sender reaches only the owner) and the app's public address,
 which the link to stop is made of.
 """
 import os
+import re
 from dataclasses import dataclass, field
 
 from backend.owner_email import FROM_ENV_VAR, KEY_ENV_VAR
 
 WHO_ENV_VAR = "SORT_TESTER_EMAIL_NOTICES"
 EVERYONE = "everyone"
+# how many notices may leave in any 24 hours. The service's free plan has 100
+# a day; the rest is for codes and for the owner's own notices.
+LIMIT_ENV_VAR = "SORT_TESTER_EMAIL_DAILY_LIMIT"
+DEFAULT_LIMIT = 80
 
 CODE_SUBJECT = "Your Sort Quiz code"
 CODE_TEXT = """\
@@ -33,6 +38,7 @@ class Settings:
     app_url: str
     # None is everyone
     tags: frozenset[str] | None
+    daily_limit: int = DEFAULT_LIMIT
 
     def allows(self, account: dict) -> bool:
         return self.tags is None or account["tag"] in self.tags
@@ -48,4 +54,11 @@ def settings_from_environment() -> Settings | None:
     tags = None if who.lower() == EVERYONE else frozenset(
         tag.strip().lstrip("#").upper() for tag in who.split(",") if tag.strip()
     )
-    return Settings(key, sender, app_url, tags)
+    typed = os.environ.get(LIMIT_ENV_VAR, "").strip()
+    # a typing mistake keeps the safe number
+    limit = int(typed) if re.fullmatch(r"[0-9]{1,6}", typed) else DEFAULT_LIMIT
+    return Settings(key, sender, app_url, tags, limit)
+
+
+def stop_url(settings: Settings, token: str) -> str:
+    return f"{settings.app_url.rstrip('/')}/stop-emails/{token}"

@@ -170,10 +170,6 @@ button:focus-visible{{outline:3px solid var(--ink);outline-offset:3px}}
 </html>"""
 
 
-def stop_url(settings: email_notices.Settings, token: str) -> str:
-    return f"{settings.app_url.rstrip('/')}/stop-emails/{token}"
-
-
 def _stop_page(request: Request, *, done: bool) -> HTMLResponse:
     first = request.headers.get("accept-language", "").strip().lower()
     lang = "es" if first.startswith("es") else "en"
