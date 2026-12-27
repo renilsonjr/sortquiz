@@ -74,6 +74,17 @@ class BagChartTests(unittest.TestCase):
             self.assertIs(bag_chart.find(question.canonical_id, digest), question)
             self.assertIsNone(bag_chart.find(question.canonical_id, '0' * 64))
 
+    def test_a_corrected_row_is_still_found_by_a_quiz_that_has_the_old_one(self):
+        buffalo = next(q for q in bag_chart.ALL if q.zip_code == '14200')
+        self.assertEqual(buffalo.correct_belt, 'GOLD')
+        # the content a quiz stored while the row said ORANGE
+        old = bag_chart.find(
+            buffalo.canonical_id,
+            '115ce4a60180d9cb90b306318cb9260a12c50f2a0b5ce574f688f8c7af8b599b',
+        )
+        self.assertEqual(old.correct_belt, 'ORANGE')
+        self.assertNotIn(old, bag_chart.ALL)
+
     def test_the_route_chart_knows_nothing_about_them(self):
         ids = {i for row in chart_progress.chart_rows(self.bank) for i in row['questions']}
         self.assertFalse(ids & {q.canonical_id for q in bag_chart.ALL})

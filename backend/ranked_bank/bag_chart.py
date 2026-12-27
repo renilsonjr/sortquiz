@@ -29,7 +29,7 @@ ROWS = (
     ('MMU9 AMAZON RET', 'MORNING', 'TETERBORO', 'NJ', '07608', 'RED'),
     ('BAYONNE', 'NIGHT', 'BAYONNE', 'NJ', '07690', 'RED'),
     ('ALBANY', 'NIGHT', 'ALBANY', 'NY', '12200', 'GOLD'),
-    ('BUFFALO HUB', 'NIGHT', 'BUFFALO', 'NY', '14200', 'ORANGE'),
+    ('BUFFALO HUB', 'NIGHT', 'BUFFALO', 'NY', '14200', 'GOLD'),
     ('EAST ZONE REGIONAL HUB', 'SUNRISE', 'MIDDLETOWN', 'PA', '17203-0103', 'YELLOW'),
     ('EAST ZONE REGIONAL HUB', 'NIGHT', 'MIDDLETOWN', 'PA', '17203-0503', 'GREEN'),
     ('BETHLEHEM HUB', 'NIGHT', 'BETHLEHEM', 'PA', '18000', 'GREEN'),
@@ -80,7 +80,7 @@ class BagQuestion(PackageQuestion):
 
 
 def _question(hub, sort, city, state, zip_code, belt) -> BagQuestion:
-    others = [row for row in ROWS if row[0] == hub and row[5] != belt]
+    others = [row for row in ROWS if row[0] == hub and row[1] != sort]
     en = f'Bag chart: {hub} {sort}, {state} {zip_code}, goes to {belt}.'
     es = f'Tabla de bolsas: {hub} {sort}, {state} {zip_code}, va a {belt}.'
     for row in others:
@@ -97,6 +97,13 @@ def _question(hub, sort, city, state, zip_code, belt) -> BagQuestion:
 
 ALL = tuple(_question(*row) for row in ROWS)
 
+# Rows as they were before the owner corrected them. Never drawn: a quiz that
+# was already sent one still has to find it to be answered and shown.
+_BEFORE = (
+    # GOLD since 2026-12-27
+    _question('BUFFALO HUB', 'NIGHT', 'BUFFALO', 'NY', '14200', 'ORANGE'),
+)
+
 
 def draw(rng: Random | None = None) -> BagQuestion:
     """The one bag chart question of a quiz; every row as likely as the next."""
@@ -105,7 +112,7 @@ def draw(rng: Random | None = None) -> BagQuestion:
 
 def find(bank_key: str, content_sha256: str) -> BagQuestion | None:
     """The bag question stored under this key and content, if it is one."""
-    for question in ALL:
+    for question in ALL + _BEFORE:
         if question.canonical_id == bank_key and content_digest(question) == content_sha256:
             return question
     return None
