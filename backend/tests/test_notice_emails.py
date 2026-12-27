@@ -141,6 +141,16 @@ class NoticeEmailTests(unittest.TestCase):
         self._look()
         self.assertEqual(len(self.sent), 1)
 
+    def test_each_kind_reaches_the_people_who_ticked_that_one(self):
+        # one person for the first kind, two for the second, and so on
+        for number, kind in enumerate(email_subscriptions.KINDS, 1):
+            for one in range(number):
+                self._person(f"{kind}{one}@example.com", kinds=(kind,))
+        found = [notice_emails.forecast(self.conn, kind=kind, audience="everyone", tags=None,
+                                        limit=80, now=NOON)["people"]
+                 for kind in email_subscriptions.KINDS]
+        self.assertEqual(found, [1, 2, 3, 4])
+
     def test_supervisors_only_is_checked_again_when_it_leaves(self):
         self._person("player@example.com")
         self._person("sam@example.com", supervisor=True)

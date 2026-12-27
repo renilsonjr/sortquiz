@@ -28,19 +28,24 @@ PERMANENT = ("HTTP 400", "HTTP 409", "HTTP 422")
 NO_ROOM = "HTTP 429"
 
 # asked for this kind, may read this audience, and is in the rehearsal if
-# there is one. The placeholders: audience, tags, tags.
+# there is one. The placeholders: kind, audience, tags, tags. The kind is a
+# value like the others, never part of the query's own words.
 _WANTS = (
-    " s.address IS NOT NULL AND s.{kind} AND a.deleted_at IS NULL"
+    " s.address IS NOT NULL AND a.deleted_at IS NULL"
+    " AND CASE %s WHEN 'work_schedule' THEN s.work_schedule"
+    " WHEN 'sort_changes' THEN s.sort_changes WHEN 'training' THEN s.training"
+    " WHEN 'news' THEN s.news ELSE false END"
     " AND (%s = 'everyone' OR a.supervisor_status = 'approved')"
     " AND (%s::text[] IS NULL OR a.tag = ANY(%s::text[]))"
 )
 
 
-def _wants(kind: str, audience: str, tags) -> tuple[str, tuple]:
+def _wants(kind: str, audience: str, tags) -> tuple:
+    """The values for ``_WANTS``."""
     if kind not in KINDS:
         raise ValueError("unknown kind")
     named = None if tags is None else sorted(tags)
-    return _WANTS.format(kind=kind), (audience, named, named)
+    return (kind, audience, named, named)
 
 
 def _count(conn, query: str, values=()) -> int:
@@ -53,11 +58,11 @@ def _used(conn, now) -> int:
 
 def forecast(conn, *, kind: str, audience: str, tags, limit: int, now) -> dict:
     """How many people, and how many of them today."""
-    wants, values = _wants(kind, audience, tags)
+    values = _wants(kind, audience, tags)
     people = migrate.fetch_one(
         conn,
         "SELECT count(DISTINCT lower(s.address)) AS n FROM email_subscriptions s"
-        " JOIN accounts a ON a.id = s.account_id WHERE" + wants,
+        " JOIN accounts a ON a.id = s.account_id WHERE" + _WANTS,
         values,
     )["n"]
     ahead = _count(conn, "email_deliveries WHERE state = 'waiting' AND first_tried_at IS NULL")
@@ -76,7 +81,7 @@ def already_posted(conn, ticket) -> dict | None:
 
 def queue(conn, ticket, notice: dict, *, kind: str, tags, now) -> None:
     """One row per person; two accounts with one address are one person."""
-    wants, values = _wants(kind, notice["audience"], tags)
+    values = _wants(kind, notice["audience"], tags)
     migrate.execute(
         conn,
         "INSERT INTO email_sends (id, notice_id, kind, audience, title, body, created_at)"
@@ -87,7 +92,7 @@ def queue(conn, ticket, notice: dict, *, kind: str, tags, now) -> None:
         conn,
         "INSERT INTO email_deliveries (send_id, account_id)"
         " SELECT %s, who.account_id FROM (SELECT DISTINCT ON (lower(s.address)) s.account_id"
-        " FROM email_subscriptions s JOIN accounts a ON a.id = s.account_id WHERE" + wants
+        " FROM email_subscriptions s JOIN accounts a ON a.id = s.account_id WHERE" + _WANTS
         + " ORDER BY lower(s.address), s.confirmed_at) who",
         (ticket, *values),
     )
@@ -147,13 +152,13 @@ def claim(conn, *, tags, limit: int, now) -> dict | None:
         )
         if row is None:
             return None
-        wants, values = _wants(row["kind"], row["audience"], tags)
+        values = _wants(row["kind"], row["audience"], tags)
         # asked again now: somebody may have turned the emails off, or stopped
         # being a supervisor, or taken an address this notice already went to
         person = migrate.fetch_one(
             conn,
             "SELECT s.address, s.stop_token FROM email_subscriptions s"
-            " JOIN accounts a ON a.id = s.account_id WHERE" + wants
+            " JOIN accounts a ON a.id = s.account_id WHERE" + _WANTS
             + " AND s.account_id = %s AND NOT EXISTS (SELECT 1 FROM email_deliveries other"
             " JOIN email_subscriptions o ON o.account_id = other.account_id"
             " WHERE other.send_id = %s AND other.state = 'sent'"
