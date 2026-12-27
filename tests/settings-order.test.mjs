@@ -23,6 +23,8 @@ const WANTED = [
   'profile-color-vision',
   // notices by email, where the owner approved it in the mockup
   'profile-emails',
+  // who may challenge this player to a duel (#674), from the approved mockup
+  'profile-duels',
   // asking for a supervisor account (#564): about yourself, so with these
   'profile-supervisor',
   'profile-change-code',

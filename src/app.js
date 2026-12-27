@@ -455,6 +455,7 @@ function signedIn() {
 // practising, and the separate Ranked tab is what costs points.
 
 const ICONS = {
+  duelInvites: '<svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H12l-4.5 3.5v-3.5H4z"/><path d="M12.8 7.8 10 11.4h3.6L11 14.6"/></svg>',
   home: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H15V15H9v6.5H4.5A1.5 1.5 0 0 1 3 20z"/></svg>',
   practice: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>',
   ranked: '<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.6M17 6h2.5a2.5 2.5 0 0 1-2.6 3.6"/><path d="M12 14v4M8.5 20.5h7"/></svg>',
@@ -879,6 +880,7 @@ function versus() {
     versusScreens = createVersusScreens({
       labPage, t, esc, ICONS, language, avatarEmoji,
       client: createVersusClient(),
+      account: () => session,
       beltButton, questionLabel, rqChip, beltHero, backLink,
       playCorrectSfx, playIncorrectSfx,
       mountHandlerDuel,
@@ -894,6 +896,12 @@ function showVersus() {
   stopTick();
   clock = null;
   return versus().showVersus();
+}
+
+// A challenge from another player shows at the top of Home, a supervisor's
+// Home too (#674).
+function watchDuelInvites(view) {
+  versus().watchInvites(view, view.querySelector('#home-duel'));
 }
 
 // An invitation link (?duel=CODE) opens the room it names. Versus needs an
@@ -1244,6 +1252,7 @@ function profile() {
       logout, signOut, showOwnerTools,
       badgeArt, badgeProgress, badgeTrail, balanceLine, fillLaunchCallout,
       showChartProgress: () => showChartProgress(() => showProfile('overview'), 'profile'),
+      showDuelInvites: () => versus().showInvitePreferences(() => showProfile('settings')),
     });
   }
   return profileScreens;
@@ -1290,6 +1299,7 @@ const supervisorScreens = lazyModule(async () => {
     showHandler: () => showHandler(),
     showLoader: () => showLoader(),
     showVersus: () => showVersus(),
+    watchDuelInvites: (view) => watchDuelInvites(view),
     // Car check keeps its numbers on the phone
     storage: typeof localStorage === 'undefined' ? null : localStorage,
     isOwner: () => isOwner(),
@@ -3070,6 +3080,7 @@ function showStart() {
       ${/* (#634) A tie-break waiting to be played outranks everything, so it
             stays first; it is hidden at any other time. */ ''}
       <div id="home-tiebreak" hidden></div>
+      <div id="home-duel" class="iv-slot"></div>
       <div class="home-split">
       <!-- (#634) One hero. The owner's picture with the greeting on it and the
            season's stamp, where the player stands and the one button, and
@@ -3218,6 +3229,7 @@ function showStart() {
   if (signedIn()) fillHatNotice(view.querySelector('#home-hat-notice'));
   if (signedIn()) fillHomeNotices(view.querySelector('#home-notices'));
   if (signedIn()) fillHomeFeedback(view.querySelector('#home-feedback'));
+  if (signedIn()) watchDuelInvites(view);
   if (signedIn()) fillTiebreakCallout(view.querySelector('#home-tiebreak'), { onlyToPlay: true });
 }
 

@@ -74,6 +74,7 @@ async function walk(serverAnswers) {
       signOut: async () => {},
       showOwnerTools() {},
       showChartProgress() {},
+      showDuelInvites() {},
       badgeArt: () => 'badge.png',
       badgeProgress: () => ({ percent: 20, next: 'Silver', left: 800 }),
       badgeTrail: () => '',

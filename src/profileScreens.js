@@ -25,7 +25,7 @@ export function createProfileScreens(deps) {
     labPage, t, esc, ICONS, language, backLink, log,
     api, apiSend, apiSendOwner, paintNews,
     account, forgetAccount, stopQuizClock,
-    logout, signOut, showOwnerTools, showChartProgress,
+    logout, signOut, showOwnerTools, showChartProgress, showDuelInvites,
     badgeArt, badgeProgress, badgeTrail, balanceLine, fillLaunchCallout,
   } = deps;
 
@@ -1002,6 +1002,11 @@ export function createProfileScreens(deps) {
         <span><strong>${esc(t('Email notices'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
       </button>
+      <button id="profile-duels" class="lab-choice" type="button">
+        <span class="lab-choice-icon" aria-hidden="true">${ICONS.duelInvites}</span>
+        <span><strong>${esc(t('Duel invitations'))}</strong></span>
+        <span class="lab-arrow" aria-hidden="true">\u2192</span>
+      </button>
       <button id="profile-supervisor" class="lab-choice" type="button" hidden>
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.owner}</span>
         <span><strong>${esc(t('Supervisor account'))}</strong></span>
@@ -1042,6 +1047,7 @@ export function createProfileScreens(deps) {
       <p class="auth-footer"><a id="profile-privacy" class="auth-footer-link" href="assets/privacy/privacy-${language.code === 'es' ? 'es' : 'en'}.html" target="_blank" rel="noopener">${esc(t('Privacy'))}</a></p>
     `;
     emails.paintRow(panel.querySelector('#profile-emails'));
+    panel.querySelector('#profile-duels').addEventListener('click', () => showDuelInvites());
     panel.querySelector('#profile-support').addEventListener('click', showSupport);
     panel.querySelector('#profile-logout').addEventListener('click', () => signOut());
     panel.querySelector('#profile-avatar').addEventListener('click', () => showAvatarPicker());

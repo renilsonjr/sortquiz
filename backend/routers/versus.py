@@ -14,8 +14,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
 from backend.ranked.clock import system_clock
-from backend.routers.deps import current_account, get_db, reviewed_bank
-from backend.versus import rooms
+from backend.routers.deps import current_account, get_db, get_plain_db, reviewed_bank
+from backend.versus import invites, rooms
 
 router = APIRouter(prefix="/api/versus", tags=["versus"])
 
@@ -89,6 +89,150 @@ def leave_room(
     """Walk out. Host gone closes the room; guest gone reopens the seat.
     Leaving a room that is already gone is not an error."""
     rooms.leave(conn, _room_uuid(room_id), account["id"], now=_CLOCK.now())
+    conn.commit()
+    return {"ok": True}
+
+
+# -- invitations (#674) ----------------------------------------------------
+
+
+class PlayerRequest(BaseModel):
+    username: str = Field(max_length=64)
+
+
+class InviteRequest(PlayerRequest):
+    game: str = Field(max_length=16)
+    rematch: bool = False
+
+
+class InvitesAllowedRequest(BaseModel):
+    on: bool
+
+
+def _no_player(error) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+
+
+@router.get("/invites")
+def read_invites(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
+    """The challenges waiting for this player. Home and Versus ask every few
+    seconds, so it takes the plain connection: it must not drive the game."""
+    return {"invites": invites.waiting(conn, account["id"], now=_CLOCK.now())}
+
+
+@router.get("/invites/people")
+def read_invite_people(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
+    """Who to challenge: recent opponents, and the top of the board."""
+    return invites.people(conn, account["id"], now=_CLOCK.now())
+
+
+@router.post("/invites/find")
+def find_invite_player(
+    payload: PlayerRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    """One player by exact username. A name that is only close finds nobody."""
+    try:
+        return invites.find(conn, account["id"], payload.username, now=_CLOCK.now())
+    except invites.NoSuchPlayer as error:
+        raise _no_player(error) from None
+
+
+@router.post("/invites")
+def send_invite(
+    payload: InviteRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    """Challenge a player and answer the room that waits for them -- or the
+    room they are already waiting in, when they challenged first."""
+    try:
+        room = invites.send(
+            conn, account["id"], payload.username, payload.game,
+            rematch=payload.rematch, now=_CLOCK.now(),
+        )
+    except invites.NoSuchPlayer as error:
+        raise _no_player(error) from None
+    except invites.InviteRefused as error:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(error)
+        ) from None
+    except (invites.InviteGone, rooms.RoomRefused) as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from None
+    conn.commit()
+    return room
+
+
+@router.get("/invites/preferences")
+def read_invite_preferences(
+    account: dict = Depends(current_account), conn=Depends(get_plain_db)
+):
+    return invites.preferences(conn, account["id"])
+
+
+@router.put("/invites/preferences")
+def change_invite_preferences(
+    payload: InvitesAllowedRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    invites.allow_all(conn, account["id"], payload.on)
+    conn.commit()
+    return invites.preferences(conn, account["id"])
+
+
+@router.post("/invites/stop")
+def stop_invites_from(
+    payload: PlayerRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    """No more challenges from this player. Nobody is told."""
+    try:
+        invites.stop(conn, account["id"], payload.username, now=_CLOCK.now())
+    except invites.NoSuchPlayer as error:
+        raise _no_player(error) from None
+    conn.commit()
+    return invites.preferences(conn, account["id"])
+
+
+@router.post("/invites/allow")
+def allow_invites_from(
+    payload: PlayerRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    try:
+        invites.allow(conn, account["id"], payload.username)
+    except invites.NoSuchPlayer as error:
+        raise _no_player(error) from None
+    conn.commit()
+    return invites.preferences(conn, account["id"])
+
+
+@router.post("/invites/{invite_id}/accept")
+def accept_invite(
+    invite_id: str,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    """Take the challenge and answer the room, both players in it."""
+    try:
+        room = invites.accept(conn, account["id"], _room_uuid(invite_id), now=_CLOCK.now())
+    except invites.InviteGone as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from None
+    conn.commit()
+    return room
+
+
+@router.post("/invites/{invite_id}/decline")
+def decline_invite(
+    invite_id: str,
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    invites.decline(conn, account["id"], _room_uuid(invite_id))
     conn.commit()
     return {"ok": True}
 

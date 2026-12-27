@@ -2705,6 +2705,54 @@
     .lab-screen.has-reactions:not(.screen-handler) { gap: 9px; }
   }
 
+  /* Duel invitations and the rematch (#674) */
+  .iv-slot:empty{display:none}
+  .iv-groups,.iv-rematch{display:flex;flex-direction:column;gap:14px}.iv-rematch{gap:8px}.iv-rematch .primary,.iv-rematch .ghost{margin:0}
+  .iv-card{display:grid;grid-template-columns:76px 1fr;gap:4px 12px;align-items:center;padding:14px;margin:0;animation:iv-in .34s cubic-bezier(.2,.9,.3,1.15)}
+  .iv-card .rx-art{display:block;width:76px;height:76px;overflow:visible;grid-row:span 1}
+  .lab-screen .iv-card h2{margin:0;color:var(--ink);text-transform:none;text-wrap:balance;font-size:18px;line-height:1.2;font-weight:900;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .iv-card p{margin:3px 0 0;color:var(--muted);font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .iv-two{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .iv-two .primary,.iv-two .ghost{width:100%;min-height:48px;margin:0}
+  .iv-quiet{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-radius:19px;border:1px solid var(--glass-border);background:var(--glass-surface-sub);font-size:14px;font-weight:700}
+  .iv-quiet span{min-width:0;overflow-wrap:anywhere}
+  .iv-text{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--gold-ring);font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;text-align:right}
+  .iv-text:focus-visible{outline:3px solid var(--gold-ring);outline-offset:-2px}
+  @keyframes iv-in{from{opacity:0;transform:translateY(-14px) scale(.97)}}
+  /* the call to action in the lobby */
+  .iv-open .rx-art{display:block;width:58px;height:58px;overflow:visible;flex:none;margin:-4px 0}
+  .iv-open{border-color:var(--soft-line)!important;background:linear-gradient(135deg,var(--soft),var(--glass-surface-sub) 62%)!important}
+  /* people */
+  .iv-people{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+  .iv-person{width:100%;min-height:60px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+  .iv-person .vs-seat-name small{display:block;margin:2px 0 0;font-size:12.5px;white-space:normal}
+  .iv-person[disabled]{cursor:default}.iv-person[disabled] .vs-face,.iv-person[disabled] .vs-seat-name b,.iv-person[disabled] .lab-arrow{opacity:.5}
+  .iv-person:not([disabled]):active{transform:scale(.96)}
+  .iv-person:focus-visible{outline:3px solid var(--gold-ring);outline-offset:2px}
+  .iv-find{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.iv-find .field{min-width:0;margin:0}.iv-find .primary{width:auto;padding:0 20px;margin:0;min-height:52px}
+  /* you against them */
+  .iv-against{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
+  .iv-against>div{min-width:0}.iv-against .vs-face{width:60px;height:60px;border-radius:20px;font-size:26px;margin:0 auto 6px}
+  .iv-against b{display:block;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:900}
+  .iv-against>span{color:var(--gold-ring);font-size:20px;font-weight:900}
+  .iv-note{margin:0;color:var(--muted);font-size:13.5px;font-weight:700;line-height:1.4}
+  /* the wait */
+  .iv-wait{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+  .iv-wait .rx-art{display:block;width:128px;height:128px;overflow:visible}
+  .iv-clock{margin:0;font-size:38px;line-height:1.1;font-weight:900;color:var(--gold-ring);font-variant-numeric:tabular-nums}
+  .iv-wait .iv-note{max-width:30ch;text-wrap:balance}
+  .iv-or{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:var(--r-md);border:1px solid var(--glass-border);background:var(--glass-surface-sub)}
+  .iv-or .ghost{margin:0}
+  .iv-said{margin:0;padding:12px 16px;border-radius:19px;border:1px solid var(--glass-border);background:var(--glass-surface-sub);text-align:center;font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  /* the drawings come alive a few times, then rest */
+  .iv-live .rx-art [class^="rx-"]{transform-box:fill-box;transform-origin:center}
+  .iv-live .rx-palL{animation:iv-nod .24s ease-in-out .35s 8 alternate}.iv-live .rx-palR{animation:iv-nod .24s ease-in-out .47s 8 alternate}
+  .iv-live .rx-star{animation:iv-star .45s cubic-bezier(.2,1.8,.4,1) .4s both}
+  .iv-live .rx-armL,.iv-live .rx-armR{animation:iv-pump .32s cubic-bezier(.3,1.6,.5,1) .3s 6 alternate}
+  .iv-live .rx-armL{transform-origin:100% 80%!important}.iv-live .rx-armR{transform-origin:0 80%!important}
+  @keyframes iv-nod{to{transform:translateY(-6px)}}@keyframes iv-star{from{transform:scale(0) rotate(-60deg);opacity:0}}@keyframes iv-pump{to{transform:scale(1.22)}}
+  @media(prefers-reduced-motion:reduce){.iv-card,.iv-live .rx-art *{animation:none!important}}
+
   /* Chart progress: the bar on Home and the detailed screen. Status is said
      three ways -- a colour, a word (in the legend and to a screen reader)
      and the tally itself -- so the colour is never the only signal. */

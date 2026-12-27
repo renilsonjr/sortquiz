@@ -72,6 +72,7 @@ function rulesFor(mode, t, questions) {
     title: t('Versus'),
     parts: [
       [t('Start a duel'), [
+        t('Challenge a coworker sends it to them in the app. They see it on Home or in Versus, only with the app open.'),
         t('Pick Quiz duel or Handler duel. This opens a room with a code, like HAT-42.'),
         t('Your opponent taps Versus and types the code under Join a room.'),
         t('When you are both in, the player who opened the room starts the duel.'),
