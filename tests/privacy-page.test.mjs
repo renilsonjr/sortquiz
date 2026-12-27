@@ -132,5 +132,7 @@ test('the pages say what email notices keep, who delivers them and how to stop',
   assert.match(pages.es, /Tu dirección de email, solo si pides los avisos por email:<\/strong>[^<]*Resend[^<]*entrega/);
   assert.match(pages.es, /Dirección de email: hasta que desactives los emails o elimines tu cuenta\. Una dirección que no confirmas se borra en 24 horas\.[^<]*30 días\. Resend[^<]*30 días\./);
   assert.match(pages.es, /Cambia o detén los avisos por email cuando quieras en Perfil → Ajustes → Avisos por email/);
+  assert.match(pages.en, /If you tick Duel challenges, that email says the username of the player who challenged you and the time\./);
+  assert.match(pages.es, /Si marcas Desafíos de duelo, ese email dice el nombre de usuario de quien te desafió y la hora\./);
   for (const html of Object.values(pages)) assert.doesNotMatch(html, /No email address|Sin correo electrónico/);
 });

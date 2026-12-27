@@ -1555,9 +1555,9 @@ At most 80 notices leave in any 24 hours, because the free Resend plan allows
 
 The same setting turns on the email about a duel challenge, for whoever ticks
 it. Those count in the same 80 and never take more than 30 of them, and one
-person gets at most 3 a day. The privacy page's change must name them too: the
-email says the username of the player who challenged. During a rehearsal the
-app does not tell whoever challenges that an email may leave.
+person gets at most 3 a day. The privacy page names them: the email
+says the username of the player who challenged. During a rehearsal the app does
+not tell whoever challenges that an email may leave.
 
 ## What this runbook does not do
 
