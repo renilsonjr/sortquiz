@@ -12,7 +12,7 @@ Open **sortquiz.app** on your phone. That's the whole app; nothing to install.
 **Step 2.** Pick a **username**: 3 to 24 letters, numbers or `_`. Other players see it on the leaderboard. You can't change it later, so choose well. **You need it every time you log in.**
 ![](screens/en/02-username.jpg)
 
-**Step 3.** The app shows your **Quiz Code**: one English word and two numbers, like **banana-48**. You log in with your **username** and this code. There is no email. A password of your own is optional (see the questions at the end).
+**Step 3.** The app shows your **Quiz Code**: one English word and two numbers, like **banana-48**. You log in with your **username** and this code. You do not need an email. A password of your own is optional (see the questions at the end).
 - It is shown **one time only**.
 - Take a photo of the screen or write down your **username and code** **now**.
 - Tick **I saved my Quiz Code**, then tap **Continue**. You're in.
@@ -24,7 +24,7 @@ Open **sortquiz.app** on your phone. That's the whole app; nothing to install.
 Your profile shows your **tag**, six letters and numbers like `#AB12CD`. It never changes. You'll need it to qualify for a prize (part 3).
 ![](screens/en/06-profile-tag.jpg)
 
-> We never ask for your real name, employee ID, phone or email.
+> We never ask for your real name, employee ID or phone. Your email is optional, only for email notices (see the questions at the end).
 
 ---
 
@@ -222,8 +222,11 @@ Quiz Cup closes until the three prizes are decided. Then Pre-Season 3 opens: eve
 **Can I change my username?**
 Not in the app today.
 
+**Can I get notices by email?**
+Yes, if you want to: **Profile → Settings → Email notices**. Type your email, then the 6-digit code we send you, and tick the kinds you want. Nothing is ticked for you. Nobody in the app can see your email. To stop, use the same screen or the link in every notice; turning the emails off deletes your address. You can't use an email to log in or to get your Quiz Code back.
+
 **How do I delete my account, and what do I lose?**
-Go to **Profile → Settings → Delete account**. Your profile, history and points are erased. **You can't undo it.** You also leave this season's prize race for good.
+Go to **Profile → Settings → Delete account**. Your profile, email, history and points are erased. **You can't undo it.** You also leave this season's prize race for good.
 
 ---
 

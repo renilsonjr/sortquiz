@@ -424,12 +424,11 @@ export function createProfileScreens(deps) {
   }
 
   // Account deletion (#10, slice 4). The wording is fixed by Decision 14 and
-  // is reproduced exactly, minus the word "email": the app collects none, and
-  // promising to delete one would imply it had been held.
+  // is reproduced exactly.
   const DELETE_QUESTION = 'Are you sure you want to proceed with deleting this account?';
   const DELETE_ACK = 'I agree to delete my account. I understand that deleting it before prizes are finalized removes this account from this season\u2019s competition.';
-  const DELETE_CONSEQUENCE = 'After deletion is completed, your profile, quiz history and points are removed. A new account starts at 0 points / Iron.';
-  const DELETE_DISCLOSURE = 'Your profile, quiz history and points are deleted. We keep only a private season-ineligibility record until prizes are finalized.';
+  const DELETE_CONSEQUENCE = 'After deletion is completed, your profile, email, quiz history and points are removed. A new account starts at 0 points / Iron.';
+  const DELETE_DISCLOSURE = 'Your profile, email, quiz history and points are deleted. We keep only a private season-ineligibility record until prizes are finalized.';
 
   // An account may be signed in on five devices at once, on purpose
   // (auth.sessions.MAX_ACTIVE_SESSIONS). This is the player's own remedy when

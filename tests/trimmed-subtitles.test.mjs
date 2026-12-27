@@ -131,7 +131,7 @@ test('Delete account still states what it removes, on the screen that does it', 
   // The row's sub-label said "Removes your profile, history and points."
   // The screen behind it says more, before the tick-box, which is where
   // the person is when the decision is actually made.
-  assert.match(app, /const DELETE_CONSEQUENCE = 'After deletion is completed, your profile, quiz history and points are removed\./);
+  assert.match(app, /const DELETE_CONSEQUENCE = 'After deletion is completed, your profile, email, quiz history and points are removed\./);
   const screen = body('showDeleteAccount');
   assert.match(screen, /t\(DELETE_CONSEQUENCE\)/);
   assert.match(screen, /t\(DELETE_DISCLOSURE\)/);
