@@ -14,6 +14,7 @@ from backend.auth import (
     profile_photos,
     recovery_messages,
     sessions,
+    social_chat,
     test_results,
 )
 from backend.support import retention as support_retention
@@ -55,4 +56,7 @@ def sweep(conn, *, clock) -> None:
     profile_photos.purge_old(conn, clock=clock)
     # an email address nobody confirmed goes an hour after its code expires
     email_subscriptions.purge_unconfirmed(conn, clock=clock)
+    # what was said in the supervisors' chat goes thirty days after it was
+    # written (#667)
+    social_chat.purge_old(conn, clock=clock)
     conn.commit()

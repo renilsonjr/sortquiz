@@ -794,6 +794,61 @@
   .sv-thread .sv-body { margin-top: 2px; font-size: 14px; }
   .sv-reply-row { display: flex; align-items: center; gap: 8px; }
   .sv-reply-text { flex: 1; min-width: 0; margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; }
+  /* The chat inside Sort Social (#667). The screen is exactly as tall as the
+     phone: the room scrolls inside it, and the box stays above the dock. */
+  .lab-shell:has(.screen-chat) { height: var(--chat-height, 100dvh); min-height: 0; }
+  .lab-shell:has(.screen-chat) .lab-main { display: flex; flex-direction: column; min-height: 0; padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+  .lab-main > .screen-chat { flex: 1; min-height: 0; width: 100%; gap: 10px; }
+  .chat-typing .lab-nav { display: none !important; }
+  .lab-shell.chat-typing .lab-main { padding-bottom: 0; }
+  .so-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .so-head .lab-title { margin: 0; white-space: nowrap; }
+  .so-head .sv-seg-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 6px 12px; }
+  .so-head .sv-seg { flex: none; }
+  .so-head .news-count { min-width: 19px; height: 19px; padding: 0 5px; font-size: 11px; box-shadow: none; }
+  .ch-wrap { position: relative; flex: 1; min-height: 0; display: flex; }
+  /* positioned, so the names only a screen reader hears scroll with the
+     room instead of making the page taller */
+  .ch-list { position: relative; flex: 1; min-height: 0; margin: 0; padding: 4px 0 10px; overflow-y: auto; overscroll-behavior: contain; list-style: none; display: flex; flex-direction: column; }
+  .ch-list > :first-child { margin-top: auto; }
+  .ch-note { padding: 6px 20px 12px; color: var(--muted); font-size: 12.5px; line-height: 1.4; text-align: center; }
+  .ch-day, .ch-new { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--muted); font-size: 12px; font-weight: 800; }
+  .ch-day::before, .ch-day::after, .ch-new::before, .ch-new::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .ch-new { color: var(--gold-ring); } .ch-new::before, .ch-new::after { background: var(--gold-ring); opacity: .5; }
+  .ch-m { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; margin-top: 3px; }
+  .ch-m.first { margin-top: 12px; }
+  .ch-m .sv-face { width: 34px; height: 34px; font-size: 16px; }
+  .ch-col { grid-column: 2; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .ch-by { display: flex; gap: 6px; align-items: baseline; margin: 0 0 3px 2px; font-size: 13px; }
+  .ch-by b { font-weight: 900; overflow-wrap: anywhere; } .ch-by small { color: var(--gold-ring); font-size: 12px; font-weight: 800; }
+  .ch-row { display: flex; align-items: center; max-width: 100%; }
+  .ch-b { min-width: 0; padding: 9px 13px; border: 1px solid var(--glass-border, var(--line)); border-radius: 18px; background: var(--panel); font-size: 15px; line-height: 1.4; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+  .ch-b time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ch-m.mine { grid-template-columns: minmax(0, 1fr); padding-left: 34px; }
+  .ch-m.mine .ch-col { grid-column: 1; align-items: flex-end; }
+  .ch-m.mine .ch-row { flex-direction: row-reverse; }
+  .ch-m.mine .ch-b { border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: color-mix(in srgb, var(--gold) 20%, var(--panel)); }
+  .ch-dots { flex: none; display: grid; place-items: center; width: 40px; height: 44px; min-height: 0; margin: -3px 0; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 18px; font-weight: 900; }
+  .ch-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 6px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); font-size: 14px; }
+  .ch-ask p { flex: 1 0 100%; margin: 0; line-height: 1.4; } .ch-ask p small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+  .ch-ask button { flex: 1; width: auto; min-height: 44px; margin: 0; padding: 9px 14px; font-size: 14px; }
+  .ch-fail { margin: 4px 2px 0; padding: 0; min-height: 32px; border: 0; background: transparent; color: var(--bad); font: inherit; font-size: 12.5px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+  .ch-sending .ch-b { opacity: .6; }
+  .ch-jump { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: auto; min-height: 40px; margin: 0; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--gold); color: #2a1c0a; font: inherit; font-size: 13px; font-weight: 900; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+  .ch-jump[hidden], .ch-off[hidden] { display: none; }
+  .ch-off { margin: 0; padding: 9px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--sunk); font-size: 13px; text-align: center; }
+  .ch-compose { flex: none; padding-bottom: 8px; }
+  .ch-line { display: flex; align-items: flex-end; gap: 8px; }
+  .ch-line textarea { flex: 1; min-width: 0; min-height: 46px; max-height: 118px; margin: 0; padding: 11px 15px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; resize: none; }
+  .ch-line textarea:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 1px; }
+  .ch-line .primary { flex: none; width: auto; min-height: 46px; margin: 0; padding: 10px 18px; border-radius: 22px; font-size: 15px; }
+  .ch-foot { display: flex; justify-content: space-between; gap: 10px; margin: 6px 4px 0; color: var(--muted); font-size: 12px; line-height: 1.35; }
+  .ch-foot output { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ch-foot output.low { color: var(--bad); }
+  .ch-empty { margin: auto; padding: 20px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.45; } .ch-empty b { display: block; color: var(--ink); font-size: 18px; font-weight: 900; }
+  .ch-older { display: grid; place-items: center; padding: 4px 0 8px; }
+  .ch-older button { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; font-size: 13px; }
+  #app .ch-line .primary:disabled { opacity: 1 !important; background: var(--sunk) !important; color: var(--muted) !important; box-shadow: none !important; }
   .sv-role { display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--gold-ring); border-radius: 999px; color: var(--gold-ring); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
   /* Home for a supervisor and for the owner (owner, 2026-12-04): a hello
      with the account's face, sections with a title you can read and one
@@ -4572,6 +4627,11 @@
      --------------------------------------------------------------------- */
   @media (min-width: 900px) {
     .lab-nav .news-count { top: calc(50% - 10px); left: auto; right: 14px; }
+    /* the chat on a desktop: the dock is at the side, and the room keeps a
+       reading width */
+    .lab-shell:has(.screen-chat) { grid-template-rows: auto minmax(0, 1fr); }
+    .lab-shell:has(.screen-chat) .lab-main { padding-bottom: 14px; }
+    .lab-main > .screen-chat { max-width: 760px; }
     /* Employee check: with room, the note sits on the same line as the
        name and the times. */
     .ck-car .ck-sheet-head, .ck-car .ck-line { display: grid; grid-template-columns: 44px 200px 1fr 44px; align-items: center; }

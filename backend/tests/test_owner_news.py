@@ -59,7 +59,7 @@ class OwnerNewsTests(unittest.TestCase):
     def test_nothing_waits_at_first_and_the_owner_is_not_news(self):
         self.assertEqual(self._news(), dict.fromkeys(
             ("photos", "changes", "supervisors", "messages", "cases", "ties",
-             "accounts", "social", "feedback"), 0))
+             "accounts", "social", "feedback", "chat"), 0))
 
     def test_only_the_owner_reads_or_clears_them(self):
         player, _ = self._player("a_player")

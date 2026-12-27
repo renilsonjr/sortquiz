@@ -37,8 +37,8 @@ PAGE = 20
 # a thread is a conversation under one post, not an archive
 REPLIES_SHOWN = 200
 
-# an author counts while they are an approved supervisor or the owner
-_MEMBER = (
+# shared with the chat (social_chat.py): an author counts while they are an approved supervisor or the owner
+MEMBER = (
     "(a.deleted_at IS NULL AND (a.supervisor_status = 'approved' OR a.is_owner = true))"
 )
 
@@ -53,7 +53,7 @@ class SocialError(Exception):
         self.missing = missing
 
 
-def _member(conn, account_id) -> bool:
+def require_member(conn, account_id) -> bool:
     """Refuse a non-member; answer whether this member is the owner."""
     owner = is_active_owner(conn, account_id)
     if not owner and not supervisors.is_supervisor(conn, account_id):
@@ -61,7 +61,7 @@ def _member(conn, account_id) -> bool:
     return owner
 
 
-def _tidy(text: str, limit: int, what: str) -> str:
+def tidy(text: str, limit: int, what: str) -> str:
     # line breaks are part of what somebody wrote; trailing spaces and the
     # blank lines around the text are not, and three blank lines in a row
     # are one
@@ -86,13 +86,13 @@ _POST_COLUMNS = """
     (SELECT count(*) FROM social_likes l WHERE l.post_id = p.id) AS likes,
     EXISTS (SELECT 1 FROM social_likes l WHERE l.post_id = p.id AND l.account_id = %(me)s) AS liked,
     (SELECT count(*) FROM social_replies r JOIN accounts a ON a.id = r.author_account_id
-        WHERE r.post_id = p.id AND """ + _MEMBER + """) AS replies
+        WHERE r.post_id = p.id AND """ + MEMBER + """) AS replies
 """
 
 # what one member may read: their own posts of either kind, and the public
 # posts of whoever is a member right now
 _VISIBLE = (
-    "(p.author_account_id = %(me)s OR (p.visibility = 'public' AND " + _MEMBER + "))"
+    "(p.author_account_id = %(me)s OR (p.visibility = 'public' AND " + MEMBER + "))"
 )
 
 
@@ -103,7 +103,7 @@ def _with_powers(row: dict, owner: bool) -> dict:
 
 def feed(conn, account_id, *, before: tuple[datetime, UUID] | None = None) -> dict:
     """One page of the feed, newest first, and where the next page starts."""
-    owner = _member(conn, account_id)
+    owner = require_member(conn, account_id)
     params = {"me": account_id, "limit": PAGE + 1}
     older = ""
     if before is not None:
@@ -145,10 +145,10 @@ def _public_post(conn, account_id, post_id: UUID) -> dict:
 
 
 def post(conn, account_id, *, body: str, visibility: str) -> dict:
-    owner = _member(conn, account_id)
+    owner = require_member(conn, account_id)
     if visibility not in (PUBLIC, PRIVATE):
         raise SocialError("A post is Public or Only I can see.")
-    body = _tidy(body, POST_MAX, "post")
+    body = tidy(body, POST_MAX, "post")
     today = migrate.fetch_one(
         conn,
         "SELECT count(*) AS n FROM social_posts"
@@ -167,7 +167,7 @@ def post(conn, account_id, *, body: str, visibility: str) -> dict:
 
 
 def remove_post(conn, account_id, post_id: UUID) -> None:
-    owner = _member(conn, account_id)
+    owner = require_member(conn, account_id)
     found = _visible_post(conn, account_id, post_id, lock=True)
     if not _with_powers(found, owner)["can_remove"]:
         raise SocialError("Only the author or the owner removes a post.", forbidden=True)
@@ -191,7 +191,7 @@ _REPLY_COLUMNS = (
 
 def replies(conn, account_id, post_id: UUID) -> list[dict]:
     """The conversation under a public post, oldest first."""
-    owner = _member(conn, account_id)
+    owner = require_member(conn, account_id)
     found = _visible_post(conn, account_id, post_id)
     if found["visibility"] != PUBLIC:
         return []
@@ -199,7 +199,7 @@ def replies(conn, account_id, post_id: UUID) -> list[dict]:
         conn,
         f"SELECT {_REPLY_COLUMNS} FROM social_replies r"
         " JOIN accounts a ON a.id = r.author_account_id"
-        f" WHERE r.post_id = %(post)s AND {_MEMBER}"
+        f" WHERE r.post_id = %(post)s AND {MEMBER}"
         f" ORDER BY r.created_at, r.id LIMIT {REPLIES_SHOWN}",
         {"me": account_id, "post": post_id},
     )
@@ -209,9 +209,9 @@ def replies(conn, account_id, post_id: UUID) -> list[dict]:
 
 
 def reply(conn, account_id, post_id: UUID, *, body: str) -> dict:
-    _member(conn, account_id)
+    require_member(conn, account_id)
     _public_post(conn, account_id, post_id)
-    body = _tidy(body, REPLY_MAX, "reply")
+    body = tidy(body, REPLY_MAX, "reply")
     today = migrate.fetch_one(
         conn,
         "SELECT count(*) AS n FROM social_replies"
@@ -244,7 +244,7 @@ def reply_is_someone_elses(conn, account_id, reply_id: UUID) -> bool:
 
 
 def remove_reply(conn, account_id, reply_id: UUID) -> None:
-    owner = _member(conn, account_id)
+    owner = require_member(conn, account_id)
     row = migrate.fetch_one(
         conn,
         "SELECT r.author_account_id, r.post_id FROM social_replies r WHERE r.id = %s FOR UPDATE",
@@ -261,7 +261,7 @@ def remove_reply(conn, account_id, reply_id: UUID) -> None:
 
 def like(conn, account_id, post_id: UUID, *, on: bool) -> dict:
     """Like or unlike; doing either twice changes nothing."""
-    _member(conn, account_id)
+    require_member(conn, account_id)
     _public_post(conn, account_id, post_id)
     if on:
         migrate.execute(

@@ -2,11 +2,11 @@
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
+from pydantic import BaseModel, Field
 
-from backend.auth import employee_check, new_hires, notices, social, test_results
-from backend.routers.deps import current_account, get_db, require_recent_reauth, utc
+from backend.auth import employee_check, new_hires, notices, social, social_chat, test_results
+from backend.routers.deps import current_account, get_db, get_plain_db, require_recent_reauth, utc
 from backend.text_input import PlainText
 
 router = APIRouter(prefix="/api/supervisor", tags=["supervisor"])
@@ -475,6 +475,96 @@ def social_unlike(post_id: str, account: dict = Depends(current_account), conn=D
         raise _social_refusal(error) from None
     conn.commit()
     return found
+
+
+# The chat inside Sort Social (#667). The rule lives in
+# backend/auth/social_chat.py. A phone with the chat open asks every few
+# seconds, so these routes take the plain connection: they must not run the
+# season's due work each time.
+class MessageRequest(BaseModel):
+    body: PlainText
+    key: UUID
+
+
+class ReadRequest(BaseModel):
+    up_to: int = Field(ge=0, le=2**63 - 1)
+
+
+def _message_json(row) -> dict:
+    return {
+        "id": row["id"],
+        "body": row["body"],
+        "created_at": utc(row["created_at"]),
+        # lets the phone that sent it recognise its own message
+        "key": str(row["client_key"]) if row["mine"] else None,
+        **_who(row),
+    }
+
+
+@router.get("/social/messages")
+def chat_messages(
+    before: int | None = Query(default=None, ge=1, le=2**63 - 1),
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    try:
+        page = social_chat.page(conn, account["id"], before=before)
+    except social.SocialError as error:
+        raise _social_refusal(error) from None
+    return {
+        "messages": [_message_json(row) for row in page["messages"]],
+        "more": page["more"],
+        "read": social_chat.last_read(conn, account["id"]),
+    }
+
+
+@router.post("/social/messages", status_code=status.HTTP_201_CREATED)
+def chat_send(
+    payload: MessageRequest, account: dict = Depends(current_account), conn=Depends(get_plain_db)
+):
+    try:
+        row = social_chat.send(conn, account["id"], body=payload.body, client_key=payload.key)
+    except social.SocialError as error:
+        raise _social_refusal(error) from None
+    conn.commit()
+    return _message_json(row)
+
+
+@router.get("/social/messages/unread")
+def chat_unread(account: dict = Depends(current_account), conn=Depends(get_plain_db)):
+    try:
+        return {"chat": social_chat.unread(conn, account["id"])}
+    except social.SocialError as error:
+        raise _social_refusal(error) from None
+
+
+@router.post("/social/messages/read", status_code=status.HTTP_204_NO_CONTENT)
+def chat_read(
+    payload: ReadRequest, account: dict = Depends(current_account), conn=Depends(get_plain_db)
+):
+    try:
+        social_chat.mark_read(conn, account["id"], payload.up_to)
+    except social.SocialError as error:
+        raise _social_refusal(error) from None
+    conn.commit()
+    return None
+
+
+@router.delete("/social/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+def chat_remove(
+    request: Request,
+    message_id: int = Path(ge=1, le=2**63 - 1),
+    account: dict = Depends(current_account),
+    conn=Depends(get_plain_db),
+):
+    if account["is_owner"] and social_chat.is_someone_elses(conn, message_id, account["id"]):
+        require_recent_reauth(request, conn)
+    try:
+        social_chat.remove(conn, account["id"], message_id)
+    except social.SocialError as error:
+        raise _social_refusal(error) from None
+    conn.commit()
+    return None
 
 
 # New hires: the supervisor's own list of people in their training pack.
