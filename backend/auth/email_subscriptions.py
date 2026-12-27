@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import re
 import secrets
+import string
 from datetime import timedelta
 
 from backend.db import migrate
@@ -23,7 +24,8 @@ KEEP_UNCONFIRMED = timedelta(hours=1)
 MAX_ADDRESS = 254
 
 # one plain address: no name, no list, no line break, nothing outside ASCII
-_ADDRESS = re.compile(r"[!#-'*+\-./0-9=?A-Z^_`a-z{|}~]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+_IN_DOMAIN = frozenset(string.ascii_letters + string.digits + "-")
+_BEFORE_AT = _IN_DOMAIN | frozenset("!#$%&'*+./=?^_`{|}~")
 
 
 class SubscriptionError(Exception):
@@ -34,9 +36,16 @@ class SubscriptionError(Exception):
         self.reason = reason
 
 
+def _is_one_address(text: str) -> bool:
+    name, _, domain = text.partition("@")
+    parts = domain.split(".")
+    return (bool(name) and _BEFORE_AT.issuperset(name) and len(parts) > 1
+            and all(part and _IN_DOMAIN.issuperset(part) for part in parts))
+
+
 def clean_address(typed: str) -> str:
     address = typed.strip()
-    if len(address) > MAX_ADDRESS or not _ADDRESS.fullmatch(address):
+    if len(address) > MAX_ADDRESS or not _is_one_address(address):
         raise SubscriptionError("That does not look like an email address.")
     return address
 
