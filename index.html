@@ -17,6 +17,7 @@
 <link rel="modulepreload" href="src/auth.js">
 <link rel="modulepreload" href="src/avatars.js">
 <link rel="modulepreload" href="src/profilePhoto.js">
+<link rel="modulepreload" href="src/ownerNews.js">
 <link rel="modulepreload" href="src/belts.js">
 <link rel="modulepreload" href="src/chart.js?v=chart-destination-20261108-r2">
 <link rel="modulepreload" href="src/chartChanges.js">
@@ -828,6 +829,15 @@
   .oh-art svg { width: 108px; height: 80px; }
   .oh-tool b { padding: 0 4px; font-size: 16px; font-weight: 900; }
   .oh-tool small { padding: 0 4px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+  /* The owner's red numbers (src/ownerNews.js), on a tool and on the way to it. */
+  .news-count { display: inline-grid; place-items: center; flex: none; box-sizing: border-box; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: #d32f2f; color: #fff; font-size: 14px; font-weight: 900; line-height: 1; letter-spacing: 0; box-shadow: 0 0 0 2px var(--bg); }
+  .lab-choice > .news-count { margin-left: auto; }
+  .lab-choice > .news-count + .lab-arrow { margin-left: 0; }
+  .oh-tool, .lab-nav button { position: relative; }
+  .oh-tool > .news-count { position: absolute; top: -6px; right: -4px; }
+  .lab-nav .news-count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 19px; height: 19px; padding: 0 5px; font-size: 11px; }
+  #top-settings .news-count, #top-settings .news-count span { color: #fff; }
+  #top-settings .news-count { min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; font-size: 12px; }
   .t-test { --tint: #f4bd38; }
   .t-talk { --tint: #6aa9ff; }
   .t-cars { --tint: #b98a5a; }
@@ -4548,6 +4558,7 @@
      route code and the answers at opposite ends of the eye's travel.
      --------------------------------------------------------------------- */
   @media (min-width: 900px) {
+    .lab-nav .news-count { top: calc(50% - 10px); left: auto; right: 14px; }
     /* Employee check: with room, the note sits on the same line as the
        name and the times. */
     .ck-car .ck-sheet-head, .ck-car .ck-line { display: grid; grid-template-columns: 44px 200px 1fr 44px; align-items: center; }

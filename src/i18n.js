@@ -939,6 +939,8 @@ const ES = {
   'New change': 'Nuevo cambio',
   'New request': 'Nueva solicitud',
   'Waiting for you': 'Esperan tu respuesta',
+  // The owner's red numbers, for a screen reader (src/ownerNews.js)
+  'new or waiting': 'nuevos o pendientes',
   'No requests right now.': 'No hay solicitudes ahora.',
   'On now or coming up': 'Activos o por empezar',
   'None. The official chart applies.': 'Ninguno. Vale la tabla oficial.',

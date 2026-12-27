@@ -22,7 +22,7 @@ import { COLOR_VISION_MODES, beltCss, beltLook, currentColorVision, setColorVisi
 export function createProfileScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, backLink, log,
-    api, apiSend, apiSendOwner,
+    api, apiSend, apiSendOwner, paintNews,
     account, forgetAccount, stopQuizClock,
     logout, signOut, showOwnerTools, showChartProgress,
     badgeArt, badgeProgress, badgeTrail, balanceLine, fillLaunchCallout,
@@ -1063,6 +1063,7 @@ export function createProfileScreens(deps) {
     const me = await api('/auth/me');
     if (me?.is_owner) owner.hidden = false;
     else if (me) supervisor.hidden = false;
+    paintNews();
   }
 
   return { showProfile, showColorVision };

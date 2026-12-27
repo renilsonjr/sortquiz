@@ -145,6 +145,7 @@ async function walk({ value, answer }) {
       return answer;
     },
     clearReadCache() {},
+    newsSeen() {},
     stopQuizClock() {},
     showSettings() {},
     showSocial() {},
