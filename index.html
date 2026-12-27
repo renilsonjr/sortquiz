@@ -836,7 +836,6 @@
   .oh-tool, .lab-nav button { position: relative; }
   .oh-tool > .news-count { position: absolute; top: -6px; right: -4px; }
   .lab-nav .news-count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 19px; height: 19px; padding: 0 5px; font-size: 11px; }
-  @media (min-width: 900px) { .lab-nav .news-count { top: calc(50% - 10px); left: auto; right: 14px; } }
   #top-settings .news-count, #top-settings .news-count span { color: #fff; }
   #top-settings .news-count { min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; font-size: 12px; }
   .t-test { --tint: #f4bd38; }
@@ -4556,6 +4555,7 @@
      route code and the answers at opposite ends of the eye's travel.
      --------------------------------------------------------------------- */
   @media (min-width: 900px) {
+    .lab-nav .news-count { top: calc(50% - 10px); left: auto; right: 14px; }
     /* Employee check: with room, the note sits on the same line as the
        name and the times. */
     .ck-car .ck-sheet-head, .ck-car .ck-line { display: grid; grid-template-columns: 44px 200px 1fr 44px; align-items: center; }
