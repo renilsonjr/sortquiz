@@ -50,6 +50,7 @@ Newest first. `Version` is what `backend/version.py` held at that commit.
 
 | Date | Version | Commit | Image digest | Migration | Revision | What went in |
 |---|---|---|---|---|---|---|
+| 2026-12-27 | 0.1.1-dev | `c34c7a0` | `caf4c064…` | 0068 | `duelos1` | Supervisors' chat in Sort Social, duel reactions, duel invitations and the rematch, the emails' new looks, and email notices for the people who use the app, turned off (#666, #669, #670, #671, #673, #675) |
 | 2026-12-27 | 0.1.1-dev | `f786bec` | `28128c2a…` | 0063 | `avisos1227`, then `email1227` | Bag chart in the Sort chart, Buffalo to GOLD, red numbers on the owner's tools, email notices (#651, #652, #653, #655). `email1227` is the same image with the email settings turned on |
 | 2026-12-26 | 0.1.1-dev | `301cc3f` | `82f79fbe…` | 0061 | `fotos1226` | Season 2, temporary chart changes, profile photos, optional password (everything from #626 to #650). Deployed after Season 1 closed |
 | 2026-12-10 | 0.1.1-dev | `4d6e2cc` | `bae351be…` | 0058 | `ownerpw1` | The owner chooses a password in place of the drawn Quiz Code (#613). Live until the row above |
@@ -65,12 +66,13 @@ Newest first. `Version` is what `backend/version.py` held at that commit.
 
 Rows before `quiz1` were not recorded at the time.
 
-**The database is on migration 0063** (2026-12-27). By the rule above, only
-`avisos1227` and `email1227` match it. `fotos1226` (0061) is the one
-exception known to work: 0062 and 0063 only add two tables that it does not
-use, and it went on answering for the few minutes between the migration and
-the new image. Everything older is out of reach without a restore, including
-the 0039 images of November.
+**The database is on migration 0068** (2026-12-27). By the rule above, only
+`duelos1` matches it. The image before it, `f786bec` (0063), is the one
+exception known to work: 0064 to 0068 only add tables and columns with a
+default, and it went on answering between the migration and the new image. On a
+local copy at 0068 it also signed in, opened a Versus room and started a duel.
+Keep it for an outage, and never undo the migration. Going back further was
+not checked.
 
 ### Published with no deploy recorded
 
