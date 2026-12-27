@@ -100,7 +100,17 @@ Si pierdes puntos, puedes bajar de insignia.
 ### Versus (1 vs 1)
 Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. Un duelo nunca cambia tus puntos de la Quiz Cup, tu insignia ni la carrera por el premio.
 
-**Empieza un duelo**
+**Desafía a un compañero**
+1. Toca **Jugar**, luego **Versus**, y luego **Desafía a un compañero**.
+2. Elige a un rival reciente o a uno de los mejores de Versus, o escribe su **usuario exacto**.
+3. Elige **Duelo de quiz** o **Duelo de Handler**.
+4. Esa persona ve tu desafío en Inicio o en Versus y toca **Jugar** o **Ahora no**.
+5. Cuando estén los dos, tú tocas **Empezar el duelo**.
+- Solo lo ve **con la app abierta**, y nunca durante una prueba o un duelo. ¿No está en la app ahora? Abre una sala y envía un enlace.
+- Espera **5 minutos**. Si sales de la pantalla de espera, el desafío se cancela.
+- Puedes invitar a la misma persona hasta **3 veces al día** sin que acepte.
+
+**Empieza un duelo con un código**
 1. Toca **Jugar**, luego **Versus**, y elige **Duelo de quiz** o **Duelo de Handler**. Así se abre una sala con un código, como **HAT-42**.
 2. Envía el código a tu oponente, o díselo en voz alta.
 3. Tu oponente toca **Jugar**, luego **Versus**, y escribe el código en **Entrar a una sala**.
@@ -119,9 +129,16 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 - La puntuación normal del Handler: banda correcta es 1 punto por tu racha; banda incorrecta o paquete perdido resta 1 punto.
 - Cuenta la puntuación con la que **terminas**.
 
+**Reacciones**
+- Durante un duelo, toca uno de los seis personajes. Salta en la pantalla de tu rival y en la tuya.
+- Una cada **2 segundos**, hasta **20** por duelo, y durante **1 minuto** después del resultado. Nunca cambian los puntos ni el reloj.
+- Para ocultarlas en tu teléfono, apaga **Reacciones del duelo** en el menú de arriba.
+
 **Quién gana**
 - Gana la puntuación más alta. La misma puntuación es un empate.
 - **Salir** (tocar **Salir** dos veces) termina tu duelo con los puntos que tengas hasta ese momento.
+
+**Revancha:** en la pantalla del resultado, toca **Revancha** para jugar otra vez contra la misma persona. Tiene **1 minuto** para aceptar.
 
 **Clasificación de Versus:** duelos ganados en esta temporada. Quienes tienen las mismas victorias se ordenan por el total de puntos de sus duelos. Los duelos de quiz y de Handler cuentan juntos.
 
@@ -223,6 +240,9 @@ La Quiz Cup se cierra hasta que se decidan los tres premios. Después se abre la
 
 **¿Puedo cambiar mi nombre de usuario?**
 Hoy no, desde la app no.
+
+**¿Cómo paro las invitaciones a duelos?**
+Ve a **Perfil → Ajustes → Invitaciones a duelos** y apaga **Mis compañeros pueden desafiarme**. Para parar solo a una persona, toca **Ahora no** en su desafío y luego **Parar sus invitaciones**. No se avisa a nadie. Puedes permitirla de nuevo en Ajustes.
 
 **¿Puedo recibir avisos por email?**
 Sí, si quieres: **Perfil → Ajustes → Avisos por email**. Escribe tu email, después el código de 6 números que te enviamos, y marca los tipos que quieres. Nada viene marcado. Nadie en la app puede ver tu email. Para dejarlos, usa la misma pantalla o el enlace que viene en cada aviso; al desactivarlos se borra tu dirección. El email no sirve para entrar ni para recuperar tu Quiz Code.

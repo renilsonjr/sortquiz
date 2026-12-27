@@ -98,7 +98,17 @@ Losing points can drop you a badge.
 ### Versus (1 vs 1)
 Play a duel against one other player. You both need to be logged in. A duel never changes your Quiz Cup points, your badge or the prize race.
 
-**Start a duel**
+**Challenge a coworker**
+1. Tap **Play**, then **Versus**, then **Challenge a coworker**.
+2. Pick someone you played recently or from the top of Versus, or type their **exact username**.
+3. Pick **Quiz duel** or **Handler duel**.
+4. They see your challenge on Home or in Versus and tap **Play** or **Not now**.
+5. When you are both in, you tap **Start the duel**.
+- They see it only **with the app open**, and never during a quiz or a duel. Not in the app right now? Open a room and send a link.
+- It waits **5 minutes**. If you leave the waiting screen, the challenge is cancelled.
+- You can ask the same person up to **3 times a day** without a yes.
+
+**Start a duel with a code**
 1. Tap **Play**, then **Versus**, and pick **Quiz duel** or **Handler duel**. This opens a room with a code, like **HAT-42**.
 2. Send the code to your opponent, or just say it out loud.
 3. They tap **Play**, then **Versus**, and type the code under **Join a room**.
@@ -117,9 +127,16 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 - The usual Handler scoring: right belt is 1 point times your streak, wrong belt or a lost package is 1 point off.
 - The score you **end** with is the one that counts.
 
+**Reactions**
+- During a duel, tap one of the six characters. It jumps on your opponent's screen and on yours.
+- One every **2 seconds**, up to **20** in a duel, and for **1 minute** after the result. They never change the points or the clock.
+- To hide them on your phone, turn off **Duel reactions** in the menu at the top.
+
 **Who wins**
 - The higher score wins. The same score is a tie.
 - **Leaving** (tap **Leave** twice) ends your duel with the points you have so far.
+
+**Rematch:** on the result screen, tap **Rematch** to play the same person again. They have **1 minute** to say yes.
 
 **Versus leaderboard:** duels won this season. Players with the same number of wins are ranked by their total duel points. Quiz and Handler duels count together.
 
@@ -221,6 +238,9 @@ Quiz Cup closes until the three prizes are decided. Then Pre-Season 3 opens: eve
 
 **Can I change my username?**
 Not in the app today.
+
+**How do I stop duel invitations?**
+Go to **Profile → Settings → Duel invitations** and turn off **Coworkers can challenge me**. To stop only one person, tap **Not now** on their challenge, then **Stop their invitations**. Nobody is told. You can allow them again in Settings.
 
 **Can I get notices by email?**
 Yes, if you want to: **Profile → Settings → Email notices**. Type your email, then the 6-digit code we send you, and tick the kinds you want. Nothing is ticked for you. Nobody in the app can see your email. To stop, use the same screen or the link in every notice; turning the emails off deletes your address. You can't use an email to log in or to get your Quiz Code back.
