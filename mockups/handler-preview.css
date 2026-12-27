@@ -280,6 +280,18 @@
   .check-row input:checked + .check-box::after, .delete-ack input:checked + .check-box::after { opacity: 1; }
   .check-row input:focus-visible + .check-box, .delete-ack input:focus-visible + .check-box { outline: 3px solid var(--focus); outline-offset: 3px; }
   .check-label { font-size: 14px; font-weight: 700; color: var(--ink); }
+  /* Email notices, in Settings: the address in use and the four kinds. */
+  .email-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+  .email-row > span:nth-child(2) { flex: 1; min-width: 0; }
+  .email-row b { display: block; font-size: 15px; overflow-wrap: anywhere; }
+  .email-row small, .email-kinds small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .email-row .ghost { flex: none; width: auto; min-height: 44px; margin: 0; padding: 9px 13px; font-size: 13px; }
+  .email-kinds { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 4px 14px; }
+  .email-kinds .check-row { padding: 11px 0; }
+  .email-kinds .check-row + .check-row { border-top: 1px solid var(--line); }
+  .email-kinds .check-label { font-size: 15px; }
+  .email-form { display: flex; flex-direction: column; gap: 10px; }
+  .email-code { letter-spacing: .24em; text-align: center; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
   /* The picker's rows are .lab-choice now, the same row the Practice tab
      uses, so the .deckbtn component this file restyled in each of its four

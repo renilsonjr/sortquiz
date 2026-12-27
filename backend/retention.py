@@ -8,6 +8,7 @@ How often this runs is not decided here: see backend/sweep_interval.py.
 """
 from backend.auth import (
     deletion,
+    email_subscriptions,
     employee_check,
     new_hires,
     profile_photos,
@@ -52,4 +53,6 @@ def sweep(conn, *, clock) -> None:
     # the answer to a photo, thirty days after it was sent; the picture
     # itself went when it was declined or replaced
     profile_photos.purge_old(conn, clock=clock)
+    # an email address nobody confirmed goes an hour after its code expires
+    email_subscriptions.purge_unconfirmed(conn, clock=clock)
     conn.commit()

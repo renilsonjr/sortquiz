@@ -29,6 +29,7 @@ const ANSWERS = {
   '/ranked/entry': { points: 1200, badge: 'Bronze', eligible: true },
   '/ranked/profile/stats': { best_ranked: { correct: 14, total: 15 }, place: 3, attempts: 9 },
   '/profile-photo': { avatar: 'fox', legacy: 'fox', photo: null, waiting: 'pab1ab1ab1ab1ab1', declined: false, left_today: 2 },
+  '/email-notices': { available: true, address: null, waiting: null, kinds: {} },
   '/ranked/history': [ATTEMPT],
   '/ranked/season': { phase: 'official', status: 'open', label: 'Season 1' },
 };
@@ -94,7 +95,7 @@ async function walk(serverAnswers) {
 
 const EVERY_SCREEN = [
   'Ana', 'Quiz Cup history', 'Settings', 'Tickets', 'Create ticket', 'Ticket sent',
-  'Profile icon', 'Sign out other devices', 'Change Quiz Code',
+  'Profile icon', 'Email notices', 'Sign out other devices', 'Change Quiz Code',
   'Are you sure you want to proceed with deleting this account?', 'Deletion accepted',
 ];
 

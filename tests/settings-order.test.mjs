@@ -21,6 +21,8 @@ const WANTED = [
   'profile-avatar',
   // #532: with the things you change about yourself.
   'profile-color-vision',
+  // notices by email, where the owner approved it in the mockup
+  'profile-emails',
   // asking for a supervisor account (#564): about yourself, so with these
   'profile-supervisor',
   'profile-change-code',

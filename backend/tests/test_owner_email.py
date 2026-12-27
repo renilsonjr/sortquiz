@@ -1,10 +1,7 @@
 """The owner's email notices. Nothing here reaches the email service."""
-import io
-import json
 import os
 import threading
 import unittest
-import urllib.error
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from unittest import mock
@@ -79,30 +76,17 @@ class SendTests(unittest.TestCase):
     def setUp(self):
         logs_on(self)
 
-    def _send(self, **how):
-        with mock.patch.object(owner_email.urllib.request, "urlopen", **how) as opened:
-            return owner_email.send(ON, "subject", "text"), opened
+    def test_it_goes_to_the_owner(self):
+        with mock.patch.object(owner_email.mailer, "send", return_value=None) as sent:
+            self.assertTrue(owner_email.send(ON, "subject", "text"))
+        sent.assert_called_once_with(
+            "re_test_key", owner_email.DEFAULT_FROM, "owner@example.com", "subject", "text")
 
-    def test_what_goes_out(self):
-        sent, opened = self._send()
-        self.assertTrue(sent)
-        request = opened.call_args.args[0]
-        self.assertEqual(request.full_url, "https://api.resend.com/emails")
-        self.assertEqual(request.get_header("Authorization"), "Bearer re_test_key")
-        self.assertEqual(json.loads(request.data), {
-            "from": owner_email.DEFAULT_FROM, "to": ["owner@example.com"],
-            "subject": "subject", "text": "text"})
-        self.assertEqual(opened.call_args.kwargs["timeout"], 10)
-
-    def test_a_refusal_or_no_network_is_logged_without_key_or_address(self):
-        refusal = urllib.error.HTTPError(
-            owner_email.API_URL, 403, "no", {}, io.BytesIO(b"only owner@example.com"))
-        for error in (refusal, TimeoutError("re_test_key"), ValueError("owner@example.com")):
-            with self.assertLogs(owner_email.logger, "WARNING") as logged:
-                self.assertFalse(self._send(side_effect=error)[0])
-            said = "".join(logged.output)
-            self.assertNotIn("owner@example.com", said)
-            self.assertNotIn("re_test_key", said)
+    def test_a_failure_is_logged_with_the_reason_only(self):
+        with mock.patch.object(owner_email.mailer, "send", return_value="HTTP 403"), \
+                self.assertLogs(owner_email.logger, "WARNING") as logged:
+            self.assertFalse(owner_email.send(ON, "subject", "text"))
+        self.assertEqual(logged.output, ["WARNING:backend.owner_email:owner email failed: HTTP 403"])
 
 
 class NotifierTests(unittest.TestCase):

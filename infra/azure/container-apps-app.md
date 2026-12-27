@@ -1485,6 +1485,31 @@ az containerapp update -n ca-sort-app-stg -g rg-sort-tester-staging \
   --remove-env-vars SORT_TESTER_RESEND_API_KEY SORT_TESTER_OWNER_EMAIL
 ```
 
+### 11a. Email notices for the people who use the app
+
+Off unless `SORT_TESTER_EMAIL_NOTICES` is set. It needs three things first:
+
+1. Migration 0064, and `SELECT, INSERT, UPDATE, DELETE` on
+   `email_subscriptions` for the runtime role (§1d-i). **This one is needed
+   before the image, also with the setting off:** the clean-up that runs once a
+   minute and the deletion of an account both use the table.
+2. A sending subdomain verified at Resend, and `SORT_TESTER_EMAIL_FROM` set to
+   a sender on it. Without it Resend delivers only to its own account.
+3. `SORT_TESTER_APP_ORIGIN`, already set by the template: the link to stop uses it.
+
+For a rehearsal the value is the tags of the people taking part, separated by
+commas. For everybody it is `everyone`. The privacy page must already say so:
+the change that updates it is merged and deployed before this is set.
+
+```sh
+az containerapp update -n ca-sort-app-stg -g rg-sort-tester-staging \
+  --set-env-vars SORT_TESTER_EMAIL_NOTICES=<tags-or-everyone> \
+  --query "properties.provisioningState" -o tsv
+```
+
+To stop new sign-ups, remove the setting. People who signed up can still turn
+the emails off.
+
 ## What this runbook does not do
 
 No employee data, no public launch, no custom domain, no backup or restore

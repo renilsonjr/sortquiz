@@ -13,16 +13,24 @@ Allowed:
 - `SORT_TESTER_APP_ORIGIN`, the public origin, when set -- and when that
   origin is https, only over https: a plain-http page of the same host can
   be supplied by anyone on the network path, so it is not our origin;
-- the explicit loopback origins in `SORT_TEST_DEV_ORIGINS`.
+- the explicit loopback origins in `SORT_TEST_DEV_ORIGINS`;
+- a POST to `/stop-emails/<token>`, from anywhere (see `_STOP_LINK`).
 
 A request with neither header is refused too: every current browser sends
 one on a write. A script that needs to call the API sends `Origin`.
 """
+import re
 from urllib.parse import urlsplit
 
 from starlette.responses import JSONResponse
 
 GUARDED_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+# The one exception: the link in an email that turns the emails off. A mail
+# program presses it from its own servers, so it states no origin of ours. It
+# reads no cookie, needs the 43-character token and can only turn emails off.
+_STOP_LINK = re.compile(r"/stop-emails/[A-Za-z0-9_-]{43}")
 
 
 def _host_of(origin: str) -> str:
@@ -82,6 +90,8 @@ def install(application, app_origin: str, dev_origins) -> None:
     @application.middleware("http")
     async def guard_cross_site_writes(request, call_next):
         if request.method not in GUARDED_METHODS:
+            return await call_next(request)
+        if request.method == "POST" and _STOP_LINK.fullmatch(request.url.path):
             return await call_next(request)
 
         source = request.headers.get("origin", "")
