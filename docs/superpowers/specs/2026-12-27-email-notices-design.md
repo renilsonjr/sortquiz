@@ -55,7 +55,7 @@ The owner sees counts: how many will receive it, how many Resend accepted, how m
 Resend's free plan allows 100 emails a day and 3,000 a month, and each person counts as one. The owner's own notices use the same 100.
 
 - Notices use at most 80 in any 24 hours. The rest is kept for codes and for the owner's own notices.
-- If a notice goes to more people than fit, the preview says how many go now and how many wait for the next day, before the owner confirms.
+- If a notice goes to more people than fit, the preview says how many go now and how many wait for the next days, before the owner confirms.
 - The owner can cancel what has not left yet.
 - The number is a server setting, so a paid plan needs no code change.
 
@@ -72,14 +72,14 @@ Three parts, each testable alone:
 **Tables** (each needs a GRANT to the runtime role before the image):
 
 - `email_subscriptions`: one row per account. Address, when it was confirmed, the four kinds, the token of the link to stop, and the code waiting to be typed, kept only as a hash.
-- `email_sends`: one row per notice sent. The subject and text as sent, the kind, the audience, when, and the state.
-- `email_deliveries`: one row per person per send. The account and the state, **never the address**, which is read at the moment of sending. Someone who turned the emails off a second earlier receives nothing. Rows are deleted after 30 days.
+- `email_sends`: one row per notice sent. The title and text as sent, the kind, the audience and when. Deleted after 30 days, and its deliveries with it.
+- `email_deliveries`: one row per person per send. The account and the state, **never the address**, which is read at the moment of sending. Someone who turned the emails off a second earlier receives nothing.
 
-**Never twice.** The queue is worked in groups of up to 100 with Resend's batch call. The group and its idempotency key are saved before the call. After a crash or a timeout the same group is sent again with the same key, which Resend honours for 24 hours. Past that, the group is marked as failed and not tried again: a missing email is better than a repeated one. Two accounts with the same address receive one email.
+**Never twice.** Each email is one call to Resend, marked as tried before it, with its own idempotency key. After a crash or a timeout the same email is sent again with the same key, which Resend honours for 24 hours. Past that, it is marked as failed and not tried again: a missing email is better than a repeated one. (First written as groups of up to 100. Resend refuses a repeated group whose content changed, so one person turning the emails off would have failed everybody else in it.) Two accounts with the same address receive one email, and its link to stop turns off both.
 
-**Failures.** A refusal for the daily limit waits. Any other temporary failure is tried three times. The app never logs an address, a code, a link or the key. A failure never blocks posting the notice on the board.
+**Failures.** A refusal for the daily limit waits, and what has not left three days after the notice stays. Any other temporary failure is tried three times. The app never logs an address, a code, a link or the key. A failure never blocks posting the notice on the board.
 
-The sender runs in the thread that already looks once a minute for the owner's own emails. The existing sending key is enough.
+The sender runs like the owner's own emails, looking once a minute, in a thread of its own so neither waits for the other. The existing sending key is enough.
 
 **The link to stop and the origin check.** The app refuses every write that does not come from its own pages (`backend/origin_guard.py`). A mail program's one-click request comes from elsewhere, so that one address needs an exception. It carries no session, needs the token, and can only turn emails off.
 
@@ -95,7 +95,7 @@ On the same day the option goes live:
 - the deletion screens name the email address;
 - Decisions 14 and 15 are updated.
 
-**After a database restore**, somebody who had turned the emails off could be back on the list. So a restore turns all email subscriptions off and deletes the addresses, and people sign up again. This goes in the restore runbook as a step before the app serves anyone.
+**After a database restore**, somebody who had turned the emails off could be back on the list. So a restore turns all email subscriptions off and deletes the addresses, and people sign up again. It also empties the queue, because emails that already left would be waiting again. This goes in the restore runbook as a step before the app serves anyone.
 
 ## Stages
 
