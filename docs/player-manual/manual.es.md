@@ -106,7 +106,8 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 3. Elige **Duelo de quiz** o **Duelo de Handler**.
 4. Esa persona ve tu desafío en Inicio o en Versus y toca **Jugar** o **Ahora no**.
 5. Cuando estén los dos, tú tocas **Empezar el duelo**.
-- Solo lo ve **con la app abierta**, y nunca durante una prueba o un duelo. ¿No está en la app ahora? Abre una sala y envía un enlace.
+- Lo ve **en la app**, nunca durante una prueba o un duelo, o por email si lo pidió. ¿No está en la app ahora? También puedes abrir una sala y enviar un enlace.
+- **¿Te perdiste uno?** Inicio y Versus lo muestran hasta el final del día. Toca **Desafiar** para enviar un desafío nuevo.
 - Espera **5 minutos**. Si sales de la pantalla de espera, el desafío se cancela.
 - Puedes invitar a la misma persona hasta **3 veces al día** sin que acepte.
 
@@ -245,7 +246,7 @@ Hoy no, desde la app no.
 Ve a **Perfil → Ajustes → Invitaciones a duelos** y apaga **Mis compañeros pueden desafiarme**. Para parar solo a una persona, toca **Ahora no** en su desafío y luego **Parar sus invitaciones**. No se avisa a nadie. Puedes permitirla de nuevo en Ajustes.
 
 **¿Puedo recibir avisos por email?**
-Sí, si quieres: **Perfil → Ajustes → Avisos por email**. Escribe tu email, después el código de 6 números que te enviamos, y marca los tipos que quieres. Nada viene marcado. Nadie en la app puede ver tu email. Para dejarlos, usa la misma pantalla o el enlace que viene en cada aviso; al desactivarlos se borra tu dirección. El email no sirve para entrar ni para recuperar tu Quiz Code.
+Sí, si quieres: **Perfil → Ajustes → Avisos por email**. Escribe tu email, después el código de 6 números que te enviamos, y marca los tipos que quieres. Nada viene marcado. **Desafíos de duelo** te envía un email cuando alguien te desafía y tu app está cerrada, hasta 3 al día. Nadie en la app puede ver tu email. Para dejarlos, usa la misma pantalla o el enlace que viene en cada aviso; al desactivarlos se borra tu dirección. El email no sirve para entrar ni para recuperar tu Quiz Code.
 
 **¿Cómo elimino mi cuenta y qué pierdo?**
 Ve a **Perfil → Ajustes → Eliminar la cuenta**. Se borran tu perfil, tu email, tu historial y tus puntos. **No se puede deshacer.** También sales para siempre de la competencia por los premios de esta temporada.

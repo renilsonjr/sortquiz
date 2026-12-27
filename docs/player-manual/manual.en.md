@@ -104,7 +104,8 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 3. Pick **Quiz duel** or **Handler duel**.
 4. They see your challenge on Home or in Versus and tap **Play** or **Not now**.
 5. When you are both in, you tap **Start the duel**.
-- They see it only **with the app open**, and never during a quiz or a duel. Not in the app right now? Open a room and send a link.
+- They see it **in the app**, never during a quiz or a duel, or by email if they asked for that. Not in the app right now? You can also open a room and send a link.
+- **Missed one?** Home and Versus show it until the end of the day. Tap **Challenge back** to send a new challenge.
 - It waits **5 minutes**. If you leave the waiting screen, the challenge is cancelled.
 - You can ask the same person up to **3 times a day** without a yes.
 
@@ -243,7 +244,7 @@ Not in the app today.
 Go to **Profile → Settings → Duel invitations** and turn off **Coworkers can challenge me**. To stop only one person, tap **Not now** on their challenge, then **Stop their invitations**. Nobody is told. You can allow them again in Settings.
 
 **Can I get notices by email?**
-Yes, if you want to: **Profile → Settings → Email notices**. Type your email, then the 6-digit code we send you, and tick the kinds you want. Nothing is ticked for you. Nobody in the app can see your email. To stop, use the same screen or the link in every notice; turning the emails off deletes your address. You can't use an email to log in or to get your Quiz Code back.
+Yes, if you want to: **Profile → Settings → Email notices**. Type your email, then the 6-digit code we send you, and tick the kinds you want. Nothing is ticked for you. **Duel challenges** emails you when someone challenges you and your app is closed, up to 3 a day. Nobody in the app can see your email. To stop, use the same screen or the link in every notice; turning the emails off deletes your address. You can't use an email to log in or to get your Quiz Code back.
 
 **How do I delete my account, and what do I lose?**
 Go to **Profile → Settings → Delete account**. Your profile, email, history and points are erased. **You can't undo it.** You also leave this season's prize race for good.
