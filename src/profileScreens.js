@@ -7,6 +7,7 @@
 // too -- the same arrangement src/ownerScreens.js and src/versus/ have. The
 // signed-in account stays in app.js: these screens read it with account()
 // and, when an account is deleted, drop it with forgetAccount().
+import { createEmailNotices } from './emailNotices.js';
 import { avatarEmoji } from './avatars.js';
 import { PHOTO_SIDE, PHOTO_TYPES, openCrop } from './profilePhoto.js';
 import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from './ownerPassword.js';
@@ -970,6 +971,11 @@ export function createProfileScreens(deps) {
     `, 'home', showDeletionAccepted);
   }
 
+  const emails = createEmailNotices({
+    labPage, t, esc, ICONS, api, apiSend, stopQuizClock,
+    toSettings: () => showProfile('settings'),
+  });
+
   async function fillSettings(panel) {
     // The order the owner set on 2026-11-25, read top to bottom: the things
     // you change about yourself first, then the ways out, then the one that
@@ -989,6 +995,11 @@ export function createProfileScreens(deps) {
       <button id="profile-color-vision" class="lab-choice" type="button">
         <span class="lab-choice-icon" aria-hidden="true">${ICONS.colorVision}</span>
         <span><strong>${esc(t('Color vision'))}</strong></span>
+        <span class="lab-arrow" aria-hidden="true">\u2192</span>
+      </button>
+      <button id="profile-emails" class="lab-choice" type="button" hidden>
+        <span class="lab-choice-icon" aria-hidden="true">${ICONS.recoveryMessages}</span>
+        <span><strong>${esc(t('Email notices'))}</strong></span>
         <span class="lab-arrow" aria-hidden="true">\u2192</span>
       </button>
       <button id="profile-supervisor" class="lab-choice" type="button" hidden>
@@ -1030,6 +1041,7 @@ export function createProfileScreens(deps) {
       <p class="profile-security"><a class="security-badge-link" href="${SECURITY_REPORT_URL}" target="_blank" rel="noopener noreferrer"><img class="security-badge" src="assets/immuniweb-badge.png" width="150" height="50" alt="${esc(t('Security tested: grade A by ImmuniWeb'))}"></a></p>
       <p class="auth-footer"><a id="profile-privacy" class="auth-footer-link" href="assets/privacy/privacy-${language.code === 'es' ? 'es' : 'en'}.html" target="_blank" rel="noopener">${esc(t('Privacy'))}</a></p>
     `;
+    emails.paintRow(panel.querySelector('#profile-emails'));
     panel.querySelector('#profile-support').addEventListener('click', showSupport);
     panel.querySelector('#profile-logout').addEventListener('click', () => signOut());
     panel.querySelector('#profile-avatar').addEventListener('click', () => showAvatarPicker());
