@@ -14,7 +14,7 @@ Abre **sortquiz.app** en tu teléfono. Esa es toda la app; no hay nada que insta
 **Paso 2.** Elige un **nombre de usuario**: de 3 a 24 letras, números o `_`. Los demás jugadores lo ven en la clasificación. No se puede cambiar después, así que elige bien. **Lo necesitas cada vez que entras.** Toca **Crear cuenta**.
 ![](screens/es/02-username.jpg)
 
-**Paso 3.** La app te muestra tu **Quiz Code**: una palabra en inglés y dos números, como **banana-48**. Entras con tu **nombre de usuario** y este código. No hay correo. Una contraseña propia es opcional (mira las preguntas del final).
+**Paso 3.** La app te muestra tu **Quiz Code**: una palabra en inglés y dos números, como **banana-48**. Entras con tu **nombre de usuario** y este código. No necesitas un correo. Una contraseña propia es opcional (mira las preguntas del final).
 - Se muestra **una sola vez**.
 - Toma una foto de la pantalla o anota tu **nombre de usuario y tu código** **ahora**.
 - Marca **Guardé mi Quiz Code** y toca **Continuar**. Ya estás dentro.
@@ -26,7 +26,7 @@ Abre **sortquiz.app** en tu teléfono. Esa es toda la app; no hay nada que insta
 Tu perfil muestra tu **etiqueta**: seis letras y números, como `#AB12CD`. Nunca cambia. La necesitas para poder ganar un premio (parte 3).
 ![](screens/es/06-profile-tag.jpg)
 
-> Nunca pedimos tu nombre real, tu número de empleado, tu teléfono ni tu correo.
+> Nunca pedimos tu nombre real, tu número de empleado ni tu teléfono. Tu correo es opcional, solo para los avisos por email (mira las preguntas del final).
 
 ---
 
@@ -224,8 +224,11 @@ La Quiz Cup se cierra hasta que se decidan los tres premios. Después se abre la
 **¿Puedo cambiar mi nombre de usuario?**
 Hoy no, desde la app no.
 
+**¿Puedo recibir avisos por email?**
+Sí, si quieres: **Perfil → Ajustes → Avisos por email**. Escribe tu email, después el código de 6 números que te enviamos, y marca los tipos que quieres. Nada viene marcado. Nadie en la app puede ver tu email. Para dejarlos, usa la misma pantalla o el enlace que viene en cada aviso; al desactivarlos se borra tu dirección. El email no sirve para entrar ni para recuperar tu Quiz Code.
+
 **¿Cómo elimino mi cuenta y qué pierdo?**
-Ve a **Perfil → Ajustes → Eliminar la cuenta**. Se borran tu perfil, tu historial y tus puntos. **No se puede deshacer.** También sales para siempre de la competencia por los premios de esta temporada.
+Ve a **Perfil → Ajustes → Eliminar la cuenta**. Se borran tu perfil, tu email, tu historial y tus puntos. **No se puede deshacer.** También sales para siempre de la competencia por los premios de esta temporada.
 
 ---
 
