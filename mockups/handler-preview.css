@@ -2271,6 +2271,9 @@
   /* One line that scrolls sideways: four services over two lines cost 95px
      of a bar that is now on the screen the whole time. */
   .chart-aside .lab-service-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 7px; margin: 0 0 8px; scrollbar-width: none; }
+  /* With the bags there are five: the line runs to the edge of a phone, so the
+     cut chip says there is more to the side. */
+  @media (max-width: 899px) { .chart-aside .lab-service-tabs { margin: 0 -20px 8px; padding: 0 20px; } }
   .chart-aside .lab-service-tabs::-webkit-scrollbar { display: none; }
   .chart-aside .lab-service-tabs button { flex: none; }
   .chart-aside .lab-chart-search { margin: 0; }
@@ -2294,7 +2297,7 @@
   #chart-rows .lab-chart-row strong { order: 1; margin: 0; font-size: 17px; }
   #chart-rows .lab-chart-state { order: 2; margin: 0; font-size: 12px; }
   #chart-rows .lab-chart-row small { order: 3; flex-basis: 100%; margin: 0; }
-  #chart-rows .lab-chart-row .lab-belt-chip { min-width: 72px; min-height: 30px; padding: 4px 10px; border-radius: 999px; font-size: 11px; }
+  #chart-rows .lab-chart-row .lab-belt-chip { display: grid; place-content: center; min-width: 72px; min-height: 30px; padding: 4px 10px; border-radius: 999px; font-size: 11px; }
 
   /* Five tabs and a long label (#396).
 
