@@ -117,6 +117,13 @@ firewall problem, which is the point of running this check at all.
 `FATAL: password authentication failed` is the answer you want. A timeout
 means the firewall rule is wrong.
 
+With public access disabled, which is how the server is kept, Azure refuses
+**every** firewall-rule command, `list` included. So enable public access
+first, and only then read the name of the existing rule and point it at your
+address. A script that reads the name before that gets an empty one, the
+update does nothing, and the migration ends in `connection timeout expired`
+(seen on 2026-12-27; the database was not touched).
+
 ### 1d. Migrate
 
 From a checkout that **has** `backend/db/upgrade_app.py` (it landed in #79, so
@@ -256,6 +263,13 @@ decision for a reviewed change, not something to slip into a deploy.
 > reached the owner's Recovery messages screen, which is the grant being used
 > for a write and a read by the runtime role. That check was the owner's own;
 > its output was not captured here.
+
+> **Applied 2026-12-27 — migrations 0062 and 0063.** Same session as above:
+> public access on, the existing rule pointed at the Cloud Shell address,
+> `upgrade_app --confirm` from 0061 to 0063, `SELECT, UPDATE` granted on
+> `owner_news_seen` and `owner_email_state` with both checks `t`, the rule back
+> at `192.0.2.1`, public access read back as `Disabled`, and only then the
+> image. The email settings of §11 followed, and the first email arrived.
 
 ### 1e. Close the firewall again
 
