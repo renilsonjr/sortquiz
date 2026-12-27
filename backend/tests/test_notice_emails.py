@@ -275,6 +275,73 @@ class NoticeEmailTests(unittest.TestCase):
         retention.sweep(self.conn, clock=SimpleNamespace(now=lambda: NOON + timedelta(days=31)))
         self.assertEqual(notice_emails._count(self.conn, "email_deliveries"), 0)
 
+    # -- over HTTP ---------------------------------------------------------
+    def _client(self, username, owner=False):
+        client = TestClient(create_app(), headers=BROWSER)
+        made = client.post("/api/auth/register", json={"username": username}).json()
+        client.post("/api/auth/login", json={"username": username, "login_id": made["login_id"]})
+        if owner:
+            migrate.execute(self.conn, "UPDATE accounts SET is_owner = true WHERE id = %s",
+                            (made["account_id"],))
+            self.conn.commit()
+            self.assertEqual(client.post(
+                "/api/auth/reauthenticate", json={"login_id": made["login_id"]}).status_code, 204)
+        return client
+
+    def test_look_test_and_post_once(self):
+        self._person("ana@example.com")
+        owner = self._client("the_owner", owner=True)
+        found = owner.post(f"{API}/preview", json=DRAFT)
+        self.assertEqual(found.status_code, 200, found.text)
+        found = found.json()
+        self.assertEqual((found["people"], found["today"], found["later"], found["limit"]), (1, 1, 0, 80))
+        self.assertEqual(found["email"]["body"], DRAFT["body"])
+        self.assertEqual(self.sent, [])
+        self.assertEqual(owner.post(f"{API}/test", json=DRAFT).status_code, 204)
+        self.assertEqual((self.sent[0].to, self.sent[0].subject),
+                         ("boss@example.com", "[Test] Monday starts at 5:30 PM"))
+        notice = {"title": DRAFT["title"], "body": DRAFT["body"], "audience": "everyone",
+                  "email_kind": "work_schedule", "email_ticket": found["ticket"]}
+        self.assertEqual(owner.post(BOARD, json=notice).status_code, 201)
+        self.assertEqual(owner.post(BOARD, json=notice).json(), {"already_posted": True})
+        board = owner.get("/api/supervisor/notices").json()["notices"]
+        self.assertEqual(len(board), 1)
+        counted = owner.get(API)
+        self.assertEqual(counted.json()["counts"], {
+            board[0]["id"]: {"sent": 0, "failed": 0, "waiting": 1}})
+        self.assertNotIn("ana@example.com", counted.text)
+        self.assertEqual(owner.post(f"{API}/{board[0]['id']}/cancel").status_code, 204)
+        self.assertEqual(owner.get(API).json()["counts"][board[0]["id"]]["waiting"], 0)
+
+    def test_removing_the_notice_keeps_back_what_has_not_left(self):
+        self._person("ana@example.com")
+        owner = self._client("the_owner", owner=True)
+        ticket = owner.post(f"{API}/preview", json=DRAFT).json()["ticket"]
+        made = owner.post(BOARD, json={"title": "x", "audience": "everyone",
+                                       "email_kind": "work_schedule", "email_ticket": ticket}).json()
+        self.assertEqual(owner.delete(f"{BOARD}/{made['id']}").status_code, 204)
+        self._look()
+        self.assertEqual(self.sent, [])
+
+    def test_only_the_owner_and_only_while_it_is_on(self):
+        player, owner = self._client("a_player"), self._client("the_owner", owner=True)
+        calls = (("get", API, None), ("post", f"{API}/preview", DRAFT), ("post", f"{API}/test", DRAFT),
+                 ("post", f"{API}/{uuid4()}/cancel", None))
+        for method, path, body in calls:
+            for client in (player, TestClient(create_app(), headers=BROWSER)):
+                with self.subTest(path):
+                    how = {"json": body} if body else {}
+                    self.assertIn(getattr(client, method)(path, **how).status_code, (401, 403, 404))
+        with mock.patch.dict(os.environ, {"SORT_TESTER_EMAIL_NOTICES": ""}):
+            self.assertFalse(owner.get(API).json()["available"])
+            self.assertEqual(owner.post(f"{API}/preview", json=DRAFT).status_code, 422)
+            self.assertEqual(owner.post(BOARD, json={
+                "title": "x", "email_kind": "news", "email_ticket": str(uuid4())}).status_code, 422)
+            self.assertEqual(owner.post(BOARD, json={"title": "x"}).status_code, 201)
+        self.assertEqual(owner.post(BOARD, json={"title": "x", "email_kind": "news"}).status_code, 422)
+        self.assertEqual(owner.post(f"{API}/preview", json={**DRAFT, "title": " "}).status_code, 422)
+        self.assertEqual(self.sent, [])
+
 
 if __name__ == "__main__":
     unittest.main()
