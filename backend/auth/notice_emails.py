@@ -11,7 +11,7 @@ missing email is better than a repeated one.
 """
 from datetime import timedelta
 
-from backend.auth.email_subscriptions import KINDS
+from backend.auth.email_subscriptions import NOTICE_KINDS
 from backend.db import migrate
 
 MAX_TRIES = 3
@@ -42,7 +42,7 @@ _WANTS = (
 
 def _wants(kind: str, audience: str, tags) -> tuple:
     """The values for ``_WANTS``."""
-    if kind not in KINDS:
+    if kind not in NOTICE_KINDS:
         raise ValueError("unknown kind")
     named = None if tags is None else sorted(tags)
     return (kind, audience, named, named)
@@ -52,8 +52,15 @@ def _count(conn, query: str, values=()) -> int:
     return migrate.fetch_one(conn, f"SELECT count(*) AS n FROM {query}", values)["n"]
 
 
-def _used(conn, now) -> int:
-    return _count(conn, "email_deliveries WHERE first_tried_at > %s", (now - DAY,))
+def used_by_challenges(conn, now) -> int:
+    """Emails about a duel challenge (backend/versus/invite_emails.py)."""
+    return _count(conn, "versus_invites WHERE emailed_at > %s", (now - DAY,))
+
+
+def used(conn, now) -> int:
+    """What left in the last 24 hours, of the one limit they all share."""
+    notices = _count(conn, "email_deliveries WHERE first_tried_at > %s", (now - DAY,))
+    return notices + used_by_challenges(conn, now)
 
 
 def forecast(conn, *, kind: str, audience: str, tags, limit: int, now) -> dict:
@@ -66,7 +73,7 @@ def forecast(conn, *, kind: str, audience: str, tags, limit: int, now) -> dict:
         values,
     )["n"]
     ahead = _count(conn, "email_deliveries WHERE state = 'waiting' AND first_tried_at IS NULL")
-    today = min(people, max(0, limit - _used(conn, now) - ahead))
+    today = min(people, max(0, limit - used(conn, now) - ahead))
     return {"people": people, "today": today, "later": people - today}
 
 
@@ -140,7 +147,7 @@ def claim(conn, *, tags, limit: int, now) -> dict | None:
     # It also keeps a second server process from sending the same email.
     if _count(conn, "email_deliveries WHERE state = 'waiting' AND next_try_at > %s", (now,)):
         return None
-    full = _used(conn, now) >= limit
+    full = used(conn, now) >= limit
     while True:
         row = migrate.fetch_one(
             conn,

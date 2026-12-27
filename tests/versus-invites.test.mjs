@@ -23,6 +23,7 @@ test('each call goes to its own route', async () => {
   await client.sendInvite('Bea', 'handler', true);
   await client.acceptInvite('i1');
   await client.declineInvite('i1');
+  await client.closeMissed('i1');
   await client.invitePreferences();
   await client.setInvites(false);
   await client.stopInvites('Bea');
@@ -35,6 +36,7 @@ test('each call goes to its own route', async () => {
     ['POST /invites', { username: 'Bea', game: 'handler', rematch: true }],
     ['POST /invites/i1/accept', undefined],
     ['POST /invites/i1/decline', undefined],
+    ['POST /invites/i1/close', undefined],
     ['GET /invites/preferences', undefined],
     ['PUT /invites/preferences', { on: false }],
     ['POST /invites/stop', { username: 'Bea' }],
@@ -90,7 +92,7 @@ function page(answers) {
   }
   const client = new Proxy({}, { get: (_, name) => async (...args) => { log.push([name, ...args]); const answer = answers[name]; return typeof answer === 'function' ? answer(...args) : answer ?? { ok: true, status: 200, data: {} }; } });
   const invites = createInvites({
-    labPage, client, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]), esc: String,
+    labPage, client, language: { locale: 'en-US' }, t: (text, values = {}) => text.replace(/\{(\w+)\}/g, (_, key) => values[key]), esc: String,
     backLink: () => '', every: () => () => {}, face: () => '', gameIcon: () => '', GAME_NAME: { quiz: 'Quiz duel', handler: 'Handler duel' },
     showVersus: () => labPage('LOBBY'), showRoom: room => labPage(`ROOM ${room.id}`),
   });
@@ -186,6 +188,51 @@ test('a rematch from the other player shows, and Play takes it', async t => {
   await settle();
   assert.deepEqual(p.log.find(([name]) => name === 'acceptInvite'), ['acceptInvite', 'i1']);
   assert.equal(p.screen().markup, 'ROOM r1');
+});
+
+const missed = { id: 'i7', from: { username: 'Bea' }, game: 'quiz', at: '2026-12-27T23:42:00Z' };
+async function home(t, answers) {
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  const p = page({ sendInvite: ok(waitingRoom), readRoom: ok(waitingRoom), ...answers });
+  const view = p.labPage('HOME');
+  const slot = slotOf(p);
+  p.invites.watch(view, slot);
+  await settle();
+  t.mock.timers.tick(0);
+  return { ...p, view, slot };
+}
+
+test('a missed challenge says who, and can be sent back', async t => {
+  const p = await home(t, { invites: ok({ invites: [], missed, by_email: true }) });
+  assert.match(p.slot.html, /Bea challenged you/);
+  assert.match(p.slot.html, /Quiz duel · \d+:42.[AP]M · it is over/);
+  p.slot.querySelectorAll('button')[0].listeners.click();
+  await settle();
+  assert.deepEqual(p.log.find(([name]) => name === 'sendInvite'), ['sendInvite', 'Bea', 'quiz']);
+  assert.match(p.screen().markup, /Waiting for Bea/);
+  assert.match(p.screen().markup, /or by email if they asked for that/);
+});
+
+test('a missed challenge that was closed is gone, here and on the server', async t => {
+  const p = await home(t, { invites: ok({ invites: [], missed }) });
+  p.slot.querySelectorAll('button')[1].listeners.click();
+  await settle();
+  assert.equal(p.slot.html, '');
+  assert.deepEqual(p.log.find(([name]) => name === 'closeMissed'), ['closeMissed', 'i7']);
+});
+
+test('a challenge that is still open comes before a missed one', async t => {
+  const open = { id: 'i8', from: { username: 'Carl' }, game: 'quiz', rematch: false, seconds_left: 200 };
+  const p = await home(t, { invites: ok({ invites: [open], missed }) });
+  assert.match(p.slot.html, /Carl challenges you/);
+  assert.doesNotMatch(p.slot.html, /Bea/);
+});
+
+test('with the emails off nobody is told about an email', async t => {
+  const p = await home(t, { invites: ok({ invites: [], missed, by_email: false }) });
+  p.slot.querySelectorAll('button')[0].listeners.click();
+  await settle();
+  assert.doesNotMatch(p.screen().markup, /email/);
 });
 
 test('a room kept for one player shows no code to give away', () => {

@@ -265,6 +265,10 @@ front of players.
 > deletes from `versus_invites`, and every Versus room reads it, so a missing
 > grant breaks both and not only the invitations.
 
+> **To apply with migration 0069** (the duel challenge email): no grant, since
+> it only adds columns to `email_subscriptions` and `versus_invites`. It still
+> goes before the image: Home, Versus and Settings all read them.
+
 A permanent alternative exists and has **not** been applied: default
 privileges for `id-sort-app-stg` on objects the migration owner creates, as
 `db-role.sql` does for `sort_app`. It would remove this step, and it would also
@@ -1548,6 +1552,12 @@ setting. People who signed up can still turn the emails off.
 At most 80 notices leave in any 24 hours, because the free Resend plan allows
 100 emails a day and codes need room too. With a paid plan, set
 `SORT_TESTER_EMAIL_DAILY_LIMIT` to the new number.
+
+The same setting turns on the email about a duel challenge, for whoever ticks
+it. Those count in the same 80 and never take more than 30 of them, and one
+person gets at most 3 a day. The privacy page's change must name them too: the
+email says the username of the player who challenged. During a rehearsal the
+app does not tell whoever challenges that an email may leave.
 
 ## What this runbook does not do
 

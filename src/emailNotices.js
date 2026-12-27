@@ -1,11 +1,17 @@
 // Notices by email, in Settings: type an address, prove it with a code,
 // choose the kinds, or turn it all off. The server decides everything; which
 // screen opens follows from what it answers.
-export const KINDS = [
+// what the owner can send a notice about
+export const NOTICE_KINDS = [
   { id: 'work_schedule', label: 'Work schedule', detail: 'Hours and days' },
   { id: 'sort_changes', label: 'Sort changes', detail: 'A code that goes to another belt' },
   { id: 'training', label: 'Training & Quiz Cup', detail: 'Practice, the competition, start dates' },
   { id: 'news', label: 'News', detail: 'What is new in the app' },
+];
+// and the one the app sends by itself, first because it is about this person
+export const KINDS = [
+  { id: 'duels', label: 'Duel challenges', detail: 'When someone challenges you and the app is closed. Up to 3 a day.' },
+  ...NOTICE_KINDS,
 ];
 const PATH = '/email-notices';
 

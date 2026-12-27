@@ -16,7 +16,9 @@ from datetime import timedelta
 
 from backend.db import migrate
 
-KINDS = ("work_schedule", "sort_changes", "training", "news")
+# the kinds the owner writes a notice for, and the one the app sends by itself
+NOTICE_KINDS = ("work_schedule", "sort_changes", "training", "news")
+KINDS = (*NOTICE_KINDS, "duels")
 CODE_LASTS = timedelta(minutes=10)
 MAX_TRIES = 5
 # after its code expires, an address nobody confirmed is kept this long
@@ -128,13 +130,15 @@ def confirm(conn, account_id, typed: str, *, now) -> None:
 
 
 def choose(conn, account_id, kinds: dict[str, bool]) -> None:
-    if set(kinds) != set(KINDS):
+    """A page opened before duels existed does not name them: they stay."""
+    if not set(NOTICE_KINDS) <= set(kinds) <= set(KINDS):
         raise ValueError("every kind needs an answer")
+    named = [kind for kind in KINDS if kind in kinds]
     row = migrate.fetch_one(
         conn,
-        "UPDATE email_subscriptions SET " + ", ".join(f"{kind} = %s" for kind in KINDS)
+        "UPDATE email_subscriptions SET " + ", ".join(f"{kind} = %s" for kind in named)
         + " WHERE account_id = %s AND address IS NOT NULL RETURNING account_id",
-        (*(kinds[kind] for kind in KINDS), account_id),
+        (*(kinds[kind] for kind in named), account_id),
     )
     if row is None:
         raise SubscriptionError("Confirm your email first.")

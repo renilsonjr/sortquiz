@@ -36,6 +36,7 @@ export function createVersusClient({ fetchFn = (...args) => fetch(...args), base
     sendInvite: (username, game, rematch = false) => send('POST', '/invites', { username, game, rematch }),
     acceptInvite: inviteId => send('POST', `/invites/${id(inviteId)}/accept`),
     declineInvite: inviteId => send('POST', `/invites/${id(inviteId)}/decline`),
+    closeMissed: inviteId => send('POST', `/invites/${id(inviteId)}/close`),
     invitePreferences: () => send('GET', '/invites/preferences'),
     setInvites: on => send('PUT', '/invites/preferences', { on }),
     stopInvites: username => send('POST', '/invites/stop', { username }),

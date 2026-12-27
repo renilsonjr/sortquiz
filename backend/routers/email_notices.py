@@ -33,6 +33,8 @@ class KindsRequest(BaseModel):
     sort_changes: bool
     training: bool
     news: bool
+    # absent from a page opened before it existed
+    duels: bool | None = None
 
 
 def _settings_for(account: dict) -> email_notices.Settings:
@@ -113,7 +115,7 @@ def choose_kinds(
 ):
     _settings_for(account)
     try:
-        email_subscriptions.choose(conn, account["id"], payload.model_dump())
+        email_subscriptions.choose(conn, account["id"], payload.model_dump(exclude_none=True))
     except email_subscriptions.SubscriptionError as error:
         raise unprocessable(error.reason) from None
     conn.commit()

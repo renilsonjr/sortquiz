@@ -56,7 +56,7 @@ export function createVersusScreens(deps) {
 
   // Challenges between players, and the rematch.
   const invites = createInvites({
-    labPage, t, esc, client, account, backLink, every, face, GAME_NAME, gameIcon,
+    labPage, t, esc, client, account, language, backLink, every, face, GAME_NAME, gameIcon,
     showVersus: message => showVersus(message), showRoom: room => showRoom(room),
   });
 
