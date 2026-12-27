@@ -22,7 +22,8 @@ from backend.auth.verification_gate import VerificationBusy
 from backend.sweep_interval import SweepInterval
 from backend.ranked import engine as ranked_engine
 from backend.routers import (
-    auth, chart_changes as chart_changes_router, feedback as feedback_router,
+    auth, chart_changes as chart_changes_router, email_notices as email_notices_router,
+    feedback as feedback_router,
     handler as handler_router, loader as loader_router,
     owner_news as owner_news_router, profile_photos as profile_photos_router, ranked, ranked_owner, ranked_season,
     ranked_support, recovery_messages as recovery_messages_router,
@@ -112,6 +113,13 @@ def create_app() -> FastAPI:
     application.state.retention_interval = SweepInterval()
     # failed Quiz Code checks from one address (owner cap: 20 in 5 minutes)
     application.state.address_attempt_limiter = AddressAttemptLimiter()
+    # codes that prove an email address: three a day per account and per
+    # address, and sixty in all, so a flood of them cannot use up the email
+    # service's hundred a day
+    application.state.email_code_limiter = AddressAttemptLimiter(
+        max_attempts=3, window_seconds=86400.0)
+    application.state.email_code_total = AddressAttemptLimiter(
+        max_attempts=60, window_seconds=86400.0)
 
     app_origin = os.environ.get("SORT_TESTER_APP_ORIGIN", "").strip()
 
@@ -170,6 +178,7 @@ def create_app() -> FastAPI:
     application.include_router(chart_changes_router.router)
     application.include_router(profile_photos_router.router)
     application.include_router(owner_news_router.router)
+    application.include_router(email_notices_router.router)
 
     @application.exception_handler(TokenUnavailable)
     @application.exception_handler(PoolTimeout)

@@ -45,6 +45,22 @@ def client(dev_origins=None, app_origin=None):
         return TestClient(main.create_app(), raise_server_exceptions=False)
 
 
+class StopLinkTests(unittest.TestCase):
+    """The one write a stranger may make: a mail program's stop button."""
+
+    def test_only_that_address_and_only_post(self):
+        app, token = client(), "a" * 43
+        foreign = {"Origin": "https://mail.example"}
+        # the database is not configured here, so being let through is a 500
+        self.assertNotEqual(app.post(f"/stop-emails/{token}", headers=foreign).status_code, 403)
+        for method, path in (("DELETE", f"/stop-emails/{token}"), ("POST", "/stop-emails/short"),
+                             ("POST", f"/stop-emails/{token}/more"),
+                             ("POST", f"/api/stop-emails/{token}"),
+                             ("DELETE", "/api/email-notices")):
+            with self.subTest(path):
+                self.assertEqual(app.request(method, path, headers=foreign).status_code, 403)
+
+
 class RejectedWritesTests(unittest.TestCase):
     def setUp(self):
         self.client = client()

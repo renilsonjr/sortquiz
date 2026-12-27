@@ -160,6 +160,17 @@ Every id from the list must appear under `purged`, and `pending_purge_left`
 must be `0`. Extra ids are accounts that were already pending at the restore
 point; purging them is correct.
 
+Then turn every email notice off. Somebody who had turned them off after the
+restore point is back on the list, and nothing outside the database says who:
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -c "DELETE FROM email_subscriptions" \
+  -c "SELECT count(*) AS subscriptions_left FROM email_subscriptions"
+```
+
+`subscriptions_left` must be `0`. People who want the emails sign up again;
+say so on the notice board. Not rehearsed yet.
+
 Limits of this step, stated plainly:
 
 - Revoking a live session was **not** exercised in the real-list rehearsal
