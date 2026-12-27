@@ -1092,7 +1092,7 @@ and any charge that appears afterwards.
 
 ## 9. Credentials, and how to rotate each one
 
-Four secrets exist in this deployment, and they are not the same kind of
+Five secrets can exist in this deployment, and they are not the same kind of
 thing. Rotating one is routine; rotating another takes the app down if it
 is done in the wrong order. This section says which is which.
 
@@ -1105,6 +1105,7 @@ the vault.
 | `sort_app` **runtime** password | the owner | password manager, and inside the vault secret | every 90 days |
 | Key Vault secret `database-url` | the app, via its identity | the vault | whenever either password above changes |
 | GHCR publish token | nobody, once §3a is done | — | revoke; do not rotate |
+| Resend API key (sending only) | the owner's Resend account | the app's own secret `resend-api-key` (§11) | on any suspicion: new key, §11, delete the old one |
 
 The identity the app pulls and reads with has **no** secret: it is a
 managed identity, and that is the point of it. The same goes for CI once
@@ -1417,6 +1418,58 @@ traffic and real `/health` + `/api/ranked/season/notice` responses. Record
 the temporary allocation as still active until those return checks are
 complete. A successful short burst does not authorise permanent sizing
 or a pilot. No Azure resources are changed by these diagnostic helpers.
+
+## 11. Email notices to the owner
+
+Optional. The app emails the owner when something new waits, at most every
+fifteen minutes, with counts only (`backend/owner_email.py`). Without the two
+settings below it sends nothing, and nothing else changes.
+
+The key and the address are secrets of the Container App itself, not of the
+vault: the app's identity lost its vault role on purpose (issue #13), and a
+key that can only send does not justify giving it back.
+
+1. **Migrate and grant first.** Migration 0063 creates `owner_email_state`;
+   grant the runtime role `SELECT, UPDATE` on it (§1d-i). Without the grant
+   the check fails quietly and no email leaves.
+2. **Create the key** at Resend: API keys → Create, permission **Sending
+   access**. It is shown once. While no domain is verified there, Resend
+   delivers only to the address of the account that owns the key, so the
+   address in the next step must be that one.
+3. **Store both in the portal**, so neither passes through a shell: the
+   Container App → Settings → Secrets → Add, type *Container Apps Secret*,
+   named `resend-api-key` and `owner-email`.
+4. **Point the app at them.** No value appears here:
+
+   ```sh
+   az containerapp update -n ca-sort-app-stg -g rg-sort-tester-staging \
+     --set-env-vars SORT_TESTER_RESEND_API_KEY=secretref:resend-api-key \
+                    SORT_TESTER_OWNER_EMAIL=secretref:owner-email \
+     --query "properties.provisioningState" -o tsv
+   ```
+
+5. **Check the effect.** Within about two minutes one email says the notices
+   are on. If none comes, look in spam, then read why:
+
+   ```sh
+   az containerapp logs show -n ca-sort-app-stg -g rg-sort-tester-staging \
+     --type console --tail 100 | grep "owner email"
+   ```
+
+   `HTTP 401` is a wrong key and `HTTP 403` an address that is not the Resend
+   account's. After changing a secret, restart the revision: a running one
+   keeps the old value. The app tries again fifteen minutes after a failure.
+
+A deployment of the whole template (§5) removes both settings, because the
+template declares no secret. Changing only the image keeps them. After a
+template deployment, repeat steps 3 and 4.
+
+To stop the emails:
+
+```sh
+az containerapp update -n ca-sort-app-stg -g rg-sort-tester-staging \
+  --remove-env-vars SORT_TESTER_RESEND_API_KEY SORT_TESTER_OWNER_EMAIL
+```
 
 ## What this runbook does not do
 
