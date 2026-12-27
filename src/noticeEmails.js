@@ -1,7 +1,7 @@
 // Sending a notice by email too, from the owner's notice board: the choice
 // on the form, the look at the email before it leaves, and the numbers on
 // each notice afterwards. Numbers only: no address ever reaches this page.
-import { KINDS } from './emailNotices.js';
+import { NOTICE_KINDS } from './emailNotices.js';
 
 const PATH = '/ranked/owner/notice-emails';
 const STARTERS = [
@@ -11,7 +11,7 @@ const STARTERS = [
 ];
 
 export function createNoticeEmails({ labPage, t, esc, api, apiSendOwner, stopQuizClock, toBoard, toForm }) {
-  const label = (kind) => t(KINDS.find((one) => one.id === kind)?.label ?? '');
+  const label = (kind) => t(NOTICE_KINDS.find((one) => one.id === kind)?.label ?? '');
 
   let offered = false;
 
@@ -43,7 +43,7 @@ export function createNoticeEmails({ labPage, t, esc, api, apiSendOwner, stopQui
       <div id="notice-kinds" hidden>
         <p class="mail-label" id="notice-kinds-label">${esc(t('Kind of notice'))}</p>
         <div class="mail-kinds" role="group" aria-labelledby="notice-kinds-label">
-          ${KINDS.map((one) => `<button type="button" class="sv-seg-btn" data-email-kind="${one.id}" aria-pressed="${one.id === draft?.kind}">${esc(t(one.label))}</button>`).join('')}
+          ${NOTICE_KINDS.map((one) => `<button type="button" class="sv-seg-btn" data-email-kind="${one.id}" aria-pressed="${one.id === draft?.kind}">${esc(t(one.label))}</button>`).join('')}
         </div>
       </div>`;
     const tick = box.querySelector('#notice-by-email');

@@ -20,7 +20,7 @@ export function clockLeft(until, now = Date.now()) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function createInvites({ labPage, t, esc, client, account, backLink, every, face, GAME_NAME, gameIcon, showVersus, showRoom }) {
+export function createInvites({ labPage, t, esc, client, account, language, backLink, every, face, GAME_NAME, gameIcon, showVersus, showRoom }) {
   const deadline = left => Date.now() + left * 1000;
   const refusal = answer => t(answer.data?.detail && answer.status !== 422 ? answer.data.detail : 'That did not work. Try again in a moment.');
 
@@ -30,6 +30,10 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
       if (node.textContent !== text) node.textContent = text;
     });
   }
+  // Whether the emails are on for everybody. What the player who challenges
+  // reads follows from this alone, never from what the other one chose.
+  let byEmail = false;
+
   const clock = until => `<span data-until="${until}">${clockLeft(until)}</span>`;
 
   function cardMarkup(invite, until) {
@@ -42,6 +46,20 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
         <div class="iv-two">
           <button type="button" class="primary" data-iv-play>${esc(t('Play'))}</button>
           <button type="button" class="ghost" data-iv-later>${esc(t('Not now'))}</button>
+        </div>
+      </section>`;
+  }
+
+  // One that was over before it was seen. The hour is this phone's own.
+  function missedMarkup(missed) {
+    const hour = new Date(missed.at).toLocaleTimeString(language.locale, { hour: 'numeric', minute: '2-digit' });
+    return `
+      <section class="iv-card home-spot" data-missed="${esc(missed.id)}">
+        ${reactionArt(PAIR)}
+        <div role="status"><h2>${esc(t('{name} challenged you', { name: missed.from.username }))}</h2><p>${esc(t('{game} · {hour} · it is over', { game: t(GAME_NAME[missed.game]), hour }))}</p></div>
+        <div class="iv-two">
+          <button type="button" class="primary" data-iv-back>${esc(t('Challenge back'))}</button>
+          <button type="button" class="ghost" data-iv-close>${esc(t('Close'))}</button>
         </div>
       </section>`;
   }
@@ -60,12 +78,15 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
   function watch(view, slot) {
     let shown = null;
     let until = 0;
+    let missedId = null;
+    let said = false;   // a line that answers a tap stays until something newer
     const handled = new Set();
 
-    const clear = () => { shown = null; slot.innerHTML = ''; };
+    const clear = () => { shown = missedId = null; said = false; slot.innerHTML = ''; };
 
     function quiet(text, action = null) {
-      shown = null;
+      shown = missedId = null;
+      said = true;
       slot.innerHTML = `<div class="iv-quiet"><span role="status">${esc(text)}</span>${action ? `<button type="button" class="iv-text">${esc(action.label)}</button>` : ''}</div>`;
       slot.querySelector('button')?.addEventListener('click', async event => {
         event.currentTarget.disabled = true;
@@ -86,7 +107,27 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
       });
     }
 
+    function showMissed(missed) {
+      missedId = missed.id;
+      slot.innerHTML = missedMarkup(missed);
+      const [back, close] = slot.querySelectorAll('button');
+      back.addEventListener('click', async () => {
+        back.disabled = close.disabled = true;
+        const answer = await client.sendInvite(missed.from.username, missed.game);
+        if (!view.isConnected) { if (answer.ok) client.leaveRoom(answer.data.id); return; }
+        if (answer.ok) opened(answer.data);
+        else { handled.add(missed.id); quiet(refusal(answer)); }
+      });
+      close.addEventListener('click', () => {
+        handled.add(missed.id);
+        client.closeMissed(missed.id);
+        clear();
+      });
+    }
+
     function show(invite) {
+      missedId = null;
+      said = false;
       shown = invite;
       until = deadline(invite.seconds_left);
       slot.innerHTML = cardMarkup(invite, until);
@@ -105,8 +146,13 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
       const answer = await client.invites();
       if (!view.isConnected || !answer.ok) return;
       const next = answer.data.invites.find(invite => !handled.has(invite.id));
-      if (!next) { if (shown && !slot.querySelector('button:disabled')) clear(); return; }
-      if (next.id !== shown?.id && !slot.querySelector('button:disabled')) show(next);
+      byEmail = answer.data.by_email === true;
+      if (slot.querySelector('button:disabled')) return;
+      if (next) { if (next.id !== shown?.id) show(next); return; }
+      if (shown) clear();
+      const missed = answer.data.missed;
+      if (missed && !handled.has(missed.id)) { if (!said && missed.id !== missedId) showMissed(missed); }
+      else if (missedId) clear();
     }
 
     ask();
@@ -169,6 +215,7 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
       return;
     }
     const { recent, top } = answer.data;
+    byEmail = answer.data.by_email === true;
     const group = (title, rows) => (rows.length === 0 ? '' : `
       <section class="home-stripe"><p class="lab-eyebrow">${esc(title)}</p><ul class="iv-people">${rows.join('')}</ul></section>`);
     box.innerHTML = group(t('Played recently'), recent.map(player => personRow(player,
@@ -192,7 +239,7 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
         <h1 class="lab-title">${esc(t('Pick the duel'))}</h1>
         <div class="iv-against home-spot"><div>${face(account() ?? { username: '?' })}<b>${esc(t('You'))}</b></div><span>VS</span><div>${face(player)}<b>${esc(player.username)}</b></div></div>
         <div class="home-shortcuts">${tile('quiz')}${tile('handler')}</div>
-        <p class="iv-note">${esc(t('They see it only with the app open. It waits 5 minutes.'))}</p>
+        <p class="iv-note">${esc(t(byEmail ? 'They see it in the app, or by email if they asked for that. It waits 5 minutes.' : 'They see it only with the app open. It waits 5 minutes.'))}</p>
         <p class="notice" id="iv-error" role="alert" hidden></p>
       </section>
     `, 'versus', () => showGames(player));
@@ -257,7 +304,7 @@ export function createInvites({ labPage, t, esc, client, account, backLink, ever
         <div class="iv-wait iv-live home-spot">
           ${reactionArt(PAIR)}
           <p class="iv-clock" role="timer">${clock(until)}</p>
-          <p class="iv-note">${esc(t('They see your challenge if the app is open.'))}</p>
+          <p class="iv-note">${esc(t(byEmail ? 'They see it in the app, or by email if they asked for that.' : 'They see your challenge if the app is open.'))}</p>
         </div>
         <button id="iv-cancel" class="ghost" type="button">${esc(t('Cancel the challenge'))}</button>
         <div class="iv-or">

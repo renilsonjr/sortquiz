@@ -19,6 +19,7 @@ KIND_WORDS = {
     "sort_changes": ("Sort changes", "cambios del sort"),
     "training": ("Training & Quiz Cup", "práctica y Quiz Cup"),
     "news": ("News", "novedades"),
+    "duels": ("Duel challenge", "desafíos de duelo"),
 }
 
 
@@ -37,18 +38,21 @@ def parts(kind: str, title: str, body: str) -> dict:
     }
 
 
-def written(settings: email_notices.Settings, kind: str, title: str, body: str, token: str):
-    """(text, html, headers) of one email."""
+def written(settings: email_notices.Settings, kind: str, title: str, body: str, token: str,
+            *, spanish: str = ""):
+    """(text, html, headers) of one email. *spanish* is the body once more,
+    for the words that are the app's own."""
     say = parts(kind, title, body)
     app, stop = settings.app_url.rstrip("/"), email_notices.stop_url(settings, token)
     text = "\n\n".join(filter(None, [
-        f"Sort Quiz · {say['place']}", title, body, f"{say['button']}: {app}", "--",
+        f"Sort Quiz · {say['place']}", title, body, spanish, f"{say['button']}: {app}", "--",
         *(f"{why['text']}\n{why['stop']}: {stop}" for why in say["why"]),
     ])) + "\n"
     html = email_page.page(
         app,
         email_page.label(say["label"]) + email_page.title(title)
-        + (email_page.paragraph(body) if body else ""),
+        + (email_page.paragraph(body) if body else "")
+        + (email_page.paragraph(spanish, lang="es") if spanish else ""),
         first_words=body or say["why"][0]["text"],
         under="".join(
             email_page.small(f"{escape(why['text'])} {email_page.link(stop, why['stop'])}",
