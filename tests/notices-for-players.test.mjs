@@ -72,7 +72,7 @@ test('notices that already exist stay with supervisors', () => {
 });
 
 test('the owner chooses who reads it, and sees the choice on the list', () => {
-  assert.match(owner, /<input id="notice-everyone" type="checkbox"\$\{\(notice \? notice\.audience === 'everyone' : true\) \? ' checked' : ''\}>/);
+  assert.match(owner, /<input id="notice-everyone" type="checkbox"\$\{\(typed \? typed\.audience === 'everyone' : true\) \? ' checked' : ''\}>/);
   assert.match(owner, /audience: view\.querySelector\('#notice-everyone'\)\.checked \? 'everyone' : 'supervisors',/);
   assert.match(owner, /t\(notice\.audience === 'everyone' \? 'Everyone' : 'Supervisors only'\)/);
 });

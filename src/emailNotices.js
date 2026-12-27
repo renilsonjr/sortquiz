@@ -1,7 +1,7 @@
 // Notices by email, in Settings: type an address, prove it with a code,
 // choose the kinds, or turn it all off. The server decides everything; which
 // screen opens follows from what it answers.
-const KINDS = [
+export const KINDS = [
   { id: 'work_schedule', label: 'Work schedule', detail: 'Hours and days' },
   { id: 'sort_changes', label: 'Sort changes', detail: 'A code that goes to another belt' },
   { id: 'training', label: 'Training & Quiz Cup', detail: 'Practice, the competition, start dates' },

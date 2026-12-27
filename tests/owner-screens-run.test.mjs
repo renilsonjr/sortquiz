@@ -27,6 +27,9 @@ const ROW = {
   last_loss_at: '2026-11-01T10:05:00Z', completed_at: null, resolved_at: null,
   description: 'it froze', events: [{ kind: 'connection_lost', occurred_at: '2026-11-01T10:00:00Z' }],
   approved: true, has_played: true, is_owner: false,
+  // what looking at a notice's email answers
+  people: 2, today: 1, later: 1, limit: 1, ticket: 'a1',
+  email: { top: '', title: '', body: 'x', button: '', why: [{ lang: 'en', text: '', stop: '' }] },
   login_id: 'river-42', label: 'Season 1', closes_at: '2026-12-31T00:00:00Z',
 };
 const ANSWERS = {
@@ -40,6 +43,8 @@ const ANSWERS = {
     cases: [{ group_id: 'a1', hats: 1, tied_points: 900, players: [{ ...ROW, history: [{ outcome: 'completed', round: 1, score: 4 }] }] }],
   },
   '/ranked/flags': [ROW],
+  '/supervisor/notices': { notices: [{ ...ROW, title: 'Hours', audience: 'everyone' }] },
+  '/ranked/owner/notice-emails': { available: true, counts: { a1: { sent: 1, failed: 1, waiting: 1 } } },
   '/ranked/support/review': [ROW],
   '/ranked/owner/group-report': {
     generated_at: '2026-12-09T17:00:00+00:00', weeks_covered: 8, min_players: 3, min_row_answers: 10,
@@ -54,9 +59,10 @@ const ANSWERS = {
 
 async function walk(serverAnswers) {
   // every data-* attribute reads as the one row's id, except the label a
-  // case button carries, which becomes that screen's title
+  // case button carries, which becomes that screen's title, and a notice's
+  // place in the list
   const { element, pressEverything } = standInPage({
-    data: (key) => (key === 'label' ? 'Close · network instability' : 'a1'),
+    data: (key) => ({ label: 'Close · network instability', index: '0', mailNotice: '0' }[key] ?? 'a1'),
   });
   const titles = new Set();
   const send = async () => (serverAnswers ? { ok: true, data: ROW } : { ok: false, reason: '' });
@@ -89,7 +95,7 @@ const EVERY_SCREEN = [
   'Start the official season', 'The official season has started',
   'Prize selection', 'Give the prize to', 'Case review', 'Close · network instability?',
   'Access recovery', 'Recovery messages', 'Ana · #K7Q2MX', 'Hand this over now',
-  'Server outage', 'Group report',
+  'Server outage', 'Group report', 'Notice board', 'Write a notice', 'Check the email',
 ];
 
 test('every owner screen can be drawn and every button pressed', async () => {
