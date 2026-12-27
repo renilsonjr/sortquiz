@@ -21,12 +21,23 @@ NOON = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
 VARS = (owner_email.KEY_ENV_VAR, owner_email.ADDRESS_ENV_VAR, owner_email.FROM_ENV_VAR)
 
 
+def logs_on(case):
+    """alembic's fileConfig, run by database tests earlier in a full suite,
+    turns off every logger that already exists; the app process never runs it."""
+    previous = owner_email.logger.disabled
+    owner_email.logger.disabled = False
+    case.addCleanup(setattr, owner_email.logger, "disabled", previous)
+
+
 def environment(**values):
     clean = {k: v for k, v in os.environ.items() if k not in VARS}
     return mock.patch.dict(os.environ, {**clean, **values}, clear=True)
 
 
 class SettingsTests(unittest.TestCase):
+    def setUp(self):
+        logs_on(self)
+
     def test_off_by_default_and_off_with_half_or_a_bad_value(self):
         with environment():
             self.assertIsNone(owner_email.settings_from_environment())
@@ -65,6 +76,9 @@ class MessageTests(unittest.TestCase):
 
 
 class SendTests(unittest.TestCase):
+    def setUp(self):
+        logs_on(self)
+
     def _send(self, **how):
         with mock.patch.object(owner_email.urllib.request, "urlopen", **how) as opened:
             return owner_email.send(ON, "subject", "text"), opened
@@ -92,6 +106,9 @@ class SendTests(unittest.TestCase):
 
 
 class NotifierTests(unittest.TestCase):
+    def setUp(self):
+        logs_on(self)
+
     def test_a_failure_does_not_end_the_thread_and_is_said_once(self):
         looks, enough = [], threading.Event()
 
