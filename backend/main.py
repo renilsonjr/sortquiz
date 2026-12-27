@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 import psycopg
 from psycopg_pool import PoolTimeout
 
-from backend import http_hardening, origin_guard
+from backend import http_hardening, origin_guard, owner_email
 from backend.db import settings as db_settings
 from backend.db.entra_token import TokenUnavailable
 from backend.auth import deletion_list, settings as auth_settings
@@ -82,9 +82,15 @@ def create_app() -> FastAPI:
         # #13, box 3). Set here and not at import, so only a server that is
         # really running claims to have started.
         ranked_engine.set_process_started_at(datetime.now(timezone.utc))
+        email_settings = owner_email.settings_from_environment()
+        notifier = owner_email.Notifier(email_settings) if email_settings else None
+        if notifier:
+            notifier.start()
         try:
             yield
         finally:
+            if notifier:
+                notifier.stop()
             ranked_engine.set_process_started_at(None)
 
     application = FastAPI(
