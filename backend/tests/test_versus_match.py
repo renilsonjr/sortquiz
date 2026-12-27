@@ -381,6 +381,87 @@ class VersusMatchTestCase(unittest.TestCase):
 
     # -- edges and the boundary --------------------------------------------
 
+    # -- reactions (#672) --------------------------------------------------
+
+    def _react(self, client, match_id, reaction="clap"):
+        return client.post(
+            f"/api/versus/matches/{match_id}/reaction", json={"reaction": reaction}
+        )
+
+    def _rested(self, match_id):
+        """Move the last reaction out of the two-second pause."""
+        self._sql(
+            "UPDATE versus_match_players SET reacted_at = reacted_at - interval '3 seconds'"
+            " WHERE match_id = %s",
+            (match_id,),
+        )
+
+    def test_a_reaction_reaches_the_other_player_and_changes_no_score(self):
+        host, guest, match = self._started("quiz")
+        before = guest.get(f"/api/versus/matches/{match['id']}").json()
+        self.assertEqual((before["opponent"]["reaction"], before["opponent"]["reactions"]), (None, 0))
+        sent = self._react(host, match["id"], "laugh")
+        self.assertEqual(sent.status_code, 200, sent.text)
+        self.assertEqual(sent.json()["you"]["reactions"], 1)
+        after = guest.get(f"/api/versus/matches/{match['id']}").json()
+        self.assertEqual((after["opponent"]["reaction"], after["opponent"]["reactions"]), ("laugh", 1))
+        self.assertEqual(after["you"]["reactions"], 0)
+        for who in ("you", "opponent"):
+            for field in ("score", "seq", "correct", "finished"):
+                self.assertEqual(after[who][field], before[who][field])
+        self.assertEqual(after["state"], "playing")
+
+    def test_every_reaction_is_taken_and_nothing_else_is(self):
+        host, _, match = self._started("handler")
+        for reaction in versus_match.REACTIONS:
+            self.assertEqual(self._react(host, match["id"], reaction).status_code, 200, reaction)
+            self._rested(match["id"])
+        for other in ("", "CLAP", "hello", "<b>"):
+            self.assertEqual(self._react(host, match["id"], other).status_code, 409, other)
+        self.assertEqual(self._react(host, match["id"], "x" * 17).status_code, 422)
+
+    def test_a_second_reaction_waits_two_seconds(self):
+        host, guest, match = self._started("quiz")
+        self.assertEqual(self._react(host, match["id"]).status_code, 200)
+        self.assertEqual(self._react(host, match["id"]).status_code, 409)
+        # The pause is each player's own.
+        self.assertEqual(self._react(guest, match["id"]).status_code, 200)
+        self._rested(match["id"])
+        self.assertEqual(self._react(host, match["id"]).status_code, 200)
+
+    def test_twenty_reactions_is_the_end_of_them(self):
+        host, _, match = self._started("quiz")
+        self._sql(
+            "UPDATE versus_match_players SET reaction_count = %s WHERE match_id = %s",
+            (versus_match.REACTION_LIMIT - 1, match["id"]),
+        )
+        self.assertEqual(self._react(host, match["id"]).status_code, 200)
+        self._rested(match["id"])
+        self.assertEqual(self._react(host, match["id"]).status_code, 409)
+
+    def test_reactions_stay_open_for_a_minute_after_the_result(self):
+        host, guest, match = self._started("quiz")
+        for client in (host, guest):
+            client.post(f"/api/versus/matches/{match['id']}/forfeit")
+        self.assertEqual(
+            host.get(f"/api/versus/matches/{match['id']}").json()["state"], "finished"
+        )
+        self.assertEqual(self._react(host, match["id"], "good_game").status_code, 200)
+        self._rested(match["id"])
+        self._sql(
+            "UPDATE versus_matches SET finished_at = finished_at - interval '61 seconds'"
+            " WHERE id = %s",
+            (match["id"],),
+        )
+        self.assertEqual(self._react(host, match["id"], "good_game").status_code, 409)
+
+    def test_an_outsider_cannot_react(self):
+        _, _, match = self._started("quiz")
+        outsider = self._player("carloutsider")
+        self.assertEqual(self._react(outsider, match["id"]).status_code, 404)
+        visitor = TestClient(create_app(), headers=BROWSER)
+        self.assertEqual(self._react(visitor, match["id"]).status_code, 401)
+
     def test_an_outsider_sees_no_duel(self):
         host, guest, state = self._started("quiz")
         outsider = self._player("carloslone")

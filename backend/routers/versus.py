@@ -116,6 +116,10 @@ class ProgressRequest(BaseModel):
     final: bool = False
 
 
+class ReactionRequest(BaseModel):
+    reaction: str = Field(max_length=16)
+
+
 @router.post("/rooms/{room_id}/start")
 def start_match(
     room_id: str,
@@ -226,6 +230,27 @@ def forfeit_match(
     versus_match.forfeit(conn, _room_uuid(match_id), account["id"], now=_CLOCK.now())
     conn.commit()
     return {"ok": True}
+
+
+@router.post("/matches/{match_id}/reaction")
+def react_in_match(
+    match_id: str,
+    payload: ReactionRequest,
+    account: dict = Depends(current_account),
+    conn=Depends(get_db),
+):
+    """One of the six drawn reactions, for the other player's next poll."""
+    try:
+        state = versus_match.react(
+            conn, _room_uuid(match_id), account["id"], payload.reaction, now=_CLOCK.now()
+        )
+    except versus_match.MatchRefused as error:
+        conn.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from None
+    conn.commit()
+    if state is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such duel.")
+    return state
 
 
 # -- the leaderboard -------------------------------------------------------

@@ -247,6 +247,10 @@ front of players.
 > only the chat. The identity column needs no grant of its own on its
 > sequence.
 
+> **To apply with migration 0067** (duel reactions, #672): no grant, since it
+> only adds columns to `versus_match_players`. It still goes before the image:
+> every duel reads them.
+
 A permanent alternative exists and has **not** been applied: default
 privileges for `id-sort-app-stg` on objects the migration owner creates, as
 `db-role.sql` does for `sort_app`. It would remove this step, and it would also
