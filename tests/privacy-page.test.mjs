@@ -122,3 +122,15 @@ test('the pages say what a temporary chart change keeps', () => {
   assert.match(pages.es, /Cambios temporales de la tabla:<\/strong>[^<]*el motivo que escribe el supervisor[^<]*Solo ese supervisor y el dueño/);
   assert.match(pages.es, /Cambios temporales de la tabla: se guardan como historial de la tabla\.[^<]*sin su nombre\./);
 });
+
+test('the pages say what email notices keep, who delivers them and how to stop', () => {
+  const rule = read('backend/auth/notice_emails.py');
+  assert.match(rule, /^KEEP = timedelta\(days=30\)$/m);
+  assert.match(pages.en, /Your email address, only if you ask for email notices:<\/strong>[^<]*Resend[^<]*delivers/);
+  assert.match(pages.en, /Email address: until you turn the emails off or delete your account\. An address you do not confirm is removed within 24 hours\.[^<]*for 30 days\. Resend[^<]*30 days\./);
+  assert.match(pages.en, /Change or stop email notices any time in Profile → Settings → Email notices/);
+  assert.match(pages.es, /Tu dirección de email, solo si pides los avisos por email:<\/strong>[^<]*Resend[^<]*entrega/);
+  assert.match(pages.es, /Dirección de email: hasta que desactives los emails o elimines tu cuenta\. Una dirección que no confirmas se borra en 24 horas\.[^<]*30 días\. Resend[^<]*30 días\./);
+  assert.match(pages.es, /Cambia o detén los avisos por email cuando quieras en Perfil → Ajustes → Avisos por email/);
+  for (const html of Object.values(pages)) assert.doesNotMatch(html, /No email address|Sin correo electrónico/);
+});

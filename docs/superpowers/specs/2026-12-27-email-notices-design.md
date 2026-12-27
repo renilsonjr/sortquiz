@@ -107,7 +107,7 @@ On the same day the option goes live:
 6. **Later: SMS.**
 7. **Later: other shifts and buildings.**
 
-Launch after Season 2 opens on January 14, 2027, or before only if the season's own rehearsal (January 9 to 13) is not disturbed.
+Launch as soon as stage 5's rehearsal passes, without waiting for Season 2 (owner decision, 2026-12-27, evening). Nothing new is switched on during the season's own rehearsal (January 9 to 13).
 
 ## Waiting on the owner
 
