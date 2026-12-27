@@ -11,6 +11,7 @@ from backend.auth import (
     email_subscriptions,
     employee_check,
     new_hires,
+    notice_emails,
     profile_photos,
     recovery_messages,
     sessions,
@@ -55,4 +56,6 @@ def sweep(conn, *, clock) -> None:
     profile_photos.purge_old(conn, clock=clock)
     # an email address nobody confirmed goes an hour after its code expires
     email_subscriptions.purge_unconfirmed(conn, clock=clock)
+    # and who a notice was emailed to, thirty days after it was posted
+    notice_emails.purge_old(conn, clock=clock)
     conn.commit()

@@ -59,6 +59,11 @@ def _audience(value: str) -> str:
     return value
 
 
+def checked(title: str, body: str, audience: str) -> tuple[str, str, str]:
+    """What the board would keep of a notice, before it is posted."""
+    return (*_clean(title, body), _audience(audience))
+
+
 _COLUMNS = "id, title, body, pinned, audience, created_at, updated_at"
 
 

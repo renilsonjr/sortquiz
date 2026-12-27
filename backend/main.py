@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 import psycopg
 from psycopg_pool import PoolTimeout
 
-from backend import http_hardening, origin_guard, owner_email
+from backend import email_notices, http_hardening, notice_sender, origin_guard, owner_email
 from backend.db import settings as db_settings
 from backend.db.entra_token import TokenUnavailable
 from backend.auth import deletion_list, settings as auth_settings
@@ -23,7 +23,7 @@ from backend.sweep_interval import SweepInterval
 from backend.ranked import engine as ranked_engine
 from backend.routers import (
     auth, chart_changes as chart_changes_router, email_notices as email_notices_router,
-    feedback as feedback_router,
+    feedback as feedback_router, notice_emails as notice_emails_router,
     handler as handler_router, loader as loader_router,
     owner_news as owner_news_router, profile_photos as profile_photos_router, ranked, ranked_owner, ranked_season,
     ranked_support, recovery_messages as recovery_messages_router,
@@ -84,13 +84,18 @@ def create_app() -> FastAPI:
         # really running claims to have started.
         ranked_engine.set_process_started_at(datetime.now(timezone.utc))
         email_settings = owner_email.settings_from_environment()
-        notifier = owner_email.Notifier(email_settings) if email_settings else None
-        if notifier:
+        notifiers = [owner_email.Notifier(email_settings)] if email_settings else []
+        # a thread of its own, so a long notice never holds the owner's news
+        notice_settings = email_notices.settings_from_environment()
+        if notice_settings:
+            notifiers.append(owner_email.Notifier(
+                notice_settings, look=notice_sender.look, name="notice email"))
+        for notifier in notifiers:
             notifier.start()
         try:
             yield
         finally:
-            if notifier:
+            for notifier in notifiers:
                 notifier.stop()
             ranked_engine.set_process_started_at(None)
 
@@ -120,6 +125,9 @@ def create_app() -> FastAPI:
         max_attempts=3, window_seconds=86400.0)
     application.state.email_code_total = AddressAttemptLimiter(
         max_attempts=60, window_seconds=86400.0)
+    # tests of a notice, to the owner only; they use the same hundred
+    application.state.email_test_limiter = AddressAttemptLimiter(
+        max_attempts=10, window_seconds=86400.0)
 
     app_origin = os.environ.get("SORT_TESTER_APP_ORIGIN", "").strip()
 
@@ -179,6 +187,7 @@ def create_app() -> FastAPI:
     application.include_router(profile_photos_router.router)
     application.include_router(owner_news_router.router)
     application.include_router(email_notices_router.router)
+    application.include_router(notice_emails_router.router)
 
     @application.exception_handler(TokenUnavailable)
     @application.exception_handler(PoolTimeout)

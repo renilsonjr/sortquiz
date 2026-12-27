@@ -13,7 +13,7 @@ backups and outside providers, which do not exist yet (#13, #41).
 from datetime import datetime, timezone
 
 from backend.auth.owner import is_active_owner
-from backend.auth import deletion_list, email_subscriptions, profile_photos
+from backend.auth import deletion_list, email_subscriptions, notice_emails, profile_photos
 from backend.auth.credentials import normalize_login_id, verify_login_id
 from backend.db import migrate
 from backend.handler import best_scores as handler_best_scores
@@ -125,6 +125,7 @@ def _apply(conn, account_id, now) -> None:
         profile_photos.forget_account(conn, account_id)
         # and the email address, if it gave one
         email_subscriptions.forget_account(conn, account_id)
+        notice_emails.forget_account(conn, account_id)
         # and what it answered about the app
         feedback_answers.forget_account(conn, account_id)
         link = migrate.fetch_one(

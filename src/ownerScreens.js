@@ -7,6 +7,7 @@
 // the translator, the ways to reach the server -- so this module draws the
 // owner's screens and nothing else, the same arrangement src/versus/ has.
 import { groupReportMarkup } from './groupReport.js';
+import { createNoticeEmails } from './noticeEmails.js';
 import { createPhotoReviewScreens } from './photoReviewScreens.js';
 
 export function createOwnerScreens(deps) {
@@ -17,6 +18,11 @@ export function createOwnerScreens(deps) {
   } = deps;
 
   const photos = createPhotoReviewScreens({ labPage, t, esc, api, apiSendOwner, backLink, stopQuizClock });
+  const emails = createNoticeEmails({
+    labPage, t, esc, api, apiSendOwner, stopQuizClock,
+    toBoard: (message, bad) => showOwnerNotices(message, bad),
+    toForm: (draft) => showNoticeForm(null, draft),
+  });
 
   // Owner tools (#11), built to the screens approved on 2026-11-15.
   //
@@ -383,7 +389,7 @@ export function createOwnerScreens(deps) {
         <p class="lab-eyebrow">${esc(t('Owner'))}</p>
         <h1 class="lab-title">${esc(t('Notice board'))}</h1>
         ${message ? `<div class="board-notice${bad ? ' board-notice-bad' : ''}" role="status"><p>${esc(message)}</p></div>` : ''}
-        <p class="lab-intro">${esc(t('Supervisors see these on their Home, exactly as you write them. Players do not see them.'))}</p>
+        <p class="lab-intro">${esc(t('People see these on their Home, exactly as you write them. Each one says who can read it.'))}</p>
         <button id="notice-new" class="primary" type="button">${esc(t('Write a notice'))}</button>
         <div id="notice-panel" class="sv-stack"><p class="lab-intro" role="status">${esc(t('Loading…'))}</p></div>
       </section>
@@ -410,12 +416,14 @@ export function createOwnerScreens(deps) {
         <div class="sv-notice-head"><b>${esc(notice.title)}</b>${notice.pinned ? `<span class="sv-pin">${esc(t('Pinned'))}</span>` : ''}<span class="sv-pin sv-audience">${esc(t(notice.audience === 'everyone' ? 'Everyone' : 'Supervisors only'))}</span></div>
         ${notice.body ? `<p class="sv-body">${esc(notice.body)}</p>` : ''}
         <span class="sv-meta">${esc(t('Posted {date}', { date: language.date(notice.created_at) }))}</span>
+        <div data-mail-notice="${index}" hidden></div>
         <span class="sup-acts sv-card-acts">
           <button class="ghost notice-edit" type="button" data-index="${index}">${esc(t('Edit'))}</button>
           <button class="ghost notice-pin" type="button" data-index="${index}">${esc(t(notice.pinned ? 'Unpin' : 'Pin'))}</button>
           <button class="ghost notice-remove" type="button" data-index="${index}">${esc(t('Remove'))}</button>
         </span>
       </article>`).join('');
+    emails.paintCounts(panel, notices);
     const picked = (button) => notices[Number(button.dataset.index)];
     panel.querySelectorAll('.notice-edit').forEach((button) => {
       button.addEventListener('click', () => showNoticeForm(picked(button)));
@@ -442,18 +450,22 @@ export function createOwnerScreens(deps) {
 
   // One form for a new notice and for editing one. What was typed stays on
   // the screen when the server refuses, so nothing has to be written twice.
-  function showNoticeForm(notice = null) {
+  // A new one may also go by email (src/noticeEmails.js); `draft` is what was
+  // typed before looking at the email.
+  function showNoticeForm(notice = null, draft = null) {
     stopQuizClock();
+    const typed = notice ?? draft;
     const view = labPage(`
       <section class="lab-screen">
         <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
         <h1 class="lab-title">${esc(t(notice ? 'Edit the notice' : 'Write a notice'))}</h1>
+        ${notice ? '' : emails.startMarkup()}
         <label class="field"><span>${esc(t('Title'))}</span>
-          <input id="notice-title" type="text" autocomplete="off" maxlength="80" value="${esc(notice?.title ?? '')}"></label>
+          <input id="notice-title" type="text" autocomplete="off" maxlength="80" value="${esc(typed?.title ?? '')}"></label>
         <label class="field"><span>${esc(t('Text'))}</span>
-          <textarea id="notice-body" rows="7" maxlength="1000">${esc(notice?.body ?? '')}</textarea></label>
+          <textarea id="notice-body" rows="7" maxlength="1000">${esc(typed?.body ?? '')}</textarea></label>
         <label class="check-row" for="notice-pinned">
-          <input id="notice-pinned" type="checkbox"${notice?.pinned ? ' checked' : ''}>
+          <input id="notice-pinned" type="checkbox"${typed?.pinned ? ' checked' : ''}>
           <span class="check-box" aria-hidden="true"></span>
           <span class="check-label">${esc(t('Pin to the top'))}</span>
         </label>
@@ -461,19 +473,26 @@ export function createOwnerScreens(deps) {
               unticks this; an existing one keeps what it had. Notices
               written before this choice existed are supervisors only. */ ''}
         <label class="check-row" for="notice-everyone">
-          <input id="notice-everyone" type="checkbox"${(notice ? notice.audience === 'everyone' : true) ? ' checked' : ''}>
+          <input id="notice-everyone" type="checkbox"${(typed ? typed.audience === 'everyone' : true) ? ' checked' : ''}>
           <span class="check-box" aria-hidden="true"></span>
           <span class="check-label">${esc(t('Show to players too'))}</span>
         </label>
         <p class="lab-intro notice-audience-note">${esc(t('Unticked, only supervisors and you can read it.'))}</p>
+        ${notice ? '' : emails.choiceMarkup()}
         <p class="notice" id="notice-said" role="status" hidden></p>
         <button id="notice-save" class="primary" type="button">${esc(t(notice ? 'Save the notice' : 'Post the notice'))}</button>
         <button id="notice-cancel" class="ghost" type="button">${esc(t('Cancel'))}</button>
       </section>
-    `, 'profile', () => showNoticeForm(notice));
+    `, 'profile', () => showNoticeForm(notice, draft));
     const said = view.querySelector('#notice-said');
     const save = view.querySelector('#notice-save');
     view.querySelector('#notice-cancel').addEventListener('click', () => showOwnerNotices());
+    if (!notice) emails.wire(view, draft, save);
+    const refuse = (reason) => {
+      said.hidden = false;
+      said.textContent = reason;
+      save.disabled = false;
+    };
     save.addEventListener('click', async () => {
       const payload = {
         title: view.querySelector('#notice-title').value,
@@ -482,11 +501,22 @@ export function createOwnerScreens(deps) {
         audience: view.querySelector('#notice-everyone').checked ? 'everyone' : 'supervisors',
       };
       if (!payload.title.trim()) {
-        said.hidden = false;
-        said.textContent = t('A notice needs a title.');
+        refuse(t('A notice needs a title.'));
+        return;
+      }
+      const next = notice ? { byEmail: false } : { ...payload, ...emails.chosen(view) };
+      const wrong = next.byEmail ? emails.problem(next) : null;
+      if (wrong) {
+        refuse(wrong);
         return;
       }
       save.disabled = true;
+      if (next.byEmail) {
+        const found = await emails.look(next);
+        if (found.ok && found.data) emails.showPreview(next, found.data);
+        else refuse(found.reason || t('That did not work. Nothing has been changed.'));
+        return;
+      }
       const result = notice
         ? await apiSendOwner('PUT', `/ranked/owner/notices/${notice.id}`, payload)
         : await apiSendOwner('POST', '/ranked/owner/notices', payload);
@@ -494,9 +524,7 @@ export function createOwnerScreens(deps) {
         showOwnerNotices(t(notice ? 'Notice saved.' : 'Notice posted.'));
         return;
       }
-      said.hidden = false;
-      said.textContent = result.reason || t('That did not work. Nothing has been changed.');
-      save.disabled = false;
+      refuse(result.reason || t('That did not work. Nothing has been changed.'));
     });
     return view;
   }
