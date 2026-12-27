@@ -129,8 +129,16 @@ update does nothing, and the migration ends in `connection timeout expired`
 From a checkout that **has** `backend/db/upgrade_app.py` (it landed in #79, so
 an older branch will not have it), one line at a time.
 
-Cloud Shell keeps your home directory but not a virtualenv, so a session that
-has not built one yet needs this first (the runtime list carries alembic and
+An **ephemeral** Cloud Shell session, which says so in yellow when it opens,
+keeps nothing: not the repository, not the virtualenv, not a saved
+measurement. Clone first, at the commit whose image you will deploy:
+
+```sh
+cd ~ && git clone -q https://github.com/renilsonjr/sortquiz.git && cd sortquiz && git checkout -q --detach <commit>
+```
+
+A Cloud Shell with storage keeps your home directory but not a virtualenv. A
+session that has not built one yet needs this first (the runtime list carries alembic and
 psycopg, which is all a migration uses):
 
 ```sh
@@ -287,6 +295,15 @@ decision for a reviewed change, not something to slip into a deploy.
 > `owner_news_seen` and `owner_email_state` with both checks `t`, the rule back
 > at `192.0.2.1`, public access read back as `Disabled`, and only then the
 > image. The email settings of §11 followed, and the first email arrived.
+
+> **Applied 2026-12-27 — migrations 0064 to 0068.** A second session the same
+> day, with the same steps: `upgrade_app --confirm` from 0063 to 0068, then
+> `SELECT, INSERT, UPDATE, DELETE` granted on the seven new tables
+> (`email_subscriptions`, `email_sends`, `email_deliveries`,
+> `social_messages`, `social_chat_reads`, `versus_invites`,
+> `versus_invite_stops`) with every check `t`. The rule went back to
+> `192.0.2.1`, public access read back as `Disabled`, the image that was live
+> still answered, and only then came the new one, as revision `duelos1`.
 
 ### 1e. Close the firewall again
 
