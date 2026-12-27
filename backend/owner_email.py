@@ -13,18 +13,16 @@ At most one email in fifteen minutes, which also keeps a busy day under the
 before the email goes out is not in it. A failure is logged and tried again
 fifteen minutes later; it never reaches a player.
 """
-import json
 import logging
 import os
 import re
 import threading
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from psycopg.types.json import Jsonb
 
+from backend import mailer
 from backend.auth import owner_news
 from backend.db import migrate
 from backend.ranked import chart_changes
@@ -39,10 +37,8 @@ FROM_ENV_VAR = "SORT_TESTER_EMAIL_FROM"
 # that owns the key, which is all this needs; a verified domain replaces it.
 DEFAULT_FROM = "Sort Quiz <onboarding@resend.dev>"
 
-API_URL = "https://api.resend.com/emails"
 EVERY_SECONDS = 60.0
 APART = timedelta(minutes=15)
-_TIMEOUT_SECONDS = 10
 
 # one and many, in the order the email lists them
 WORDS = {
@@ -150,28 +146,10 @@ def message(told: Plan, app_url: str) -> tuple[str, str]:
 def send(settings: Settings, subject: str, text: str) -> bool:
     """True when the service accepted the email. Never raises, and logs
     neither the key nor the address."""
-    request = urllib.request.Request(
-        API_URL,
-        data=json.dumps({
-            "from": settings.sender, "to": [settings.address], "subject": subject, "text": text,
-        }).encode(),
-        headers={
-            "Authorization": f"Bearer {settings.key}",
-            "Content-Type": "application/json",
-            "User-Agent": "sort-quiz",
-        },
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS):
-            return True
-    except urllib.error.HTTPError as error:
-        # the answer's text can repeat the address, so only the number is kept
-        error.close()
-        logger.warning("owner email refused: HTTP %s", error.code)
-    except Exception as error:  # noqa: BLE001 - no detail: it could carry the key
-        logger.warning("owner email failed: %s", type(error).__name__)
-    return False
+    reason = mailer.send(settings.key, settings.sender, settings.address, subject, text)
+    if reason:
+        logger.warning("owner email failed: %s", reason)
+    return reason is None
 
 
 def tick(settings: Settings, *, connection=deps.db_connection, sender=send) -> bool:
