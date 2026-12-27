@@ -240,6 +240,13 @@ The order matters. A table the old image does not know about is harmless; a
 new image without its table, or without this grant, is a broken feature in
 front of players.
 
+> **To apply with migration 0066** (the chat inside Sort Social, #667): grant
+> `SELECT, INSERT, UPDATE, DELETE` on **both** `social_messages` and
+> `social_chat_reads` before the image. The clean-up that runs once a minute
+> deletes from `social_messages`, so a missing grant breaks it too, and not
+> only the chat. The identity column needs no grant of its own on its
+> sequence.
+
 A permanent alternative exists and has **not** been applied: default
 privileges for `id-sort-app-stg` on objects the migration owner creates, as
 `db-role.sql` does for `sort_app`. It would remove this step, and it would also
