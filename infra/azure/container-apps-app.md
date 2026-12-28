@@ -265,9 +265,9 @@ front of players.
 > deletes from `versus_invites`, and every Versus room reads it, so a missing
 > grant breaks both and not only the invitations.
 
-> **To apply with migration 0069** (the duel challenge email): no grant, since
-> it only adds columns to `email_subscriptions` and `versus_invites`. It still
-> goes before the image: Home, Versus and Settings all read them.
+> **Applied 2026-12-27 — migration 0069** (the duel challenge email): no grant,
+> since it only adds columns to `email_subscriptions` and `versus_invites`. It
+> went before the image: Home, Versus and Settings all read them.
 
 A permanent alternative exists and has **not** been applied: default
 privileges for `id-sort-app-stg` on objects the migration owner creates, as

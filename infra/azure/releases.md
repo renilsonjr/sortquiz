@@ -50,6 +50,7 @@ Newest first. `Version` is what `backend/version.py` held at that commit.
 
 | Date | Version | Commit | Image digest | Migration | Revision | What went in |
 |---|---|---|---|---|---|---|
+| 2026-12-27 | 0.1.1-dev | `5073e19` | `5891da54…` | 0069 | `desafio0069` | An email when somebody challenges you and the challenge you missed, what the app says about email, and duels in the manual (#677, #678, #680). Email notices stay on for the owner only |
 | 2026-12-27 | 0.1.1-dev | `c34c7a0` | `caf4c064…` | 0068 | `duelos1` | Supervisors' chat in Sort Social, duel reactions, duel invitations and the rematch, the emails' new looks, and email notices for the people who use the app, turned off (#666, #669, #670, #671, #673, #675) |
 | 2026-12-27 | 0.1.1-dev | `f786bec` | `28128c2a…` | 0063 | `avisos1227`, then `email1227` | Bag chart in the Sort chart, Buffalo to GOLD, red numbers on the owner's tools, email notices (#651, #652, #653, #655). `email1227` is the same image with the email settings turned on |
 | 2026-12-26 | 0.1.1-dev | `301cc3f` | `82f79fbe…` | 0061 | `fotos1226` | Season 2, temporary chart changes, profile photos, optional password (everything from #626 to #650). Deployed after Season 1 closed |
