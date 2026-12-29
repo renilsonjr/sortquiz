@@ -6,6 +6,9 @@
 // or pressed -- a name that did not arrive, a call that no longer exists --
 // not for checking what a screen looks like.
 export function standInPage({ data = () => 'a1', value = 'K7Q2MX' } = {}) {
+  // an animated screen (the winners' profile) needs these two from a browser
+  globalThis.IntersectionObserver ??= class { observe() {} disconnect() {} };
+  globalThis.requestAnimationFrame ??= () => {};
   const handlers = [];
   const element = () => {
     const made = {
