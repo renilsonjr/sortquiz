@@ -8,6 +8,7 @@ import unittest
 
 from fastapi.testclient import TestClient
 
+from backend.auth.champions import DEFAULT_LOOK
 from backend.db import migrate, settings
 from backend.main import create_app
 from backend.tests.browser import BROWSER
@@ -235,7 +236,8 @@ class LeaderboardRouterTests(unittest.TestCase):
         self.assertEqual([row["hat"] for row in body["rows"]], [False])
         self.assertEqual(
             set(body["rows"][0]),
-            {"place", "username", "tag", "points", "badge", "avatar", "tied", "you", "hat"},
+            {"place", "username", "tag", "points", "badge", "avatar", "tied", "you", "hat",
+             "champion"},
         )
 
     def test_pre_season_hides_a_deleted_player(self):
@@ -336,8 +338,11 @@ class LeaderboardRouterTests(unittest.TestCase):
         self.assertEqual(body["your_place"], 2)
         self.assertEqual(
             set(body["rows"][0]),
-            {"place", "username", "tag", "points", "badge", "avatar", "tied", "you", "hat"},
+            {"place", "username", "tag", "points", "badge", "avatar", "tied", "you", "hat",
+             "champion"},
         )
+        # both won the first season, so everyone sees them as its champions
+        self.assertEqual([r["champion"] for r in body["rows"]], [DEFAULT_LOOK, DEFAULT_LOOK])
         # a player who was never on that board reads it, with no place
         theirs = outsider.get("/api/ranked/leaderboard/final").json()
         self.assertIsNone(theirs["your_place"])
@@ -376,8 +381,10 @@ class LeaderboardRouterTests(unittest.TestCase):
         row = self.client.get("/api/ranked/leaderboard").json()["rows"][0]
         self.assertEqual(
             set(row),
-            {"place", "username", "tag", "points", "badge", "avatar", "tied", "you", "hat"},
+            {"place", "username", "tag", "points", "badge", "avatar", "tied", "you", "hat",
+             "champion"},
         )
+        self.assertIsNone(row["champion"], "this season has given no prize")
 
     def test_the_board_says_nothing_about_a_deleted_player(self):
         season_id = self._official_season()

@@ -45,7 +45,7 @@ test('#443 every podium disc shows the same kind of thing', () => {
   // initial, for the winner exactly as for everyone else. The podium is
   // boardPodium now: Home draws the same three pedestals.
   const board = body('boardPodium');
-  assert.match(board, /<div class="pdisc\$\{avatarEmoji\(row\.avatar\) \? ' has-avatar' : ''\}">\$\{avatarEmoji\(row\.avatar\) \|\| esc\(row\.username\.slice\(0, 1\)\.toUpperCase\(\)\)\}<\/div>/);
+  assert.match(board, /<div class="pdisc\$\{avatarEmoji\(row\.avatar\) \? ' has-avatar' : ''\}\$\{ringClass\(row\.champion\)\}" style="[^"]*">\$\{avatarEmoji\(row\.avatar\) \|\| esc\(row\.username\.slice\(0, 1\)\.toUpperCase\(\)\)\}<\/div>/);
   assert.doesNotMatch(board, /pdisc[^>]*\$\{!?row\.hat/);
 });
 

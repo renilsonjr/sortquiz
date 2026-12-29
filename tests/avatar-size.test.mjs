@@ -49,6 +49,6 @@ test('the profile icon matches the podium', () => {
 
 test('the list row carries it, large enough to read', () => {
   const board = app.slice(app.indexOf('const rows = listRows.map'));
-  assert.match(board, /class="board-avatar"/);
+  assert.match(board, /class="board-avatar[$"]/);
   assert.ok(px('.board-avatar', 'font-size') >= 20);
 });

@@ -20,6 +20,10 @@ export function standInPage({ data = () => 'a1', value = 'K7Q2MX' } = {}) {
       setAttribute() {}, removeAttribute() {},
       after() {}, prepend() {}, append() {}, remove() {},
       focus() {}, select() {}, click() {},
+      // a canvas: every drawing call is accepted, and gives back something with
+      // the one method a gradient needs
+      clientWidth: 390,
+      getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }),
     };
     Object.defineProperty(made, 'firstElementChild', { get: () => element() });
     return made;

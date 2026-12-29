@@ -1,4 +1,5 @@
 import { avatarEmoji, showPhotos } from './avatars.js';
+import { lookStyle, lookTitle, ringClass } from './championLook.js';
 import { installPressGuard } from './pressGuard.js';
 import { formatDestinationLabel } from './destination.js?v=chart-destination-20261108-r2';
 import { SERVICE_LABEL } from './questions.js?v=chart-destination-20261108-r2';
@@ -1663,8 +1664,9 @@ function boardPodium(board) {
   const slot = (row, cls) => !row ? '' : `
     <div class="pslot ${cls}${row.you ? ' pslot-you' : ''}">
       ${row.hat ? `<div class="pcrown" aria-hidden="true">${ICONS.prizeHolder}</div>` : ''}
-      <div class="pdisc${avatarEmoji(row.avatar) ? ' has-avatar' : ''}">${avatarEmoji(row.avatar) || esc(row.username.slice(0, 1).toUpperCase())}</div>
+      <div class="pdisc${avatarEmoji(row.avatar) ? ' has-avatar' : ''}${ringClass(row.champion)}" style="${lookStyle(row.champion)}">${avatarEmoji(row.avatar) || esc(row.username.slice(0, 1).toUpperCase())}</div>
       <div class="pname">${esc(row.username)}</div>
+      ${row.champion ? `<div class="champ-line">${esc(lookTitle(row.champion, t))}</div>` : ''}
       <div class="ppts">${language.number(row.points)}</div>
       <div class="ppillar">${row.place}</div>
     </div>`;
@@ -1774,10 +1776,11 @@ async function fillLeaderboard(panel, given = null) {
   // already says "Hat winner" in words and is drawn in gold. The words and
   // the gold stay; the place comes back.
   const rows = listRows.map((row) => `
-    <li class="${row.you ? 'board-you' : ''}${row.hat ? ' board-hat' : (row.tied ? ' board-tied' : '')}">
+    <li class="${row.you ? 'board-you' : ''}${row.hat ? ' board-hat' : (row.tied ? ' board-tied' : '')}${row.champion ? ' board-champ' : ''}" style="${lookStyle(row.champion)}">
       <span class="board-place">${row.place}</span>
       <span class="board-who">
-        <b>${avatarEmoji(row.avatar) ? `<span class="board-avatar" aria-hidden="true">${avatarEmoji(row.avatar)}</span>` : ''}${esc(row.username)}</b>
+        <b>${avatarEmoji(row.avatar) || row.champion ? `<span class="board-avatar${ringClass(row.champion)}" aria-hidden="true">${avatarEmoji(row.avatar) || esc(row.username.slice(0, 1).toUpperCase())}</span>` : ''}${esc(row.username)}</b>
+        ${row.champion ? `<span class="champ-line">${esc(lookTitle(row.champion, t))}</span>` : ''}
         <small>#${esc(row.tag)} · ${esc(row.badge)}${row.you ? ` · ${esc(t('your place'))}` : ''}${
           /* The marker rides on the tag line. It was a line of its own under
              the row, in a brown that only the day theme could read. */
