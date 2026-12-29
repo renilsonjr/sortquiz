@@ -339,7 +339,7 @@ const SCENES={
     for(let i=0;i<90;i++){const an=i/90*TAU,r=92+rnd(i+k*5)*46,wd=.006+rnd(i*3+k)*.021;
       poly(c,[[x+C(an)*r,y+S(an)*r],[x+C(an-wd)*460,y+S(an-wd)*460],[x+C(an+wd)*460,y+S(an+wd)*460]],m)}
     c.fillStyle=m;
-    for(let r=0;r<12;r++)for(let i=0;i<48;i++){const s=(r/12)*4.6;
+    for(let r=0;r<12;r++)for(let i=0;i*9<w;i++){const s=(r/12)*4.6;
       c.beginPath();
       c.arc(i*9+(r%2)*4.5,h-108+r*9,s,0,TAU);
       c.fill()}
@@ -388,7 +388,7 @@ const SCENES={
     c.fillRect(0,0,w,h);
     c.fillStyle=m;
     c.globalAlpha=.28;
-    for(let i=0;i<20;i++)for(let j=0;j<18;j++){c.beginPath();
+    for(let i=0;i*8<w*.33;i++)for(let j=0;j<18;j++){c.beginPath();
       c.arc(i*8+(j%2)*4,h*.46+j*9,2.1,0,TAU);
       c.fill()}c.restore();
     c.save();

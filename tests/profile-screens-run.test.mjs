@@ -42,6 +42,8 @@ async function walk(serverAnswers, extra = {}) {
   // the three things these screens reach past app.js for
   const browser = {
     document: { createElement: () => page.element() },
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    requestAnimationFrame() {},
     navigator: { clipboard: { writeText: async () => {} } },
     fetch: async (url) => {
       if (!serverAnswers) throw new Error('unreachable');
@@ -106,10 +108,9 @@ test('every profile screen can be drawn and every button pressed', async () => {
 });
 
 test('a Season 1 winner’s profile and its editor can be drawn and pressed', async () => {
-  // canvases need a browser; tests/champion-look.test.mjs draws the scenes
   for (const answers of [true, false]) {
     const titles = await walk(answers, { champion: 'dragon-1-legend-calm-crown' });
-    for (const title of EVERY_SCREEN.slice(0, 3)) if (title !== 'Ana') assert.ok(titles.includes(title), title);
+    for (const title of ['Change my look', 'Quiz Cup history', 'Settings']) assert.ok(titles.includes(title), `never drawn: ${title}`);
   }
 });
 
