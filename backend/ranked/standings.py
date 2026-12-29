@@ -32,6 +32,7 @@ affects a prize is a tie-break quiz, which is #24's work, not a sort order.
 from dataclasses import dataclass
 from uuid import UUID
 
+from backend.auth import champions
 from backend.db import migrate
 from backend.ranked import ranks, seasons
 
@@ -60,6 +61,8 @@ class Standing:
     # the key of the icon this player chose, or None (#272). A key, never
     # the emoji and never anything a player typed.
     avatar: str | None = None
+    # a Season 1 winner's chosen look (champions.py); None for everyone else
+    champion: str | None = None
 
 
 def eligible_accounts(conn, season_id) -> list[UUID]:
@@ -96,7 +99,8 @@ def eligible_accounts(conn, season_id) -> list[UUID]:
 # depends on it. Everything else -- not deleted, one completed Ranked quiz
 # in that season, the order -- is the same on purpose.
 _BOARD_SQL = """
-    SELECT a.id, a.username, a.tag, a.avatar, COALESCE(b.current_points, 0) AS points
+    SELECT a.id, a.username, a.tag, a.avatar, COALESCE(b.current_points, 0) AS points,
+        {champion} AS champion
     FROM accounts a
     {approval_join}
     LEFT JOIN balances b ON b.account_id = a.id
@@ -115,12 +119,15 @@ _BOARD_SQL = """
     ORDER BY points DESC, a.username ASC
 """
 _OFFICIAL_SQL = _BOARD_SQL.format(
+    champion=champions.LOOK_SQL,
     approval_join="JOIN participant_links pl ON pl.account_id = a.id",
     # supervisors play outside the hats (#564); both approvals refuse to
     # stack, and this keeps the board right even if they ever race
     approval_where="AND a.supervisor_status IS DISTINCT FROM 'approved'",
 )
-_PRE_SEASON_SQL = _BOARD_SQL.format(approval_join="", approval_where="")
+_PRE_SEASON_SQL = _BOARD_SQL.format(
+    champion=champions.LOOK_SQL, approval_join="", approval_where=""
+)
 
 
 def standings(conn, season_id) -> list[Standing]:
@@ -191,8 +198,9 @@ def final_standings(conn, season_id) -> list[Standing]:
     """
     rows = migrate.fetch_all(
         conn,
-        """
-        SELECT f.place, f.points, a.id, a.username, a.tag, a.avatar
+        f"""
+        SELECT f.place, f.points, a.id, a.username, a.tag, a.avatar,
+            {champions.LOOK_SQL} AS champion
         FROM season_final_standings f
         JOIN accounts a ON a.id = f.account_id
         WHERE f.season_id = %s AND a.deleted_at IS NULL
@@ -213,6 +221,7 @@ def final_standings(conn, season_id) -> list[Standing]:
             badge=ranks.badge_for(row["points"]),
             tied=at_place[row["place"]] > 1,
             avatar=row["avatar"],
+            champion=row["champion"],
         )
         for row in rows
     ]
@@ -245,6 +254,7 @@ def place_rows(rows) -> list[Standing]:
                 badge=ranks.badge_for(points),
                 tied=False,
                 avatar=row.get("avatar"),
+                champion=row.get("champion"),
             )
         )
     # A row is tied when it shares its place with another row.
