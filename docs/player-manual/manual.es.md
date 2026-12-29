@@ -187,7 +187,7 @@ La clasificación de la competencia muestra solo a los jugadores que cumplen. Lo
 
 **Empates por un premio:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.** La Quiz Cup sigue cerrada hasta que se decidan todos los desempates.
 
-**Después de la temporada:** cuando los tres premios están decididos, la temporada queda como terminó. Sus tres ganadores aparecen en Inicio, y sus resultados finales están en la clasificación, en **Resultados finales**. Entonces se abre la **Pretemporada 3**:
+**Después de la temporada:** cuando los tres premios están decididos, la temporada queda como terminó. Sus tres ganadores aparecen en Inicio, y su clasificación final está en **Jugar → Quiz Cup**, en **Temporadas anteriores**. Entonces se abre la **Pretemporada 3**:
 - **Todos vuelven a 0 puntos e Iron.** Tu historial se queda en tu perfil.
 - La Quiz Cup se abre otra vez, para todos, sin necesidad de aprobación.
 - **No da premio.** La próxima temporada oficial se anunciará en la app.
@@ -237,7 +237,7 @@ Vuelven a 0 el 14 de enero de 2027. Tu historial de la pretemporada se queda en 
 El 28 de febrero de 2027 a las 11:59 p.m., hora del Este. Una prueba ya empezada tiene 5 minutos más para terminar. Los empates por un premio van a desempate (parte 3).
 
 **¿Qué pasa cuando termina la temporada?**
-La Quiz Cup se cierra hasta que se decidan los tres premios. Después se abre la Pretemporada 3: todos vuelven a 0 puntos e Iron, y la Quiz Cup se abre otra vez sin premio. Los ganadores siguen en Inicio y los resultados finales de la temporada siguen en la clasificación (parte 3).
+La Quiz Cup se cierra hasta que se decidan los tres premios. Después se abre la Pretemporada 3: todos vuelven a 0 puntos e Iron, y la Quiz Cup se abre otra vez sin premio. Los ganadores siguen en Inicio y la clasificación final de la temporada está en **Jugar → Quiz Cup** (parte 3).
 
 **¿Puedo cambiar mi nombre de usuario?**
 Hoy no, desde la app no.

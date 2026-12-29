@@ -9,7 +9,7 @@ import { loadAppModules } from './helpers/load-app-modules.mjs';
 const { modules: [season, { createLanguage }, { escapeHtml }], cleanup } =
   await loadAppModules(['src/season.js', 'src/i18n.js', 'src/common.js']);
 test.after(cleanup);
-const { seasonFacts, seasonName, stampMarkup, daysMarkup, slipMarkup, datesSlip, quizAnatomy, prizeCard, prizeArt, shortRange, longRange } = season;
+const { seasonFacts, seasonName, stampMarkup, daysMarkup, slipMarkup, datesSlip, quizAnatomy, prizeCard, prizeArt, shortRange, longRange, boardTitle, resetLine, winnersCard } = season;
 
 const DAY = 86400000;
 // Season 2 as /ranked/season says it: 2026-12-26 to 2027-02-09.
@@ -158,4 +158,51 @@ test('a new season is tokens + stamp + prize drawing: each said once, in one pla
   assert.ok(face.length > 1000);
   assert.doesNotMatch(face, /infinite|transition: all/);
   assert.match(html, /<link rel="modulepreload" href="src\/season\.js">/);
+});
+
+// --- The leaderboard's name, and the finished season's winners on Home ---
+
+const words = ctx();
+
+test('a Pre-Season board is named with the season it leads to', () => {
+  assert.equal(boardTitle({ phase: 'pre_season', season_label: null, pre_season_number: 2 }, words), 'Season 2 Pre-Season');
+  assert.equal(boardTitle({ phase: 'pre_season', pre_season_number: null }, words), 'Pre-Season');
+});
+
+test('an official board carries the season\'s own label, and no season has no name', () => {
+  assert.equal(boardTitle({ phase: 'official', season_label: 'Season 2' }, words), 'Season 2');
+  assert.equal(boardTitle({ phase: null, season_label: null }, words), '');
+  assert.equal(boardTitle(null, words), '');
+});
+
+test('the reset date is said only in a Pre-Season with an announced start ahead', () => {
+  const now = Date.parse('2026-12-28T12:00:00Z');
+  const pre = seasonFacts({ phase: 'pre_season', announced_start: '2027-01-14T05:00:00Z' }, { now });
+  assert.equal(resetLine(pre, words), 'Points go back to 0 on January 14.');
+  assert.equal(resetLine(seasonFacts({ phase: 'pre_season' }, { now }), words), '');
+  assert.equal(resetLine(seasonFacts({ phase: 'official', label: 'Season 2', started_at: '2027-01-14T05:00:00Z' }, { now }), words), '');
+  assert.equal(resetLine(null, words), '');
+});
+
+const row = (place, username, hat = true) => ({ place, username, hat, avatar: null });
+const prize = { image: 'assets/prize-hat.svg', won: 'These three won the UPS hats.' };
+const card = (rows) => winnersCard({ season_label: 'Season 1', rows }, words, { prize, face: (r) => r.username[0] });
+
+test('the winners card names the three who won, in place order, and nobody else', () => {
+  const html = card([row(1, 'Ana'), row(2, 'Bo'), row(3, 'Cy', false), row(4, 'Di')]);
+  assert.match(html, /Season 1 winners/);
+  assert.match(html, /Congratulations!/);
+  assert.match(html, /These three won the UPS hats\./);
+  assert.ok(html.indexOf('Ana') < html.indexOf('Bo') && html.indexOf('Bo') < html.indexOf('Di'));
+  assert.doesNotMatch(html, /Cy/);
+  assert.match(html, /<i>4<\/i>/, 'the place they really ended on');
+});
+
+test('fewer than three winners are not called three, and none draws no card', () => {
+  assert.doesNotMatch(card([row(1, 'Ana')]), /These three/);
+  assert.equal(card([row(1, 'Ana', false)]), '');
+});
+
+test('a username is escaped on the winners card', () => {
+  assert.doesNotMatch(card([row(1, '<b>x')]), /<b><b>x/);
 });

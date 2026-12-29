@@ -16,7 +16,7 @@ test('every prize the server can name is drawn, and named in both languages', ()
   es.set('es');
   for (const prize of Object.values(PRIZES)) {
     assert.ok(readFileSync(new URL(`../${prize.image}`, import.meta.url), 'utf8').startsWith('<svg'));
-    for (const words of [prize.name, prize.howTo, prize.wentTo]) assert.notEqual(es.text(words), words, words);
+    for (const words of [prize.name, prize.howTo, prize.won]) assert.notEqual(es.text(words), words, words);
   }
   assert.equal(es.text('Mystery prize'), 'Premio sorpresa');
 });

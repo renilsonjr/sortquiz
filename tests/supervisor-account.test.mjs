@@ -110,6 +110,7 @@ test('a supervisor opens on their own Home: a welcome and the notice board', () 
   assert.doesNotMatch(home, /home-ident|Your balance/);
   const ownerOnly = home.match(/\$\{owner \? `\s*<section class="oh-sec">([\s\S]*?)<\/section>` : ''\}/)[1];
   assert.match(ownerOnly, /t\('Quiz Cup leaderboard'\)/);
+  assert.match(ownerOnly, /<p class="oh-line" data-board-name hidden><\/p>/, 'and says which season it is');
   assert.match(ownerOnly, /id="home-podium"/);
   assert.equal(home.split('home-podium').length - 1, 2, 'the podium is drawn outside the owner branch');
   assert.match(home, /if \(owner\) \{[\s\S]*?fillPodium\(view\.querySelector\('#home-podium'\)\);\s*\}/);
