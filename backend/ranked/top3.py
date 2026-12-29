@@ -1,13 +1,15 @@
-"""The top 3 have to keep playing (#640, owner decision 2026-12-18).
+"""Challengers in the top 3 have to keep playing (#640, owner decisions
+2026-12-18 and 2026-12-29).
 
-From Season 2 on, a player in places 1 to 3 who goes three days in a row
+From Season 2 on, a Challenger in places 1 to 3 who goes three days in a row
 without completing a Quiz Cup quiz loses 150 points when the third day
 ends, at midnight Eastern. The app warns them during that third day. One
 completed quiz starts the count again, and so does a loss.
 
-A day counts for the players who are in the top 3 when it ends. Somebody
-who moves up to 3rd place starts at zero however long they have been away,
-so nobody is charged without a warning.
+A day counts for the players who are both when it ends. Somebody who moves
+up to 3rd place, or becomes a Challenger, starts at zero however long they
+have been away, so nobody is charged without a warning. Every other badge
+loses nothing, in any place.
 
 There is no background timer (see ``due_work``). Days are counted by the
 first request after midnight, before that request can move any points, so
@@ -20,7 +22,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from backend.db import migrate
-from backend.ranked import standings
+from backend.ranked import ranks, standings
 
 EASTERN = ZoneInfo("America/New_York")
 FIRST_SEASON = 2     # Season 1 was played without this rule
@@ -69,8 +71,10 @@ def _top(conn, season) -> list[standings.Standing]:
         standings.standings if season["phase"] == "official"
         else standings.pre_season_standings
     )
-    # at 0 or below there is nothing to lose
-    return [row for row in board(conn, season["id"]) if row.place <= PLACES and row.points > 0]
+    return [
+        row for row in board(conn, season["id"])
+        if row.place <= PLACES and row.badge == ranks.TOP_BADGE
+    ]
 
 
 def _played(conn, season_id, account_id, start: datetime, end: datetime) -> bool:
@@ -130,7 +134,7 @@ def count_days(conn, *, clock) -> int:
 
 
 def _end_day(conn, season, day: date) -> int:
-    """Close one day: new counts for the top 3, and the losses that are due."""
+    """Close one day: new counts for the top 3 Challengers, and the losses that are due."""
     start, end = _midnight(day), _midnight(day + timedelta(days=1))
     before = {
         row["account_id"]: row["idle_days"]
@@ -139,7 +143,7 @@ def _end_day(conn, season, day: date) -> int:
             (season["id"],),
         )
     }
-    # whoever left the top 3 loses their count with the old rows
+    # whoever left the top 3, or Challenger, loses their count with the old rows
     migrate.execute(conn, "DELETE FROM top3_idle WHERE season_id = %s", (season["id"],))
     losses = 0
     for row in sorted(_top(conn, season), key=lambda row: str(row.account_id)):

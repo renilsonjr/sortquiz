@@ -1,4 +1,4 @@
-// The top 3 have to keep playing (#640): three days in a row without a
+// Challengers in the top 3 have to keep playing (#640): three days in a row without a
 // completed Quiz Cup quiz cost 150 points. The server counts the days and
 // takes the points (backend/ranked/top3.py); this only puts it in words.
 // No network and no state here: the screens hand over what they read.
@@ -17,7 +17,7 @@ export function top3BubbleCopy(body, { t, language }) {
     return {
       kind: 'loss',
       title: t('You lost {n} points', { n: language.number(before - after) }),
-      text: t('You were in the top 3 and went 3 days without completing a quiz. Your balance went from {before} to {after}.', {
+      text: t('You were a Challenger in the top 3 and went 3 days without completing a quiz. Your balance went from {before} to {after}.', {
         before: language.number(before), after: language.number(after),
       }),
     };
@@ -27,7 +27,7 @@ export function top3BubbleCopy(body, { t, language }) {
     return {
       kind: 'warning',
       title: t('Play today or lose {n} points', { n }),
-      text: t('You are in the top 3, and this is day 3 without a quiz. Complete one Quiz Cup quiz before midnight Eastern to keep your points.'),
+      text: t('You are a Challenger in the top 3, and this is day 3 without a quiz. Complete one Quiz Cup quiz before midnight Eastern to keep your points.'),
     };
   }
   return null;
@@ -42,7 +42,7 @@ export function top3RuleMarkup(rule, { t, esc, language }) {
   }))}</li>`).join('');
   return `
     <div class="top3-rule">
-      <p>${esc(t('In the top 3, {days} days without completing a quiz cost {n} points.', { days: rule.days, n: rule.loss }))}</p>
+      <p>${esc(t('For a Challenger in the top 3, {days} days without completing a quiz cost {n} points.', { days: rule.days, n: rule.loss }))}</p>
       ${lines ? `<ul>${lines}</ul>` : ''}
     </div>`;
 }

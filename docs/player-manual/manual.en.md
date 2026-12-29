@@ -176,11 +176,11 @@ Play a duel against one other player. You both need to be logged in. A duel neve
 The competition leaderboard shows only qualified players. Everyone else can still play and see their own points.
 ![](screens/en/14-leaderboard.jpg)
 
-**Keep playing in the top 3:** if you are in 1st, 2nd or 3rd place and go **3 days in a row** without completing a Quiz Cup quiz, you lose **150 points** at midnight Eastern, when day 3 ends.
+**Challengers, keep playing in the top 3:** if you are a **Challenger** in 1st, 2nd or 3rd place and go **3 days in a row** without completing a Quiz Cup quiz, you lose **150 points** at midnight Eastern, when day 3 ends.
 - On **day 3** Home warns you. One completed quiz that day keeps your points.
 - Quitting a quiz does not count as playing.
-- If you still don't play, it happens again every 3 days while you are in the top 3.
-- Days count only while you are in the top 3. Your total never goes below 0 this way, but you can drop a badge.
+- If you still don't play, it happens again every 3 days while you are a Challenger in the top 3.
+- Days count only while you are both. Any other badge loses nothing, even in 1st place. A loss can drop you to Gold, and then it stops.
 - The leaderboard shows who lost points in the last 3 days. The rule is also on in Pre-Season 2.
 
 **Ties for a prize:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.** Quiz Cup stays closed until every tie-break is decided.
