@@ -176,23 +176,25 @@ test('every Pre-Season board sentence has a Spanish translation', () => {
 
 // --- After the season: Pre-Season 2 and the finished season's results ---
 
-test('a later Pre-Season is numbered and talks about the next season', () => {
+test('the board says which season it is, and a later Pre-Season talks about the next one', () => {
   const body = screen();
+  assert.match(body, /nameBoard\(panel\.closest\('\.lab-screen'\), board\)/);
+  assert.match(app, /<h1 class="lab-title tab-title" data-board-name>/);
   assert.match(body, /board\.pre_season_number > 1/);
-  assert.match(body, /t\('Pre-Season'\)\} \$\{board\.pre_season_number\}/);
   assert.match(body, /when the next official season starts/);
   // the first Pre-Season keeps the sentence it always had
   assert.match(body, /when the official season starts/);
 });
 
-test('the Pre-Season board links to the finished season, by its own name', () => {
-  const body = screen();
-  assert.match(body, /id="board-final-open"/);
-  assert.match(body, /esc\(board\.last_season_label\)/);
-  // only when there is a finished season to show
-  assert.match(body, /preSeason && board\.last_season_label/);
-  // and the link works on an empty board too: it is wired on both exits
-  assert.equal(body.split("#board-final-open')?.addEventListener('click', showFinalBoard)").length, 3);
+test('the finished season is reached from Quiz Cup, and only from there', () => {
+  assert.doesNotMatch(screen(), /showFinalBoard|board-final-open/);
+  const start = app.indexOf('async function fillRanked(');
+  const cup = app.slice(start, app.indexOf('\n}\n', start));
+  // only when there is one; a supervisor has no leaderboard (#565)
+  assert.match(cup, /season\.last_season_label && !isSupervisor\(\)/);
+  assert.match(cup, /t\('\{season\} leaderboard', \{ season: season\.last_season_label \}\)/);
+  assert.match(cup, /#cup-final-open'\)\?\.addEventListener\('click', showFinalBoard\)/);
+  assert.equal(app.split("'click', showFinalBoard)").length, 2);
 });
 
 test('the final results are drawn by the leaderboard itself, from the stored board', () => {
@@ -212,9 +214,10 @@ test('a finished board invites nobody in', () => {
   assert.match(body, /Nobody was in the standings when this season ended/);
 });
 
-test('the final results go back to the leaderboard, not to Home', () => {
+test('the final results go back to Quiz Cup, where they were opened', () => {
   const start = app.indexOf('function showFinalBoard');
   const body = app.slice(start, app.indexOf('\n}\n', start));
-  assert.match(body, /#board-back'\)\.addEventListener\('click', showLeaderboard\)/);
+  assert.match(body, /#board-back'\)\.addEventListener\('click', showRanked\)/);
+  assert.match(body, /`, 'ranked', showFinalBoard\)/);
   assert.match(body, /Loading the standings/);
 });

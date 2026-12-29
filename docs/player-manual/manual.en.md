@@ -185,7 +185,7 @@ The competition leaderboard shows only qualified players. Everyone else can stil
 
 **Ties for a prize:** tied players play a **tie-break**. It's 5 Hard questions with only a few seconds each, open for **24 hours** after the season ends. You see your score only when the round closes. **If you don't play it, you can lose your place.** Quiz Cup stays closed until every tie-break is decided.
 
-**After the season:** when the three prizes are decided, the season stays as it ended. Its three winners are shown on Home, and its final results are on the leaderboard under **Final results**. Then **Pre-Season 3** opens:
+**After the season:** when the three prizes are decided, the season stays as it ended. Its three winners are shown on Home, and its final leaderboard is in **Play → Quiz Cup**, under **Past seasons**. Then **Pre-Season 3** opens:
 - **Everyone goes back to 0 points and Iron.** Your history stays in your profile.
 - Quiz Cup is open again, for everyone, with no approval needed.
 - It **wins no prize**. The next official season will be announced in the app.
@@ -235,7 +235,7 @@ They go back to 0 on January 14, 2027. Your Pre-Season history stays in your pro
 February 28, 2027, 11:59 p.m. Eastern. A quiz already started gets 5 more minutes to finish. Ties for a prize go to a tie-break (part 3).
 
 **What happens after the season ends?**
-Quiz Cup closes until the three prizes are decided. Then Pre-Season 3 opens: everyone goes back to 0 points and Iron, and Quiz Cup is open again without a prize. The winners stay on Home and the season's final results stay on the leaderboard (part 3).
+Quiz Cup closes until the three prizes are decided. Then Pre-Season 3 opens: everyone goes back to 0 points and Iron, and Quiz Cup is open again without a prize. The winners stay on Home and the season's final leaderboard is in **Play → Quiz Cup** (part 3).
 
 **Can I change my username?**
 Not in the app today.

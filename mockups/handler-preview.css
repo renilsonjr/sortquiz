@@ -3603,11 +3603,24 @@
   @media (max-height: 760px) { .sl-big { display: none; } }
   @media (max-height: 700px) { .sl-top { display: none; } .sl-ship { padding-top: 6px; } }
 
-  /* Home, after a season: the three hat winners sit above the prize line,
-     in the same stripe, with the stripe's own rhythm. `:not([hidden])`
-     because a display rule would otherwise show the empty box. */
-  .home-winners:not([hidden]) { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-  .home-winners-line { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+  /* Home, after a season: its three winners, congratulated under the
+     notices, by face and name. */
+  .home-congrats { padding: 18px 16px 16px; border-radius: var(--r-md); text-align: center; border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    background: radial-gradient(90% 70% at 50% 0, color-mix(in srgb, var(--gold) 24%, transparent), transparent 75%), var(--panel); }
+  .home-congrats[hidden] { display: none; }
+  .home-screen .home-congrats h2 { margin: 2px 0 4px; color: var(--ink); font-size: 27px; font-weight: 900; letter-spacing: -.03em; line-height: 1.15; text-transform: none; }
+  .cg-prize { display: block; width: 58px; margin: 0 auto 6px; }
+  .cg-line { margin: 0; color: var(--muted); font-size: 14px; font-weight: 700; }
+  .cg-faces { display: flex; justify-content: center; margin: 16px 0 0; padding: 0; list-style: none; }
+  .cg-faces li { flex: 0 1 33.33%; min-width: 0; padding: 0 4px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .cg-faces b { max-width: 100%; font-size: 14px; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+  .cg-face { position: relative; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; border: 2.5px solid var(--gold); background: var(--glass-surface-sub); font-size: 38px; font-weight: 900; line-height: 1; }
+  .cg-face i { position: absolute; bottom: -9px; left: 50%; width: 22px; height: 22px; margin-left: -11px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #241804; font-size: 12px; font-style: normal; }
+  /* Which season Home's leaderboard is, over its podium. */
+  .home-board-head { display: grid; gap: 4px; margin-bottom: 4px; }
+  .home-screen .home-board-head h2 { margin: 0; color: var(--ink); font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; text-transform: none; }
+  .home-board-head > p:not(.lab-eyebrow) { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+  .home-board-head > [hidden] { display: none; }
 
   /* The brand is a button that goes Home. It keeps the look it had as plain
      text; only the pointer, the focus ring and the 44px target are new. */

@@ -99,7 +99,7 @@ test('Home shows the leaderboard: the prize, the podium and the way to the full 
   // #634: the prize is the hero's slip, above the board's stripe; the stripe
   // is the podium, then the button.
   const stripe = home.slice(home.indexOf('home-stripe home-board'), home.indexOf('home-split-actions'));
-  assert.ok(stripe.includes("t('Standings')"));
+  assert.ok(stripe.includes("t('Leaderboard')"));
   const order = [home.indexOf('${prizeLine({ howTo: true })}'), home.indexOf('id="home-podium"'), home.indexOf('id="home-board-open"')];
   assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2], 'prize, then podium, then the button');
   assert.match(home, /#home-board-open'\)\.addEventListener\('click', showLeaderboard\)/);

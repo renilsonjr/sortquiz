@@ -46,7 +46,7 @@ import { createOwnerNews } from './ownerNews.js';
 import { installRulesButtons, rulesButtonMarkup } from './rules.js';
 // (#634) the season's face: the stamp, the kraft slip, the dates, what a quiz is, the prize card
 import { seasonStamp, smallBox } from './art.js';
-import { datesSlip, daysMarkup, longRange, prizeArt, prizeCard, quizAnatomy, seasonFacts, seasonName as faceName, slipMarkup, stampMarkup } from './season.js';
+import { boardTitle, datesSlip, daysMarkup, longRange, prizeArt, prizeCard, quizAnatomy, resetLine, seasonFacts, seasonName as faceName, slipMarkup, stampMarkup, winnersCard } from './season.js';
 
 const app = document.getElementById('app');
 const log = createShiftLog(typeof localStorage === 'undefined' ? null : localStorage);
@@ -1537,8 +1537,8 @@ function showLeaderboard() {
       ${backLink('board-back')}
       ${/* (#634) the screen's name with the season's stamp beside it */ ''}
       <div class="sx-mast">
-        <div><p class="lab-eyebrow">${esc(t('Quiz Cup'))}</p>
-        <h1 class="lab-title tab-title">${esc(t('Leaderboard'))}</h1></div>
+        <div><p class="lab-eyebrow">${esc(t('Quiz Cup leaderboard'))}</p>
+        <h1 class="lab-title tab-title" data-board-name>${esc(t('Leaderboard'))}</h1></div>
         <span class="sx-mast-stamp" data-board-stamp></span>
       </div>
       <div id="board-panel"><p class="lab-intro" role="status">${esc(t('Loading the standings…'))}</p></div>
@@ -1622,6 +1622,17 @@ function paintSeasonFace(view, notice) {
   });
 }
 
+// Say which season a leaderboard is, wherever `root` left room for it
+// ([data-board-name]). With no season to name the places stay as they were.
+function nameBoard(root, board) {
+  const name = boardTitle(board, faceCtx());
+  if (!name) return;
+  root?.querySelectorAll('[data-board-name]').forEach((place) => {
+    place.textContent = name;
+    place.hidden = false;
+  });
+}
+
 function boardNotice(title, text) {
   return `<div class="board-notice"><h2>${esc(title)}</h2><p>${esc(text)}</p></div>`;
 }
@@ -1663,8 +1674,8 @@ function boardPodium(board) {
   return { ordered, hasPodium, podium };
 }
 
-// A finished season's board, as it ended. It is reached from the
-// leaderboard while the app is in the Pre-Season that follows that season:
+// A finished season's board, as it ended. It is reached from Quiz Cup, and
+// only from there (owner, 2026-12-28), while the app is in the Pre-Season that follows that season:
 // the balances started again at 0, and this is where the points the season
 // ended on, and its three hats, stay on show.
 function showFinalBoard() {
@@ -1680,8 +1691,8 @@ function showFinalBoard() {
       </div>
       <div id="board-panel"><p class="lab-intro" role="status">${esc(t('Loading the standings…'))}</p></div>
     </section>
-  `, 'home', showFinalBoard);
-  view.querySelector('#board-back').addEventListener('click', showLeaderboard);
+  `, 'ranked', showFinalBoard);
+  view.querySelector('#board-back').addEventListener('click', showRanked);
   fillFinalBoard(view.querySelector('#board-panel'), view.querySelector('#board-final-title'));
   return view;
 }
@@ -1717,8 +1728,8 @@ async function fillLeaderboard(panel, given = null) {
   // Pre-Season has a board of its own (#247): everyone with one completed
   // Ranked quiz, no approval. It wins no prize and the launch resets it, and
   // the screen says so every time, even when the board is still empty.
-  // The Pre-Season after a finished season is numbered ("Pre-Season 2"),
-  // and the finished season's final results stay one tap away.
+  // The title names the season it leads to ("Season 2 Pre-Season"); the
+  // finished season's results are on Quiz Cup.
   const preSeason = board.phase === 'pre_season';
   // (#634) The stamp beside the title: this board's season (the one to come in
   // a Pre-Season, the finished one on its final board).
@@ -1726,17 +1737,11 @@ async function fillLeaderboard(panel, given = null) {
   const stampBox = panel.closest('.lab-screen')?.querySelector('[data-board-stamp]');
   if (stampBox) stampBox.innerHTML = stampMarkup(boardFacts, faceCtx());
   const later = preSeason && board.pre_season_number > 1;
-  const preSeasonName = later ? `${t('Pre-Season')} ${board.pre_season_number}` : t('Pre-Season');
-  const finalLink = (preSeason && board.last_season_label) ? `
-    <button id="board-final-open" class="lab-choice" type="button">
-      <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
-      <span><strong>${esc(board.last_season_label)}</strong><small>${esc(t('Final results'))}</small></span>
-      <span class="lab-arrow" aria-hidden="true">→</span>
-    </button>` : '';
+  nameBoard(panel.closest('.lab-screen'), board);
   const preSeasonLine = preSeason
-    ? `<p class="lab-intro"><strong>${esc(preSeasonName)}.</strong> ${esc(t(later
+    ? `<p class="lab-intro">${esc(t(later
       ? 'These standings win no prize. Everyone goes back to 0 points and Iron when the next official season starts.'
-      : 'These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.'))}</p>${finalLink}`
+      : 'These standings win no prize. Everyone goes back to 0 points and Iron when the official season starts.'))}</p>`
     : '';
   if (board.rows.length === 0) {
     panel.innerHTML = preSeasonLine + boardNotice(
@@ -1749,7 +1754,6 @@ async function fillLeaderboard(panel, given = null) {
             ? t('Nobody has completed a Quiz Cup quiz in Pre-Season yet, so there is nothing to rank.')
             : t('The official season has not started, so there is nothing to rank yet.'))),
     );
-    panel.querySelector('#board-final-open')?.addEventListener('click', showFinalBoard);
     return;
   }
   const { ordered, hasPodium, podium } = boardPodium(board);
@@ -1866,7 +1870,6 @@ async function fillLeaderboard(panel, given = null) {
     ${/* A finished board invites nobody in: there is nothing left to do about it. */ ''}
     ${(board.eligible || board.final) ? '' : notInStandings}
   `;
-  panel.querySelector('#board-final-open')?.addEventListener('click', showFinalBoard);
   // (#634) Opened straight from a link, the notice has not been read yet: read
   // it once, for the days on the slip and the prize.
   if (racing && !seasonNoticeKept) {
@@ -2032,7 +2035,18 @@ async function fillRanked(panel, title) {
         closes: closes ? `${t(open ? 'Closes' : 'Closed')}: ${closes}` : '',
       })}
     </section>
+    ${/* The one way to the finished season's board. A supervisor has no
+          leaderboard (#565). */ ''}
+    ${season.last_season_label && !isSupervisor() ? `<section class="home-stripe">
+      <p class="lab-eyebrow">${esc(t('Past seasons'))}</p>
+      <button id="cup-final-open" class="lab-choice" type="button">
+        <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
+        <span><strong>${esc(t('{season} leaderboard', { season: season.last_season_label }))}</strong><small>${esc(t('Final results'))}</small></span>
+        <span class="lab-arrow" aria-hidden="true">→</span>
+      </button>
+    </section>` : ''}
   `;
+  panel.querySelector('#cup-final-open')?.addEventListener('click', showFinalBoard);
   fillTiebreakCallout(panel.querySelector('#tiebreak-callout'));
   panel.querySelector('#ranked-start')?.addEventListener('click', () => {
     // One attempt per press (#632): a double tap started two and left question 1 dead.
@@ -3131,6 +3145,9 @@ function showStart() {
           <p class="lab-eyebrow">${esc(t('Notice board'))}</p>
           <div class="sv-stack" id="home-notices-list"></div>
         </section>` : ''}
+        ${/* The finished season's three winners, under the notices, until the
+              next season is launched. Hidden when there is no such season. */ ''}
+        ${signedIn() ? '<section class="home-congrats" id="home-winners" hidden></section>' : ''}
         ${signedIn() ? '<section class="home-stripe" id="home-feedback" hidden></section>' : ''}
         ${/* Two tiles under the card (owner, 2026-12-05): what the player
               knows of the chart, and where they stand. Each is a way in to
@@ -3139,7 +3156,7 @@ function showStart() {
         ${signedIn() ? `<div class="home-tiles">
           <div id="home-chart" hidden></div>
           <button id="home-place" class="cp-card home-tile" type="button" hidden>
-            <span class="cp-head"><strong>${esc(t('Standings'))}</strong></span>
+            <span class="cp-head"><strong id="home-place-name">${esc(t('Standings'))}</strong></span>
             <b class="home-tile-num" id="home-place-num"></b>
             <span class="cp-line"><span id="home-place-line"></span><span class="lab-arrow" aria-hidden="true">→</span></span>
           </button>
@@ -3149,14 +3166,15 @@ function showStart() {
            board to read (the standings need an account); the prize a guest
            used to see here is on the hero's slip now. -->
       ${signedIn() ? `<section class="home-stripe home-board home-split-board">
-        ${/* The finished season's three hat winners, until the next season
-              is launched. Empty and hidden when there is no such season. */ ''}
-        <div id="home-winners" class="home-winners" hidden></div>
-        <p class="lab-eyebrow">${esc(t('Standings'))}</p>
+        <div class="home-board-head">
+          <p class="lab-eyebrow">${esc(t('Leaderboard'))}</p>
+          <h2 data-board-name hidden></h2>
+          <p id="home-board-reset" hidden></p>
+        </div>
         <div id="home-podium" hidden></div>
         <button id="home-board-open" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
-          <span><strong>${esc(t('Full leaderboard'))}</strong></span>
+          <span><strong>${esc(t('Full leaderboard'))}</strong><small data-board-name hidden></small></span>
           <span class="lab-arrow" aria-hidden="true">→</span>
         </button>
       </section>` : ''}
@@ -3274,42 +3292,27 @@ async function fillHomePodium(box) {
   if (!box) return;
   const board = await api('/ranked/leaderboard');
   if (!board || !box.isConnected) return;
+  nameBoard(box.closest('section'), board);
   const { hasPodium, podium } = boardPodium(board);
   if (!hasPodium) return;
   box.innerHTML = `<div class="podium-card">${podium}</div>`;
   box.hidden = false;
 }
 
-// "Season 1 · final": the three hat winners of the season that ended, on
-// Home for as long as the app is in the Pre-Season after it (owner
-// decision 2026-12-03). The read answers 404 at any other time, and the
-// card then stays hidden. Three winners stand on the podium the
-// leaderboard draws; fewer are listed by name, since a podium needs three.
+// The three winners of the season that ended, congratulated on Home for as
+// long as the app is in the Pre-Season after it (owner decisions 2026-12-03
+// and 2026-12-28). The read answers 404 at any other time, and the card then
+// stays hidden. Their points and the full board are on Quiz Cup.
 async function fillHomeWinners(box) {
   if (!box) return;
   const board = await api('/ranked/leaderboard/final');
   if (!board || !box.isConnected) return;
-  const winners = board.rows.filter((row) => row.hat);
-  if (winners.length === 0) return;
-  const { hasPodium, podium } = boardPodium({ rows: winners, prizes_final: true });
-  const shown = hasPodium
-    ? `<div class="podium-card">${podium}</div>`
-    : `<ol class="board">${winners.map((row) => `
-        <li class="board-hat${row.you ? ' board-you' : ''}">
-          <span class="board-place">${row.place}</span>
-          <span class="board-who"><b>${esc(row.username)}</b><small><span class="board-marker board-marker-hat">${esc(t('Prize winner'))}</span></small></span>
-          <b class="board-points">${language.number(row.points)}</b>
-        </li>`).join('')}</ol>`;
-  box.innerHTML = `
-    <p class="lab-eyebrow">${esc(t('{season} · final', { season: board.season_label }))}</p>
-    <p class="home-winners-line">${esc(t(prizeOf(board.prize).wentTo))}</p>
-    ${shown}
-    <button id="home-final-open" class="lab-choice" type="button">
-      <span class="lab-choice-icon" aria-hidden="true">${ICONS.board}</span>
-      <span><strong>${esc(t('Final results'))}</strong></span>
-      <span class="lab-arrow" aria-hidden="true">→</span>
-    </button>`;
-  box.querySelector('#home-final-open').addEventListener('click', showFinalBoard);
+  const card = winnersCard(board, faceCtx(), {
+    prize: prizeOf(board.prize),
+    face: (row) => avatarEmoji(row.avatar) || esc(row.username.slice(0, 1).toUpperCase()),
+  });
+  if (!card) return;
+  box.innerHTML = card;
   box.hidden = false;
 }
 
@@ -3326,6 +3329,11 @@ async function fillHomeIdentity(view) {
     pill.textContent = seasonTitle(season);
     pill.hidden = false;
   }
+  // Which season the place and the leaderboard below belong to.
+  if (season?.phase === 'pre_season') view.querySelector('#home-place-name').textContent = seasonTitle(season);
+  const reset = view.querySelector('#home-board-reset');
+  reset.textContent = resetLine(seasonFacts(season), faceCtx());
+  reset.hidden = !reset.textContent;
   // Between a season's end and its results Ranked admits no quiz: the
   // Ranked screen has no Start button then, so Home does not send the
   // player there for one. The button comes back with the next Pre-Season.
@@ -3341,7 +3349,8 @@ async function fillHomeIdentity(view) {
   if (place && stats) {
     const has = stats.place != null;
     view.querySelector('#home-place-num').textContent = has ? `#${language.number(stats.place)}` : '—';
-    view.querySelector('#home-place-line').textContent = t(has ? 'Your place this season' : 'Play once to get a place');
+    const yours = season?.phase === 'pre_season' ? 'Your place in the Pre-Season' : 'Your place this season';
+    view.querySelector('#home-place-line').textContent = t(has ? yours : 'Play once to get a place');
     place.hidden = false;
   }
   const box = view.querySelector('#home-ident');

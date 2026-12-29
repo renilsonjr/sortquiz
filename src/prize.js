@@ -4,8 +4,8 @@
 // i18n.js, like every other sentence.
 
 export const PRIZES = {
-  hat: { image: 'assets/prize-hat.svg', name: 'UPS hat', howTo: 'How to win a free hat', wentTo: 'The three UPS hats went to:' },
-  mystery: { image: 'assets/prize-mystery.svg', name: 'Mystery prize', howTo: 'How to win the mystery prize', wentTo: 'The three prizes went to:' },
+  hat: { image: 'assets/prize-hat.svg', name: 'UPS hat', howTo: 'How to win a free hat', won: 'These three won the UPS hats.' },
+  mystery: { image: 'assets/prize-mystery.svg', name: 'Mystery prize', howTo: 'How to win the mystery prize', won: 'These three won the prizes.' },
 };
 
 const KEPT = 'sortQuiz.prize.v1';
