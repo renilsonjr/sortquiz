@@ -207,6 +207,8 @@ Sí, si quieres: **Perfil → Ajustes → Elegir mi propia contraseña**. Necesi
 
 **¿Cómo pongo una foto en mi perfil?**
 Ve a **Perfil → Ajustes → Icono de perfil** y toca **Elegir una foto**. JPG, PNG o WebP, de hasta 10 MB y al menos 256 × 256 píxeles. El dueño la revisa antes de que otros la vean. Si tenías un icono de animal en la Temporada 1, lo conservas y puedes volver a usarlo cuando quieras. Nadie puede elegir un animal nuevo.
+
+**Quienes ganaron la Temporada 1:** las tres personas tienen un perfil animado. Toca **Cambiar mi estilo** en tu perfil para elegir la escena, el color, el título, la corona y el movimiento, y luego toca **Guardar**. Todos ven tus colores y tu título en la clasificación.
 ![](screens/es/17-change-code.jpg)
 
 **Olvidé mi nombre de usuario.**

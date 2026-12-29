@@ -9,6 +9,7 @@
 // and, when an account is deleted, drop it with forgetAccount().
 import { createEmailNotices } from './emailNotices.js';
 import { avatarEmoji } from './avatars.js';
+import { headMarkup, lookStyle, parseLook } from './championLook.js';
 import { PHOTO_SIDE, PHOTO_TYPES, openCrop } from './profilePhoto.js';
 import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from './ownerPassword.js';
 import { milestones, weekSummary } from './profileWeek.js';
@@ -29,8 +30,22 @@ export function createProfileScreens(deps) {
     badgeArt, badgeProgress, badgeTrail, balanceLine, fillLaunchCallout,
   } = deps;
 
+  // A Season 1 winner's animated profile. The drawing and the screen that
+  // changes it are fetched here, so no other player downloads them.
+  let championEditor;
+  const loadChampionEditor = () => {
+    championEditor ??= import('./championEditor.js').catch((error) => { championEditor = undefined; throw error; });
+    return championEditor;
+  };
+  const championFace = (who) => avatarEmoji(who?.avatar)
+    || `<b class="champ-letter">${esc((who?.username ?? '?').slice(0, 1).toUpperCase())}</b>`;
+  const showChampionEditor = () => loadChampionEditor().then(({ createChampionEditor }) => createChampionEditor({
+    labPage, t, esc, backLink, apiSend, account, face: championFace, back: () => showProfile(),
+  })());
+
   function showProfile(tab = 'overview') {
     stopQuizClock();
+    const look = parseLook(account()?.champion) ? account().champion : null;
     const view = labPage(`
       <section class="lab-screen screen-profile">
         <p class="lab-eyebrow">${esc(t('Profile'))}</p>
@@ -55,7 +70,10 @@ export function createProfileScreens(deps) {
         ${/* (#634) The card is a work badge: a slot for the lanyard, a band
               with the season's stamp, then the name, the tag, the badge,
               the balance and the climb, in ink on paper. */ ''}
-        <div class="home-spot pf-hero sx-badge">
+        ${look ? `<div class="home-spot pf-hero champ-card" style="${lookStyle(look)}">
+        ${headMarkup(look, { t, esc }, { main: true, name: account().username ?? '\u2026', face: championFace(account()), tag: account().tag ? `${t('Tag')} #${account().tag}` : '' })}
+        <button id="champ-change" class="pf-pick" type="button">${esc(t('Change my look'))}</button>
+        <div class="home-obj pf-ident-obj champ-badge" id="profile-badge"></div>` : `<div class="home-spot pf-hero sx-badge">
         <div class="sx-badge-band">
           <i class="sx-badge-slot" aria-hidden="true"></i>
           <span class="sx-badge-org"><b>${esc(t('Quiz Cup'))}</b><span data-season-name></span></span>
@@ -72,7 +90,7 @@ export function createProfileScreens(deps) {
                   Shown only until they have chosen. */ ''}
             <button id="pf-pick-avatar" class="pf-pick" type="button" hidden>${esc(t('Choose a profile icon'))}</button>
           </div>
-        </div>
+        </div>`}
         <div class="pf-standing" id="profile-standing"></div>
         </div>
         ${/* (#634) the season's notice follows the badge instead of leading the screen */ ''}
@@ -91,6 +109,15 @@ export function createProfileScreens(deps) {
     const panel = view.querySelector('#profile-panel');
     fillProfile(view, panel, tab);
     fillLaunchCallout(view);  // #452: only the overview has the bubble
+    if (look && tab === 'overview') {
+      const change = view.querySelector('#champ-change');
+      // Offline the card keeps its colors and its words; only the picture is missing.
+      loadChampionEditor().then(({ playScene }) => playScene(view.querySelector('.champ-head'), look)).catch(() => {});
+      change.addEventListener('click', () => {
+        change.disabled = true;
+        showChampionEditor().catch(() => { change.disabled = false; });
+      });
+    }
     return view;
   }
 
@@ -439,7 +466,7 @@ export function createProfileScreens(deps) {
   // owner approved, or the animal the account kept from Season 1.
   function paintProfileAvatar(root, key) {
     const mark = root?.querySelector('#profile-avatar-mark');
-    if (mark) mark.innerHTML = avatarEmoji(key);
+    if (mark) mark.innerHTML = avatarEmoji(key) || (account()?.champion ? championFace(account()) : '');
     const pick = root?.querySelector('#pf-pick-avatar');
     if (pick) {
       pick.hidden = Boolean(avatarEmoji(key));

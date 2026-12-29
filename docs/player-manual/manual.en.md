@@ -205,6 +205,8 @@ Yes, if you want to: **Profile → Settings → Choose my own password**. It nee
 
 **How do I put a photo on my profile?**
 Go to **Profile → Settings → Profile icon** and tap **Choose a photo**. JPG, PNG or WebP, up to 10 MB and at least 256 × 256 pixels. The owner looks at it before others see it. If you had an animal icon in Season 1, you keep it and can switch back any time. Nobody can pick a new animal.
+
+**Season 1 winners:** the three winners have an animated profile. Tap **Change my look** on your profile to pick the scene, color, title, crown and motion, then tap **Save**. Everyone sees your colors and title on the leaderboard.
 ![](screens/en/17-change-code.jpg)
 
 **I forgot my username.**

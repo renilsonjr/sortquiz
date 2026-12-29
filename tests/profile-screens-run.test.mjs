@@ -34,14 +34,16 @@ const ANSWERS = {
   '/ranked/season': { phase: 'official', status: 'open', label: 'Season 1' },
 };
 
-async function walk(serverAnswers) {
+async function walk(serverAnswers, extra = {}) {
   const page = standInPage();
   const titles = new Set();
-  let account = { username: 'Ana', tag: 'K7Q2MX', avatar: 'fox' };
+  let account = { username: 'Ana', tag: 'K7Q2MX', avatar: 'fox', ...extra };
   const sent = async () => (serverAnswers ? { ok: true, status: 200, data: { login_id: 'river-42' } } : { ok: false, status: 0, reason: '' });
   // the three things these screens reach past app.js for
   const browser = {
     document: { createElement: () => page.element() },
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    requestAnimationFrame() {},
     navigator: { clipboard: { writeText: async () => {} } },
     fetch: async (url) => {
       if (!serverAnswers) throw new Error('unreachable');
@@ -103,6 +105,13 @@ const EVERY_SCREEN = [
 test('every profile screen can be drawn and every button pressed', async () => {
   const titles = await walk(true);
   for (const title of EVERY_SCREEN) assert.ok(titles.includes(title), `never drawn: ${title} (drew ${titles.join(' | ')})`);
+});
+
+test('a Season 1 winner’s profile and its editor can be drawn and pressed', async () => {
+  for (const answers of [true, false]) {
+    const titles = await walk(answers, { champion: 'dragon-1-legend-calm-crown' });
+    for (const title of ['Change my look', 'Quiz Cup history', 'Settings']) assert.ok(titles.includes(title), `never drawn: ${title}`);
+  }
 });
 
 test('a server that refuses everything breaks no screen', async () => {

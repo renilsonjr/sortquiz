@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
+from backend.auth import champions
 from backend.auth.rate_limit import (
     _account_key,
     _client_key,
@@ -125,6 +126,12 @@ class LoginResponse(BaseModel):
     # the owner gets the same dock and Home tools, so the page needs this
     # straight after signing in as well
     is_owner: bool = False
+    # a Season 1 winner's look, or None (backend/auth/champions.py)
+    champion: str | None = None
+
+
+class ChampionRequest(BaseModel):
+    look: str = Field(max_length=64)
 
 
 class AdminRegenerateRequest(BaseModel):
@@ -146,6 +153,8 @@ class AccountResponse(BaseModel):
     supervisor_requested: bool = False
     # the key of the icon this player chose, or None if they never did (#272)
     avatar: str | None = None
+    # a Season 1 winner's look, or None (backend/auth/champions.py)
+    champion: str | None = None
 
 
 class AvatarRequest(BaseModel):
@@ -230,6 +239,7 @@ def login(request: Request, response: Response, payload: LoginRequest):
             _record_successful_attempt(keys)
             token, _ = result
             account = get_account_by_session(conn, token)
+            champion = None if account is None else champions.look_of(conn, account["id"])
             conn.commit()
     if account is None:
         # the account can be deleted between creating the session and
@@ -254,6 +264,7 @@ def login(request: Request, response: Response, payload: LoginRequest):
         "avatar": account["avatar"],
         "supervisor": account["supervisor_status"] == "approved",
         "is_owner": account["is_owner"],
+        "champion": champion,
     }
 
 
@@ -274,6 +285,8 @@ def logout(response: Response, request: Request):
 
 @router.get("/me", response_model=AccountResponse)
 def me(account: dict = Depends(current_account)):
+    with deps.db_connection() as conn:
+        champion = champions.look_of(conn, account["id"])
     return {
         "account_id": str(account["id"]),
         "username": account["username"],
@@ -282,6 +295,7 @@ def me(account: dict = Depends(current_account)):
         "supervisor": account["supervisor_status"] == "approved",
         "supervisor_requested": account["supervisor_status"] == "requested",
         "avatar": account["avatar"],
+        "champion": champion,
     }
 
 
@@ -374,6 +388,31 @@ def set_avatar(
             "UPDATE accounts SET avatar = %s WHERE id = %s AND deleted_at IS NULL",
             (payload.avatar, account["id"]),
         )
+        conn.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/champion", status_code=status.HTTP_204_NO_CONTENT)
+def set_champion_look(
+    payload: ChampionRequest,
+    account: dict = Depends(current_account),
+):
+    """A Season 1 winner chooses how their profile looks.
+
+    No account id in the route: it acts on the session's own account. Only
+    the choices on the server's list are accepted, and only from a winner.
+    """
+    if not champions.is_look(payload.look):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="That is not one of the choices.",
+        )
+    with deps.db_connection() as conn:
+        if not champions.choose(conn, account["id"], payload.look):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the Season 1 winners can change this.",
+            )
         conn.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

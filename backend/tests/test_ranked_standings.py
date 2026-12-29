@@ -285,14 +285,16 @@ class StandingsTests(unittest.TestCase):
 
         ``avatar`` joined the list in #272. It is not private: it is a key
         from a fixed set of fifteen, chosen by the player to be shown here,
-        and it carries nothing they typed.
+        and it carries nothing they typed. ``champion`` is the same kind of
+        thing: a Season 1 winner's choice from fixed lists, None for the rest.
         """
         account_id = self._account("dock_owl", 900)
         self._attempt(account_id)
         row = self._board()[0]
         self.assertEqual(
             set(row.__dict__),
-            {"place", "account_id", "username", "tag", "points", "badge", "tied", "avatar"},
+            {"place", "account_id", "username", "tag", "points", "badge", "tied", "avatar",
+             "champion"},
         )
 
 

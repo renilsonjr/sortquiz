@@ -62,7 +62,7 @@ test('#440 the crown is drawn, and #443 left it in one place', () => {
   assert.match(app, /<div class="pcrown" aria-hidden="true">\$\{ICONS\.prizeHolder\}<\/div>/);
   assert.equal((app.match(/ICONS\.prizeHolder/g) ?? []).length, 1);
   // and the two it was taken out of show what every other player shows
-  assert.match(app, /<div class="pdisc\$\{avatarEmoji\(row\.avatar\) \? ' has-avatar' : ''\}">\$\{avatarEmoji\(row\.avatar\) \|\| esc\(row\.username\.slice\(0, 1\)\.toUpperCase\(\)\)\}<\/div>/);
+  assert.match(app, /<div class="pdisc\$\{avatarEmoji\(row\.avatar\) \? ' has-avatar' : ''\}\$\{ringClass\(row\.champion\)\}" style="[^"]*">\$\{avatarEmoji\(row\.avatar\) \|\| esc\(row\.username\.slice\(0, 1\)\.toUpperCase\(\)\)\}<\/div>/);
   assert.match(app, /<span class="board-place">\$\{row\.place\}<\/span>/);
 });
 

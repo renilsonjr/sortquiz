@@ -41,7 +41,10 @@ test('the rank is announced, not only drawn', () => {
 });
 
 test('nothing loops, and the glow and sparks are one burst', () => {
-  assert.doesNotMatch(page, /animation:[^;]*infinite/);
+  // a Season 1 winner's look moves for as long as it is shown (owner,
+  // 2026-12-28); reduced motion stops it, which champion-look.test.mjs holds
+  const others = page.split('\n').filter((line) => !line.includes('champ-')).join('\n');
+  assert.doesNotMatch(others, /animation:[^;]*infinite/);
   assert.match(page, /@keyframes cheer-badge-in/);
   assert.match(page, /@keyframes cheer-glow/);
   assert.match(page, /@keyframes cheer-spark/);
