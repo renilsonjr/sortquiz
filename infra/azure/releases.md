@@ -50,6 +50,7 @@ Newest first. `Version` is what `backend/version.py` held at that commit.
 
 | Date | Version | Commit | Image digest | Migration | Revision | What went in |
 |---|---|---|---|---|---|---|
+| 2026-12-29 | 0.1.1-dev | `f989e88` | `582880e9…` | 0070 | `campeoes1229` | Home congratulates the Season 1 winners, each leaderboard says which season it is, and the winners get an animated profile (#685, #686) |
 | 2026-12-27 | 0.1.1-dev | `5073e19` | `5891da54…` | 0069 | `desafio0069`, then `ensaio1227` and `emails1228` | An email when somebody challenges you and the challenge you missed, what the app says about email, and duels in the manual (#677, #678, #680). The other two are the same image: `ensaio1227` rehearsed email notices with two accounts, and `emails1228` (2026-12-28) opened them to everyone |
 | 2026-12-27 | 0.1.1-dev | `c34c7a0` | `caf4c064…` | 0068 | `duelos1` | Supervisors' chat in Sort Social, duel reactions, duel invitations and the rematch, the emails' new looks, and email notices for the people who use the app, turned off (#666, #669, #670, #671, #673, #675) |
 | 2026-12-27 | 0.1.1-dev | `f786bec` | `28128c2a…` | 0063 | `avisos1227`, then `email1227` | Bag chart in the Sort chart, Buffalo to GOLD, red numbers on the owner's tools, email notices (#651, #652, #653, #655). `email1227` is the same image with the email settings turned on |
@@ -67,13 +68,12 @@ Newest first. `Version` is what `backend/version.py` held at that commit.
 
 Rows before `quiz1` were not recorded at the time.
 
-**The database is on migration 0068** (2026-12-27). By the rule above, only
-`duelos1` matches it. The image before it, `f786bec` (0063), is the one
-exception known to work: 0064 to 0068 only add tables and columns with a
-default, and it went on answering between the migration and the new image. On a
-local copy at 0068 it also signed in, opened a Versus room and started a duel.
-Keep it for an outage, and never undo the migration. Going back further was
-not checked.
+**The database is on migration 0070** (2026-12-29). By the rule above, only
+`campeoes1229` matches it. The image before it, `5073e19` (0069), is the one
+exception: 0070 only adds an empty column that image never reads, and it went
+on answering between the migration and the new image. Signing in and playing on
+that pair was not tried. Keep it for an outage, and never undo the migration.
+Going back further was not checked.
 
 ### Published with no deploy recorded
 

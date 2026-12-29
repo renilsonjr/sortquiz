@@ -147,7 +147,7 @@ async function walk({ value, answer }) {
     clearReadCache() {},
     newsSeen() {},
     stopQuizClock() {},
-    showSettings() {},
+    account: () => ({ username: 'Ana', tag: 'K7Q2MX', avatar: 'fox' }), showSettings() {},
     showSocial() {},
   });
   screens.showOwnerTools();
