@@ -16,6 +16,7 @@
 <link rel="modulepreload" href="src/attemptClient.js">
 <link rel="modulepreload" href="src/auth.js">
 <link rel="modulepreload" href="src/avatars.js">
+<link rel="modulepreload" href="src/championLook.js">
 <link rel="modulepreload" href="src/profilePhoto.js">
 <link rel="modulepreload" href="src/ownerNews.js">
 <link rel="modulepreload" href="src/belts.js">
@@ -1615,6 +1616,74 @@
   .pf-badges img.now { outline: 2px solid var(--gold-ring); outline-offset: 2px; border-radius: 10px; }
   .pf-badges img.off { opacity: 0.32; filter: grayscale(1); }
   .belts .belt { border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.04); }
+
+  /* The Season 1 winners' profile (src/championLook.js). The look's own
+     colors arrive as --champ-a (accent), -b (light), -c (deep), -d (ground). */
+  #app .champ-card { --muted: #d8cabb; --gold: var(--champ-b); --gold-ring: var(--champ-b); position: relative; padding: 0 0 16px; overflow: hidden; border-radius: 22px; border: 0; background: var(--champ-d); color: #fffdf8; }
+  .champ-head { position: relative; height: 300px; overflow: hidden; isolation: isolate; border-radius: 22px 22px 0 0; }
+  .champ-head canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .champ-head .champ-front { z-index: 3; pointer-events: none; }
+  .champ-head::after { content: ""; position: absolute; inset: auto 0 0; height: 110px; background: linear-gradient(transparent, var(--champ-d)); z-index: 3; pointer-events: none; }
+  .champ-who { position: absolute; z-index: 4; left: 18px; right: 18px; bottom: 12px; display: flex; align-items: flex-end; gap: 14px; }
+  .champ-text { min-width: 0; }
+  :is(.champ-form, .champ-dragon) .champ-who { flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .champ-ring { position: relative; isolation: isolate; }
+  .champ-ring::before { content: ""; position: absolute; inset: -4px; z-index: -1; border-radius: 50%; background: conic-gradient(var(--champ-a), var(--champ-b), var(--champ-a), var(--champ-c) 62%, var(--champ-a)); animation: champ-spin 3.2s linear infinite; }
+  @keyframes champ-spin { to { transform: rotate(1turn); } }
+  .champ-face { flex: none; width: 84px; height: 84px; }
+  .champ-av { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; overflow: hidden; background: #120b08; font-size: 50px; line-height: 1; }
+  .champ-av .avatar-photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .champ-letter { color: var(--champ-b); font-size: 44px; font-weight: 900; }
+  .champ-face > i { position: absolute; right: -6px; bottom: -4px; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; border: 3px solid var(--champ-d); display: grid; place-items: center; background: var(--champ-a); color: #120a04; font-size: 13px; font-style: normal; font-weight: 900; line-height: 1; }
+  .champ-crown { position: absolute; top: -30px; left: 50%; width: 46px; margin-left: -23px; animation: champ-float 2.6s ease-in-out infinite; }
+  @keyframes champ-float { 50% { transform: translateY(-4px) rotate(3deg); } }
+  .champ-title { display: inline-block; margin: 0 0 5px; padding: 4px 10px; border-radius: 99px; background: var(--champ-a); color: #120a04; font-size: 12px; font-weight: 900; line-height: 1.3; }
+  #app .champ-name { margin: 0; color: #fff; font-size: 29px; font-weight: 900; letter-spacing: -.035em; line-height: 1.1; overflow-wrap: anywhere; text-shadow: 0 2px 14px rgba(0, 0, 0, .7); }
+  #app .champ-tag { margin: 3px 0 0; color: #fffdf8; font-size: 13px; font-weight: 700; text-shadow: 0 1px 6px #000; }
+  #app .champ-form .champ-name { color: var(--champ-b); animation: champ-glow 3s ease-in-out infinite; }
+  @keyframes champ-glow { 50% { text-shadow: 0 0 18px var(--champ-a), 0 2px 14px #000; } }
+  #app .champ-neon .champ-name { text-shadow: 0 0 14px var(--champ-a); animation: champ-glitch 3.4s steps(1) infinite; }
+  @keyframes champ-glitch {
+    0%, 88%, 100% { transform: none; }
+    90% { text-shadow: -3px 0 var(--champ-a), 3px 0 var(--champ-b); transform: translateX(2px); }
+    93% { text-shadow: 4px 0 var(--champ-a), -4px 0 var(--champ-b); transform: translateX(-3px) skewX(-8deg); }
+    96% { text-shadow: -2px 0 var(--champ-a), 2px 0 var(--champ-b); transform: none; }
+  }
+  #app .champ-ink .champ-name { font-style: italic; text-shadow: 3px 3px 0 #000; }
+  .champ-still.champ-ring::before, .champ-still .champ-ring::before, .champ-still .champ-crown, #app .champ-still .champ-name { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .champ-ring::before, .champ-crown, .champ-name { animation: none !important; }
+  }
+  #app .champ-card .pf-standing { margin: 12px 16px 0; padding-right: 84px; color: #fffdf8; }
+  #app .champ-card .pf-badges { margin-right: -84px; }
+  #app .champ-card .champ-badge { position: absolute; right: 16px; top: 356px; }
+  #app .champ-card .champ-badge .home-obj-badge { width: 70px; height: 70px; }
+  #app .champ-card .champ-badge:empty { display: none; }
+  #app .champ-card .profile-bar i { background: linear-gradient(90deg, var(--champ-a), var(--champ-b)); }
+  #app #champ-change { display: block; margin: 8px 16px 0; min-height: 44px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .1); color: #fff; }
+  #app #champ-preview { margin: 0 0 6px; padding: 0; }
+  #app .champ-h { margin: 18px 0 8px; font-size: 15px; font-weight: 900; }
+  .champ-scenes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: start; }
+  .champ-scenes button { min-width: 0; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 800; line-height: 1.2; cursor: pointer; }
+  .champ-scenes span { display: block; aspect-ratio: 3 / 4; margin-bottom: 6px; border-radius: 13px; overflow: hidden; outline: 3px solid transparent; outline-offset: 2px; }
+  .champ-scenes canvas { display: block; width: 100%; height: 100%; }
+  .champ-scenes [aria-pressed="true"] { color: var(--ink); }
+  .champ-scenes [aria-pressed="true"] span { outline-color: var(--gold-ring); }
+  .champ-colors { display: flex; gap: 14px; padding: 4px; }
+  .champ-colors button { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; outline: 2px solid var(--line); outline-offset: 2px; cursor: pointer; }
+  .champ-colors [aria-pressed="true"] { outline: 3px solid var(--gold-ring); }
+  .champ-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .champ-chips button { min-height: 44px; padding: 0 15px; border-radius: 99px; border: 1px solid var(--line); background: var(--glass-surface-sub); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  .champ-chips [aria-pressed="true"] { border-color: #f4bd38; background: #f4bd38; color: #241804; }
+  #app #champ-save { margin-top: 14px; }
+  /* the same colors on the leaderboard, where everybody sees them */
+  .champ-line { color: var(--ink); font-size: 12px; font-weight: 800; line-height: 1.2; }
+  .pslot .champ-line { max-width: 100%; text-align: center; font-size: 11px; }
+  .pdisc.champ-ring, .pslot.p1 .pdisc.champ-ring { border-color: transparent; background-clip: padding-box; }
+  .pdisc.champ-ring::after, .board-avatar.champ-ring::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--champ-d); }
+  .board-avatar.champ-ring { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 2px 12px 2px 4px; color: #fffdf8; font-size: 18px; }
+  .board-avatar.champ-ring::before { inset: -3px; }
+  #board-panel .board li.board-champ { background: var(--soft); background: linear-gradient(100deg, color-mix(in srgb, var(--champ-a) 34%, transparent), var(--soft) 75%); box-shadow: inset 0 0 0 1.5px var(--champ-a); }
 
   /* Leaderboard — 3D-style podium (match the mock) */
   .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 6px 0 12px; }
