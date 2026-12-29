@@ -6,6 +6,8 @@
 // Everything the app already owns arrives through `deps` -- the page shell,
 // the translator, the ways to reach the server -- so this module draws the
 // owner's screens and nothing else, the same arrangement src/versus/ has.
+import { avatarEmoji } from './avatars.js';
+import { createChampionEditor } from './championEditor.js';
 import { groupReportMarkup } from './groupReport.js';
 import { createNoticeEmails } from './noticeEmails.js';
 import { createPhotoReviewScreens } from './photoReviewScreens.js';
@@ -14,7 +16,7 @@ export function createOwnerScreens(deps) {
   const {
     labPage, t, esc, ICONS, language, backLink,
     api, apiSend, apiSendOwner, clearReadCache, newsSeen,
-    stopQuizClock, showSettings, showSocial, feedbackSummaryMarkup,
+    stopQuizClock, showSettings, showSocial, feedbackSummaryMarkup, account,
   } = deps;
 
   const photos = createPhotoReviewScreens({ labPage, t, esc, api, apiSendOwner, backLink, stopQuizClock });
@@ -22,6 +24,14 @@ export function createOwnerScreens(deps) {
     labPage, t, esc, api, apiSendOwner, stopQuizClock,
     toBoard: (message, bad) => showOwnerNotices(message, bad),
     toForm: (draft) => showNoticeForm(null, draft),
+  });
+
+  // What the Season 1 winners can choose, to try and not to save: the server
+  // takes a look from a winner and from nobody else.
+  const showWinnerProfiles = createChampionEditor({
+    labPage, t, esc, backLink, account, preview: true,
+    face: (who) => avatarEmoji(who.avatar) || esc(who.username.slice(0, 1).toUpperCase()),
+    back: () => showOwnerTools(),
   });
 
   // Owner tools (#11), built to the screens approved on 2026-11-15.
@@ -80,6 +90,11 @@ export function createOwnerScreens(deps) {
           <span><strong>${esc(t('Profile photos'))}</strong><small>${esc(t('Approve a new photo, or remove one.'))}</small></span>
           <span class="lab-arrow" aria-hidden="true">\u2192</span>
         </button>
+        <button id="owner-winners" class="lab-choice" type="button">
+          <span class="lab-choice-icon" aria-hidden="true">${ICONS.prizeHolder}</span>
+          <span><strong>${esc(t('Winners’ profiles'))}</strong><small>${esc(t('Try the Season 1 winners’ animated profile.'))}</small></span>
+          <span class="lab-arrow" aria-hidden="true">\u2192</span>
+        </button>
         <button id="owner-supervisors" class="lab-choice" type="button">
           <span class="lab-choice-icon" aria-hidden="true">${ICONS.tests}</span>
           <span><strong>${esc(t('Supervisors'))}</strong><small id="owner-supervisors-count">${esc(t('Who gives tests with a supervisor account.'))}</small></span>
@@ -125,6 +140,7 @@ export function createOwnerScreens(deps) {
     view.querySelector('#owner-accounts').addEventListener('click', () => showOwnerAccounts());
     view.querySelector('#owner-outage').addEventListener('click', () => showOwnerOutage());
     view.querySelector('#owner-photos').addEventListener('click', () => photos.showPhotos(showOwnerTools));
+    view.querySelector('#owner-winners').addEventListener('click', () => { stopQuizClock(); showWinnerProfiles(); });
     view.querySelector('#owner-supervisors').addEventListener('click', () => showOwnerSupervisors());
     view.querySelector('#owner-notices').addEventListener('click', () => showOwnerNotices());
     view.querySelector('#owner-test-results').addEventListener('click', () => showOwnerTestResults());

@@ -1320,6 +1320,7 @@ const ownerScreensModule = lazyModule(async () => {
     stopQuizClock: () => { stopTick(); clock = null; },
     feedbackSummaryMarkup,
     showSettings: () => showProfile('settings'),
+    account: () => session,
     // the owner has no Social tab, so Sort Social opens from Owner tools
     showSocial: (back) => staffScreen(supervisorScreens, (s) => s.showSocial({ back })),
   });

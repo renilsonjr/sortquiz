@@ -65,7 +65,10 @@ async function walk(serverAnswers) {
     data: (key) => ({ label: 'Close · network instability', index: '0', mailNotice: '0' }[key] ?? 'a1'),
   });
   const titles = new Set();
-  const send = async () => (serverAnswers ? { ok: true, data: ROW } : { ok: false, reason: '' });
+  const send = async (method, path) => {
+    assert.notEqual(path, '/auth/champion', 'the owner’s preview saves nothing');
+    return serverAnswers ? { ok: true, data: ROW } : { ok: false, reason: '' };
+  };
   const screens = ownerScreens.createOwnerScreens({
     labPage: (html) => {
       titles.add(html.match(/class="lab-title">([^<$]*)/)?.[1].trim());
@@ -84,6 +87,7 @@ async function walk(serverAnswers) {
     stopQuizClock() {},
     showSettings() {},
     showSocial() {},
+    account: () => ({ username: 'Ana', tag: 'K7Q2MX', avatar: 'fox' }),
   });
   screens.showOwnerTools();
   await pressEverything();
@@ -96,6 +100,7 @@ const EVERY_SCREEN = [
   'Prize selection', 'Give the prize to', 'Case review', 'Close · network instability?',
   'Access recovery', 'Recovery messages', 'Ana · #K7Q2MX', 'Hand this over now',
   'Server outage', 'Group report', 'Notice board', 'Write a notice', 'Check the email',
+  'Winners’ profiles',
 ];
 
 test('every owner screen can be drawn and every button pressed', async () => {
