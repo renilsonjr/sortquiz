@@ -333,6 +333,7 @@ export function createSupervisorScreens(deps) {
         ${owner ? `
         <section class="oh-sec">
           <div class="oh-sec-head"><h2>${esc(t('Quiz Cup leaderboard'))}</h2><button id="oh-board-open" class="oh-link" type="button">${esc(t('See everyone'))} <span aria-hidden="true">→</span></button></div>
+          <p class="oh-line" data-board-name hidden></p>
           <div id="home-podium" hidden></div>
         </section>` : ''}
         <section class="oh-sec">

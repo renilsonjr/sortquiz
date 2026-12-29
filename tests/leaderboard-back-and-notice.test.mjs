@@ -35,7 +35,7 @@ test('#385 the Leaderboard uses the app\'s one Back, at the top', () => {
   assert.doesNotMatch(body, /<button id="board-back" class="ghost">/);
   // Before the eyebrow, like the picker and the Profile sub-screens: the
   // controls under a list are out of sight on a phone (#262).
-  assert.ok(body.indexOf("backLink('board-back')") < body.indexOf("t('Quiz Cup')"),
+  assert.ok(body.indexOf("backLink('board-back')") < body.indexOf("t('Quiz Cup leaderboard')"),
     'the Back is no longer the first thing in the screen');
 });
 

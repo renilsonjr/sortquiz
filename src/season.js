@@ -87,6 +87,39 @@ export function seasonName(facts, { t }) {
   return `${t('Season')} ${facts.number}`;
 }
 
+// What a leaderboard is called: "Season 2 Pre-Season" before Season 2, so it
+// is not taken for Season 1's; then the season's own label. Takes a
+// leaderboard read or a season read. '' when there is no season to name.
+export function boardTitle(src, { t }) {
+  if (!src?.phase) return '';
+  if (src.phase !== 'pre_season') return src.season_label ?? src.label ?? '';
+  return src.pre_season_number > 1
+    ? t('Season {n} Pre-Season', { n: src.pre_season_number })
+    : t('Pre-Season');
+}
+
+// "Points go back to 0 on January 14.": only in a Pre-Season whose season has
+// an announced start still ahead.
+export function resetLine(facts, { t, locale }) {
+  if (!facts?.pre || !facts.toGo) return '';
+  return t('Points go back to 0 on {date}.', { date: dayMonth(facts.start, locale, 'long') });
+}
+
+// The finished season's winners, congratulated on Home. `face` draws a
+// player's icon or initial. '' when nobody won, so no empty card is shown.
+export function winnersCard(board, { t, esc }, { prize, face }) {
+  const winners = board.rows.filter((row) => row.hat);
+  if (winners.length === 0) return '';
+  return `
+    <img class="cg-prize" src="${esc(prize.image)}" alt="">
+    <p class="lab-eyebrow">${esc(t('{season} winners', { season: board.season_label }))}</p>
+    <h2>${esc(t('Congratulations!'))}</h2>
+    ${winners.length === 3 ? `<p class="cg-line">${esc(t(prize.won))}</p>` : ''}
+    <ol class="cg-faces">${winners.map((row) => `
+      <li><span class="cg-face">${face(row)}<i>${row.place}</i></span><b>${esc(row.username)}</b></li>`).join('')}
+    </ol>`;
+}
+
 // The stamp. `dates` puts the dates on its lower ring (96 px and up);
 // without them it is the two-line form that still reads at 44 px.
 export function stampMarkup(facts, ctx, { dates = false, cls = '' } = {}) {

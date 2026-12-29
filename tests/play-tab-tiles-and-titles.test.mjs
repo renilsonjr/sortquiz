@@ -63,7 +63,7 @@ test('Home has two tiles, and a tile without its read stays out of the row', () 
 test('a failed stats read is not "no place yet"', () => {
   const fill = app.slice(app.indexOf('async function fillHomeIdentity('), app.indexOf('function fillAuthSeasonBubble('));
   assert.match(fill, /if \(place && stats\) \{/);
-  assert.match(fill, /t\(has \? 'Your place this season' : 'Play once to get a place'\)/);
+  assert.match(fill, /season\?\.phase === 'pre_season' \? 'Your place in the Pre-Season' : 'Your place this season'/);
 });
 
 test('section titles are sentence case in ink, in both themes', () => {
@@ -81,7 +81,7 @@ test('over a screen title the label is small and quiet, not a second title', () 
 });
 
 test('the new words have their Spanish', () => {
-  for (const key of ['Your place this season', 'Play once to get a place']) {
+  for (const key of ['Your place this season', 'Your place in the Pre-Season', 'Play once to get a place']) {
     assert.ok(i18n.includes(`'${key}': '`), `no Spanish for: ${key}`);
   }
 });
