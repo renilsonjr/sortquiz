@@ -269,6 +269,10 @@ front of players.
 > since it only adds columns to `email_subscriptions` and `versus_invites`. It
 > went before the image: Home, Versus and Settings all read them.
 
+> **Applied 2026-12-29 — migration 0070** (the champion's look): no grant,
+> since it only adds a column to `accounts`. It went before the image: sign-in
+> and the leaderboard both read it.
+
 A permanent alternative exists and has **not** been applied: default
 privileges for `id-sort-app-stg` on objects the migration owner creates, as
 `db-role.sql` does for `sort_app`. It would remove this step, and it would also
