@@ -39,7 +39,7 @@ test('the leaderboard tells the rule, and a loss by the day that ended', () => {
   const html = top3.top3RuleMarkup({ days: 3, loss: 150, losses: [
     { username: 'ana<b>', points: 150, lost_at: LOSS.lost_at, you: false },
   ] }, deps);
-  assert.match(html, /3 days without completing a quiz cost 150 points/);
+  assert.match(html, /For a Challenger in the top 3, 3 days without completing a quiz cost 150 points/);
   assert.match(html, /ana&lt;b> lost 150 points on January 17, 2027/);
   assert.doesNotMatch(top3.top3RuleMarkup({ days: 3, loss: 150, losses: [] }, deps), /<ul>/);
 });
@@ -60,13 +60,13 @@ test('only closing a loss is remembered by the server', () => {
 });
 
 test('the rules sheet has it from Season 2 on, with the server\'s numbers', () => {
-  assert.match(rules.rulesSheetMarkup('ranked', t, esc, 9), /In the top 3, 3 days/);
-  assert.doesNotMatch(rules.rulesSheetMarkup('ranked', t, esc, 15), /In the top 3, 3 days/);
+  assert.match(rules.rulesSheetMarkup('ranked', t, esc, 9), /For a Challenger in the top 3, 3 days/);
+  assert.doesNotMatch(rules.rulesSheetMarkup('ranked', t, esc, 15), /in the top 3, 3 days/);
   const server = read('backend/ranked/top3.py');
   assert.match(server, /^DAYS = 3$/m);
   assert.match(server, /^LOSS = 150$/m);
   for (const manual of ['en', 'es']) {
-    assert.match(read(`docs/player-manual/manual.${manual}.md`), /\*\*150 (points|puntos)\*\*/);
+    assert.match(read(`docs/player-manual/manual.${manual}.md`), /\*\*Challenger\*\*.*\*\*150 (points|puntos)\*\*/);
   }
 });
 

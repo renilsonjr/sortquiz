@@ -178,11 +178,11 @@ Juega un duelo contra otro jugador. Los dos tienen que haber iniciado sesión. U
 La clasificación de la competencia muestra solo a los jugadores que cumplen. Los demás pueden seguir jugando y ver sus propios puntos.
 ![](screens/es/14-leaderboard.jpg)
 
-**Sigue jugando en el top 3:** si estás en 1.º, 2.º o 3.er lugar y pasas **3 días seguidos** sin completar un quiz de la Quiz Cup, pierdes **150 puntos** a la medianoche (hora del Este), cuando termina el día 3.
+**Challenger, sigue jugando en el top 3:** si tienes la insignia **Challenger**, estás en 1.º, 2.º o 3.er lugar y pasas **3 días seguidos** sin completar un quiz de la Quiz Cup, pierdes **150 puntos** a la medianoche (hora del Este), cuando termina el día 3.
 - El **día 3** la app te avisa en Inicio. Un quiz completado ese día conserva tus puntos.
 - Abandonar un quiz no cuenta como jugar.
-- Si sigues sin jugar, vuelve a pasar cada 3 días mientras estés en el top 3.
-- Los días solo cuentan mientras estás en el top 3. Tu total nunca baja de 0 por esto, pero puedes bajar de insignia.
+- Si sigues sin jugar, vuelve a pasar cada 3 días mientras seas Challenger en el top 3.
+- Los días solo cuentan mientras cumples las dos cosas. Con cualquier otra insignia no pierdes nada, ni en el 1.er lugar. Una pérdida puede bajarte a Gold, y ahí termina.
 - La clasificación muestra quién perdió puntos en los últimos 3 días. La regla también está activa en la Pretemporada 2.
 
 **Empates por un premio:** los jugadores empatados juegan un **desempate**. Son 5 preguntas difíciles con muy pocos segundos cada una, abiertas durante **24 horas** después de que termina la temporada. Ves tu resultado solo cuando la ronda se cierra. **Si no lo juegas, puedes perder tu lugar.** La Quiz Cup sigue cerrada hasta que se decidan todos los desempates.
